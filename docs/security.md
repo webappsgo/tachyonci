@@ -110,9 +110,13 @@ incomplete.
 ## Browser protections
 
 Server-rendered forms include CSRF tokens. The CSRF manager binds issued tokens
-to a browser session identifier and expires them. CSRF validation applies only
-to frontend form actions that use browser cookies; `https://YOUR_SERVER/api/**` routes and
-compatibility routes never require CSRF tokens. Bearer-authenticated frontend
+to a browser session identifier and expires them. Each state-changing POST form
+also receives a random `submit_id`; the server records its response for ten
+minutes and replays it on duplicate submissions, preventing the action from
+running twice. CSRF and submit-once validation cover browser form actions at
+`/`, `/server`, `/users`, and `/projects`; GET forms do not use submit IDs.
+`https://YOUR_SERVER/api/**` routes and compatibility routes use their own
+authentication and idempotency contracts. Bearer-authenticated frontend
 actions also skip the check because browsers do not attach Bearer credentials
 automatically. API login and registration, node registration, and signed
 webhooks are outside the frontend CSRF scope and use their own entry conditions.
@@ -124,6 +128,9 @@ CORS is configured with `web.cors`, which accepts a single origin, a
 comma-separated list, `*`, or an empty value to disable CORS headers. An
 explicit origin list is combined with HTTPS origins derived from `DOMAIN` and
 hosts learned from `X-Forwarded-Host` only when the immediate peer is trusted.
+`server.fqdn` is reference-only and does not supply URL, CORS, or MCP origins.
+The server infers a strict-subdomain wildcard only when at least two valid
+`DOMAIN` hosts share an effective registrable domain and one is a subdomain.
 Tor responses use only the active onion origin in their CORS allow-list; they
 never expose a clearnet origin in CORS headers.
 Learned hosts are lowercased, validated DNS names (IP literals are rejected),
@@ -156,8 +163,10 @@ Client IP resolution normalizes IPv4 and IPv6 (including IPv4-mapped IPv6),
 parses `X-Forwarded-For` and RFC 7239 `Forwarded` chains from right to left,
 skips trusted proxy hops, and caps chain traversal at 32 hops. Untrusted peers'
 proxy headers are ignored. Public URL hostnames are validated and, when
-`DOMAIN` is configured, constrained to that list; invalid or unlisted request
-hosts fall back to the configured primary domain.
+`DOMAIN` is configured, constrained to that list and its inferred wildcard;
+invalid or unlisted request hosts fall back to the first valid configured
+public domain. Forwarded scheme and host values are accepted only from trusted
+peers.
 
 The IP allowlist is loaded from `server.security.allowlist` and persisted
 administrator entries. It supports IPv4, IPv6, CIDRs, duplicate and overlapping

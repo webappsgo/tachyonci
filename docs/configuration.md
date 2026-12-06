@@ -80,6 +80,7 @@ by the named maintenance command and are never logged.
 | `PORT` | Overrides the configured listener port unless `--port` is set |
 | `LISTEN` | Overrides the configured listener address unless `--address` is set |
 | `DOMAIN` | Supplies the public host name or comma-separated host allowlist |
+| `PUBLIC_ORIGIN` | Overrides the fixed origin used for direct account activation links |
 | `HOSTNAME` | Operating-system/container hostname fallback for startup URLs; never saved |
 | `MODE`, `DEBUG` | Select the run mode and debug behavior; explicit flags take precedence |
 | `PID_FILE` | Selects the PID file unless `--pid` is set |
@@ -91,6 +92,8 @@ by the named maintenance command and are never logged.
 reference; it is not a public URL origin. `DOMAIN` is the explicit public host
 allowlist and its first valid entry is primary. If `DOMAIN` is unset, request
 URLs may use a valid request host. Invalid `DOMAIN` entries are skipped.
+`server.public_origin` (or `PUBLIC_ORIGIN`) supplies a fixed HTTPS origin for
+direct account activation links; it must not include a path, query, or fragment.
 
 ### Init-only variables
 
