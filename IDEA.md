@@ -50,6 +50,35 @@ TachyonCI must:
   for thousands of concurrent WebSocket connections and tens of thousands of
   builds/day on larger clusters.
 
+Component: agent
+
+### Agent
+
+- Purpose: collect host health and resource metrics from managed machines and
+  report them to TachyonCI for owner-scoped monitoring.
+- Direction: send (agent to server); the agent does not receive commands,
+  configuration, or work assignments.
+- Listens on: none; it initiates HTTPS requests to its configured TachyonCI
+  server.
+- agent_privileges: service-user
+- placement: host
+- Data sensitivity: hostnames, operating system and architecture, tags, peer
+  IP addresses, uptime, and resource metrics are sensitive operational
+  metadata. Agent tokens are authentication secrets and are never stored in
+  plaintext on the server.
+- External-service trust and failures: the agent trusts only its configured
+  TachyonCI server over certificate-verified HTTPS. Unavailable servers,
+  rejected requests, and invalid responses do not count as successful
+  reports; bounded local buffering retains samples while offline and drops
+  the oldest samples first when full.
+- Threats and defenses: stolen or replayed tokens could submit forged metrics
+  or exhaust reporting capacity. Scope each token to one owner and agent, store
+  only its SHA-256 hash server-side, require TLS, validate and bound report
+  payloads, and derive agent ownership from the token rather than request
+  fields.
+- Security exceptions: none. The agent has no remote command, shell, or
+  configuration execution capability and does not require root privileges.
+
 TachyonCI must NOT:
 - Require a plugin system to add functionality — plugin-equivalent behavior
   is implemented natively in the binary, not loaded from external code.

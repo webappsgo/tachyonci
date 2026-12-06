@@ -116,8 +116,8 @@ and the security event currently records `notified=false`.
 | Method | Path | Access | Behavior |
 |--------|------|--------|----------|
 | GET | `https://YOUR_SERVER/api/{api_version}` | Public | API discovery envelope; same data as `https://YOUR_SERVER/api/autodiscover` |
-| GET | `https://YOUR_SERVER/api/v1/server/healthz` | Public | JSON health response |
-| GET | `https://YOUR_SERVER/api/healthz` | Public alias | Same health handler |
+| GET | `https://YOUR_SERVER/api/v1/server/healthz` | Public | JSON health response, including cached public IPv4/IPv6 discovery and its last successful check time |
+| GET | `https://YOUR_SERVER/api/healthz` | Public alias | Same health handler; `.txt` or `Accept: text/plain` returns the text health response |
 | GET | `https://YOUR_SERVER/readyz` | Public | Readiness handler |
 | GET | `https://YOUR_SERVER/livez` | Public | Liveness handler |
 | GET | `https://YOUR_SERVER/api/v1/server/help` | Public | Help JSON and registered help pages |
@@ -479,13 +479,11 @@ payload examples are in the [Agent guide](agents.md).
 | GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}` | Administrator |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}/token` | Administrator |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}/metrics` | Administrator |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/policy?after_seq={n}` | Admin-scoped agent token; registered agent only |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{register,heartbeat,report}` | Admin-scoped agent token |
 | GET, POST | `https://YOUR_SERVER/api/v1/users/agents` | Authenticated user |
 | GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/users/agents/{id}` | Authenticated user; owner scoped |
 | POST | `https://YOUR_SERVER/api/v1/users/agents/{id}/token` | Authenticated user; owner scoped |
 | GET | `https://YOUR_SERVER/api/v1/users/agents/{id}/metrics` | Authenticated user; owner scoped |
-| GET | `https://YOUR_SERVER/api/v1/users/agents/policy?after_seq={n}` | User-scoped agent token; registered agent only |
 | POST | `https://YOUR_SERVER/api/v1/users/agents/{register,heartbeat,report}` | User-scoped agent token |
 | GET, HEAD | `https://YOUR_SERVER/agent/binaries/{name}` | Any valid agent-scoped bearer token |
 
@@ -493,9 +491,8 @@ Agent management API paths return a JSON `ok`/`data` envelope. Agent tokens
 are stored as SHA-256 hashes and are shown only when created or rotated.
 Organization-scoped agent routes are not currently implemented.
 
-The policy polling routes currently return an empty `instructions` list. The
-signed instruction store, signing-key lifecycle, and project-declared
-instruction schemas remain unfinished.
+The TachyonCI agent is send-only: its API has no server-to-agent policy or
+instruction route.
 
 ## Credentials and notifications
 

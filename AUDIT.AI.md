@@ -1,8 +1,8 @@
 # Project Audit
 
 Started: 2026-12-01
-Last reviewed: 2026-12-04
-Spec version: AI.md, 72,486 lines, SHA-256 `8a6e2feeb360d47cd2883f3973bedbfa63165ab9a137f4e62edbc30c193ba2fb`
+Last reviewed: 2026-12-06
+Spec version: AI.md, 73,129 lines, SHA-256 `b60e9bc6b9b80cacce7c5e63918869649703832880fbd3123b1498cfc786b50e`
 
 ## Issues Found
 
@@ -11,12 +11,12 @@ Spec version: AI.md, 72,486 lines, SHA-256 `8a6e2feeb360d47cd2883f3973bedbfa6316
   OpenAPI from the code-owned operation catalog.
 - [x] Build, test, and CI generator commands wrote API artifacts into the
   checkout; they now generate temporary candidates and compare snapshots.
-- [ ] MCP/OpenAPI request-body contracts remain incomplete. The committed
-  snapshot still contains 17 `x-schema-incomplete` markers, and
-  `src/swagger/generate.go` emits an unconstrained object whenever an operation
-  has no request schema. This leaves tools without the input contract required
-  by AI.md PART 11's MCP operation parity and PART 14's request/response schema
-  contract.
+- [ ] Field-level MCP/OpenAPI request-body contracts remain unverified. The
+  committed snapshot has zero `x-schema-incomplete` markers, but marker absence
+  does not establish parity with each route contract. AI.md PART 14 line 24099
+  requires route inventory drift checks across router, OpenAPI, llms.txt and
+  text serialization; review each generated request and response schema against
+  the corresponding AI.md and IDEA.md contract.
 - [x] MCP tool dispatch now re-enters the configured in-process request stack,
   preserving middleware before invoking the existing route handler.
 - [x] GraphQL omitted the public security overview, policy, and researcher
@@ -34,10 +34,11 @@ Spec version: AI.md, 72,486 lines, SHA-256 `8a6e2feeb360d47cd2883f3973bedbfa6316
   frequency and priority 0.6. `ListPublicProfileUsernames` selects active,
   non-admin accounts whose visibility is public; sitemap generation path-escapes
   each username and applies the configured robots allow/deny rules.
-- [x] CORS limits Tor responses to the active onion origin and narrows wildcard
-  policy using configured domains and trusted-proxy hosts. Learned origins now
-  persist, expire daily, share the resolved list with CSP `connect-src`, and
-  are capped at 1,000 rows. Cluster-version propagation remains incomplete.
+- [ ] Cluster-version propagation is incomplete. AI.md PART 34 requires
+  cluster-wide version state and propagation; the current audit has not found
+  production code that synchronizes or exposes the cluster version across
+  nodes. Verify the implementation against the PART 34 cluster-version contract
+  and add the missing behavior.
 - [ ] Cluster node lifecycle is incomplete against the IDEA.md route contract
   and AI.md PART 34 lines 67784 onward. The API inventory requires secure join,
   bootstrap, heartbeat/capacity reporting, drain and leave. The current
@@ -118,3 +119,10 @@ Spec version: AI.md, 72,486 lines, SHA-256 `8a6e2feeb360d47cd2883f3973bedbfa6316
   environment and config fallback when the flag is not explicitly supplied;
   client login success output now applies the configured TTY color and emoji
   preferences while JSON responses stay plain.
+
+- [ ] SQL Server is not integrated into application database initialization.
+  `src/database/mssql.go` registers the pure-Go driver and exposes a connector,
+  but `src/database/database.go` `New` and `Migrate` switches omit `mssql` and
+  `sqlserver`; the `sp_getapplock` helper in `src/database/mssql_lock.go` is
+  also not called during initialization. AI.md PART 5 line 8276 requires a
+  session-owned initialization lock and shared `srv_config` initialization.

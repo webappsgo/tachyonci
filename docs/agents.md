@@ -16,8 +16,9 @@ TachyonCI stores only its SHA-256 hash. Use the rotate action if the command or
 token is lost or exposed.
 
 The machine token is a regular `adm_` or `usr_` token with `scope: agent` and
-is limited to that agent's registration, heartbeat, report, policy-polling, and
-binary-download routes. It cannot use account management routes. User management requires the
+is limited to that agent's registration, heartbeat, report, and binary-download
+routes. This send-only agent cannot poll for server instructions or use account
+management routes. User management requires the
 owner's bearer API token; the agent token must not be used for management calls.
 
 ## Agent API
