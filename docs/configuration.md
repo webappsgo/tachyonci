@@ -80,7 +80,6 @@ by the named maintenance command and are never logged.
 | `PORT` | Overrides the configured listener port unless `--port` is set |
 | `LISTEN` | Overrides the configured listener address unless `--address` is set |
 | `DOMAIN` | Supplies the public host name or comma-separated host allowlist |
-| `PUBLIC_ORIGIN` | Overrides the fixed origin used for direct account activation links |
 | `HOSTNAME` | Operating-system/container hostname fallback for startup URLs; never saved |
 | `MODE`, `DEBUG` | Select the run mode and debug behavior; explicit flags take precedence |
 | `PID_FILE` | Selects the PID file unless `--pid` is set |
@@ -91,9 +90,15 @@ by the named maintenance command and are never logged.
 `server.fqdn` records the hostname detected during first run for operator
 reference; it is not a public URL origin. `DOMAIN` is the explicit public host
 allowlist and its first valid entry is primary. If `DOMAIN` is unset, request
-URLs may use a valid request host. Invalid `DOMAIN` entries are skipped.
-`server.public_origin` (or `PUBLIC_ORIGIN`) supplies a fixed HTTPS origin for
-direct account activation links; it must not include a path, query, or fragment.
+URLs may use a valid request host. Each entry is normalized before validation:
+`http://` or `https://`, path, query, fragment, port, and trailing dot are
+removed, then the host is lowercased. Other schemes and userinfo are rejected;
+duplicates after normalization collapse into one entry. Changed values are
+logged at info level, and invalid entries are skipped with a warning.
+`server.public_origin` supplies a fixed HTTPS origin for direct account
+activation links; it must not include a path, query, fragment, or userinfo.
+Set it in the admin URL Detection page or in `server.yml` / a `server.d/`
+drop-in; there is no environment variable for this setting.
 Request-scoped URLs use trusted proxy data, an allowed request host, or the
 configured URL resolver. If no host resolves, link helpers return a relative
 path; consumers that require an absolute URL omit the URL or report that the
@@ -845,7 +850,7 @@ Current configuration-related environment variables:
 | `APPLICATION_TAGLINE` | First run only: seeds `server.branding.tagline` in `server.yml` |
 | `MODE` | Overrides the configured mode at startup |
 | `DEBUG` | Truthy values enable debug profiling and detailed logging; `DEBUG=false` overrides the `debug` mode default |
-| `DOMAIN` | Overrides the configured public FQDN at startup |
+| `DOMAIN` | Supplies the public hostname allowlist; values are normalized before validation |
 | `DATABASE_DRIVER` | Seeds the database driver on first run, when `DATABASE_URL` is unset; ignored after setup |
 | `DATABASE_URL` | Seeds the database connection on first run; ignored after setup |
 | `CACHE_URL` | Seeds the cache connection on first run; ignored after setup |
