@@ -42,7 +42,7 @@ that segment. Registered admin routes include:
 | Maintenance | `https://YOUR_SERVER/server/administration/maintenance` | Current status and guidance for critical errors; startup database failures keep health and maintenance guidance available while configured retries run; manual mode controls remain incomplete |
 | Updates | `https://YOUR_SERVER/server/administration/updates` | Configure the release channel, automatic installation, defer window, and minimum CLI/agent versions; check for releases, stage an eligible update with typed confirmation, dismiss the banner for the signed-in administrator, or restart the server through its supervisor |
 | Cluster | `https://YOUR_SERVER/server/administration/nodes`, `https://YOUR_SERVER/server/administration/nodes/add`, `https://YOUR_SERVER/server/administration/nodes/settings`, `https://YOUR_SERVER/server/administration/nodes/remove`, `https://YOUR_SERVER/server/administration/nodes/{node}` | View the legacy node registry, review local cluster status and identity, edit persisted local node identity, and open node details. The Add Node page can issue a one-use `node_` token with a 15-minute expiry when cluster mode is enabled. The cluster API key can be set or removed through its authenticated API routes; its no-JavaScript Nodes-page controls are not implemented. Full Join Cluster bootstrap, heartbeat telemetry, and self-removal are not available. |
-| Metrics | `https://YOUR_SERVER/server/administration/metrics` | System, build, node, security, and API measurements |
+| Metrics | `https://YOUR_SERVER/server/administration/metrics` | Configure metrics endpoints and service authentication; view system, build, node, security, and API measurements |
 | Server info | `https://YOUR_SERVER/server/administration/info` | Runtime, version, process, and database driver details |
 | Pages | `https://YOUR_SERVER/server/administration/pages` | Edit the About, Privacy, Terms, Footer, Contact, and Help page settings |
 | Page editor | `https://YOUR_SERVER/server/administration/pages/{about,privacy,terms,footer,contact,help}` | Edit public page overrides or contact form settings; the dedicated `/footer` editor also exposes sanitized and rendered previews; CAPTCHA secrets are encrypted and write-only; preview and reset supported content overrides |
@@ -148,8 +148,9 @@ setup displays the initial administrator token once. The administrator cookie is
 
 The settings page is read-only and reflects only fields currently carried by
 the server config model. It is not a full editor for application configuration.
-Settings do not generally hot-reload. The metrics and server information pages
-display live collector values and process metadata. Consult
+Settings do not generally hot-reload. Metrics settings take effect immediately,
+including endpoint access and system or Go runtime metric selection. The metrics
+and server information pages display live collector values and process metadata. Consult
 [Configuration](configuration.md) for the current configuration source and
 supported keys.
 

@@ -590,6 +590,12 @@ keypair slice therefore does not provide the complete report-key lifecycle.
 | GET | `https://YOUR_SERVER/api/v1/server/metrics/{prometheus,grafana,loki}` | Per-service bearer token; versioned alias |
 | GET | `https://YOUR_SERVER/api/metrics/{service}` | Per-service bearer token; unversioned API alias |
 | GET | `https://YOUR_SERVER/metrics/{prometheus,grafana,loki}` | Per-service bearer token; optional root alias |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/metrics` | Server administrator; returns metrics settings and masks all service tokens as `xxxxx` |
+| PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/metrics` | Server administrator; updates `enabled`, `root.enabled`, `include_system`, `include_runtime`, `auth.allow_unauthenticated`, and supplied service tokens; each token must be `mtr_` plus 32 base62 characters, while an empty token rotates it; validation errors return `400 VALIDATION_FAILED` |
+
+The Metrics page uses the same settings and posts a CSRF-protected form to
+`/server/{admin_path}/metrics`. Tokens are encrypted in `secrets.yml`; the API
+never returns their values. A token omitted from a PATCH remains unchanged.
 
 ## MCP
 
