@@ -11,10 +11,12 @@ When `server.baseurl` is configured, prepend that prefix to API routes (for
 example, `/tachyonci/api/v1/projects`). Trusted reverse-proxy prefix headers use the
 same precedence and trust rules described in
 [Public URL resolution](configuration.md#public-url-resolution).
-`GET https://YOUR_SERVER/api/{api_version}` returns the discovery envelope. The slash form
-`GET https://YOUR_SERVER/api/{api_version}/` returns the API version information envelope.
-`GET https://YOUR_SERVER/api/autodiscover` provides the public discovery document. Some machine
-routes have unversioned aliases.
+`GET https://YOUR_SERVER/api/{api_version}` returns the public discovery
+envelope, with the same schema and data as
+`GET https://YOUR_SERVER/api/autodiscover`. The canonical API root has no
+trailing slash; `GET` and `HEAD` requests to `/api/{api_version}/` receive
+`301`, and other methods receive `308` when redirected to the slash-free path.
+Some machine routes have unversioned aliases.
 
 ## Frontend response formats
 
@@ -493,7 +495,7 @@ Organization-scoped agent routes are not currently implemented.
 | GET, PUT, PATCH, DELETE | `https://YOUR_SERVER/api/v1/credentials/project/{id}` | Authenticated |
 | GET, POST | `https://YOUR_SERVER/api/v1/notifications` | Authenticated |
 | GET, PUT, PATCH, DELETE | `https://YOUR_SERVER/api/v1/notifications/{id}` | Authenticated |
-| POST | `https://YOUR_SERVER/api/v1/notifications/test` | Authenticated |
+| POST | `https://YOUR_SERVER/api/v1/notifications/{notification_id}/test` | Owning user |
 | GET | `https://YOUR_SERVER/api/v1/notifications/types` | Authenticated |
 | GET | `https://YOUR_SERVER/api/v1/notifications/events` | Authenticated |
 
@@ -502,6 +504,21 @@ owning project's page; user cryptographic credential management remains API-only
 are write-only and must never be exposed to untrusted clients or model contexts.
 
 ## Security, audit, compliance, and metrics
+
+### Administrator Security Settings
+
+The server administrator Security Settings API uses the standard response
+envelope. `GET` returns every setting currently exposed by the corresponding
+page under `data.settings`, using the YAML tree (`server` and `web`). `PATCH`
+accepts partial nested objects; omitted values stay unchanged, unknown keys
+return `400`, and invalid values return `422`. Rate-limit windows and duration
+controls use integer seconds. The page's native form posts to the matching
+server-rendered route and uses CSRF protection.
+
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/{api_version}/server/{admin_path}/security/settings` | Server administrator |
+| PATCH | `/api/{api_version}/server/{admin_path}/security/settings` | Server administrator |
 
 ### Administrator update management
 

@@ -75,6 +75,17 @@ docs/       MkDocs documentation
 
 Go unit tests are kept beside the package source as `*_test.go` files.
 
+## UI component gallery
+
+When debug mode is enabled, `/debug/components` renders the shared component
+gallery in light and dark themes and in left-to-right and right-to-left
+directions. Debug routes require the operator Bearer token. The gallery shows
+the catalog's component styles, sizes, and representative visual states. A
+server test reads the catalog from `AI.md` and requires every catalog class,
+variant, and size to have both a CSS selector and a gallery sample. Update the
+gallery with shared UI changes. The browser E2E suite checks toast dismissal
+and accessible modal keyboard behavior.
+
 ## Test runners
 
 `tests/run_tests.sh` runs the basic Docker suite in `tests/docker.sh` and exits
@@ -97,8 +108,9 @@ unset.
 
 The browser suite builds the production image, starts the application and a
 pinned headless Chromium container on an isolated Docker network, and checks
-server-rendered pages, a JavaScript-disabled preferences submission, and the
-administrator login, audit-page, settings, and logout flow. It requires Docker
+server-rendered pages, a JavaScript-disabled preferences submission, toast
+dismissal, modal keyboard behavior, and the administrator login, audit-page,
+settings, and logout flow. It requires Docker
 and OpenSSL. A temporary
 test CA enables HTTPS so the browser exercises the same `Secure` session-cookie
 rules as a deployed server. The runner uses the shared project Go caches and

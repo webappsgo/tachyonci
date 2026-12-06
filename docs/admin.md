@@ -22,6 +22,7 @@ that segment. Registered admin routes include:
 | Logs | `https://YOUR_SERVER/server/administration/logs` | Filter recent access, error, security, or audit logs; download or clear non-audit logs |
 | Audit log | `https://YOUR_SERVER/server/administration/logs/audit` | Review, filter, paginate, and export retained audit events as JSON or CSV |
 | Security overview | `https://YOUR_SERVER/server/administration/security` | Show the masked operator token and its audited regeneration form; link to authentication, API tokens, rate limits, firewall, allowlist, and the public disclosure policy |
+| Security Settings | `https://YOUR_SERVER/server/administration/security/settings` | Update request limits, account lockout, IP blocking, CORS, CSP, and HSTS through a CSRF-protected form; administrator path changes take effect after reload |
 | Locked accounts | `https://YOUR_SERVER/server/administration/security/locked-accounts` | Review locked user and administrator account IDs and unlock an account through a CSRF-protected form |
 | Security controls | `https://YOUR_SERVER/server/administration/security/{auth,tokens,ratelimit,firewall,blocked-ips,allowlist}` | Authentication and account protection, administrator API tokens, request rate limits, active and historical IP blocks, firewall controls, and trusted IP access |
 | Disclosure reports | `https://YOUR_SERVER/server/administration/security/reports` and `https://YOUR_SERVER/server/administration/security/reports/{tracking_id}` | Filter and sort encrypted researcher reports; view decrypted details in an authenticated, audited session; update status, severity, researcher comment, and expected disclosure date |
@@ -74,10 +75,14 @@ table is a best-effort query mirror, and mirror failures create an
 The admin viewer and exports read the database mirror. The active log stores a
 tail checkpoint to detect edits to its final record.
 
-The logs page shows access, error, and security files, supports type/search/page
-filters, optional 30-second refresh, downloads, and CSRF-protected clearing for
-non-audit files. Audit records remain append-only and link to the dedicated
-viewer. The API log routes require an administrator Bearer token. Access,
+The logs page shows access, error, and security files. A server-rendered GET
+search form combines the log type, text query, page size, and optional
+30-second refresh filters; its result count, empty state, and pagination work
+without JavaScript. Numbered pagination keeps the active filters, shows at most
+seven page links, and marks unavailable Previous or Next actions as disabled.
+The page also provides downloads and CSRF-protected clearing for non-audit
+files. Audit records remain append-only and link to the dedicated viewer. The
+API log routes require an administrator Bearer token. Access,
 error, and security log formats, enable flags, rotation intervals, size limits,
 retention, and compression are read from server.logs; access supports Apache,
 Nginx, and JSON output, errors support text or JSON, and security supports

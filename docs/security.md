@@ -110,11 +110,12 @@ incomplete.
 ## Browser protections
 
 Server-rendered forms include CSRF tokens. The CSRF manager binds issued tokens
-to a browser session identifier and expires them. Each state-changing POST form
-also receives a random `submit_id`; the server records its response for ten
-minutes and replays it on duplicate submissions, preventing the action from
-running twice. CSRF and submit-once validation cover browser form actions at
-`/`, `/server`, `/users`, and `/projects`; GET forms do not use submit IDs.
+to a browser session identifier and expires them. State-changing form POSTs use
+an in-memory in-flight guard keyed by session or resolved client address,
+method, path, and body hash. A duplicate waits for the first request and gets
+the same response without running the action again; the key is removed five
+seconds after completion, so a later deliberate submission runs normally.
+There is no hidden submit identifier or durable idempotency record.
 `https://YOUR_SERVER/api/**` routes and compatibility routes use their own
 authentication and idempotency contracts. Bearer-authenticated frontend
 actions also skip the check because browsers do not attach Bearer credentials

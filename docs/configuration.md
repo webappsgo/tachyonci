@@ -163,6 +163,17 @@ server:
   mode: production
   admin_path: administration
   api_version: v1
+  rate_limit:
+    read:
+      requests: 120
+      window: 60
+    write:
+      requests: 10
+      window: 60
+    health:
+      requests: 120
+      window: 60
+    global_burst: 240
   users:
     enabled: false
     registration:
@@ -213,6 +224,11 @@ server:
       hard_lock_duration: 1h
       permanent_lock_attempts: 15
       permanent_lock_window: 24h
+    ip_block:
+      enabled: true
+      escalation: true
+      first_duration: 1h
+      max_duration: 168h
     blocklists:
       enabled: true
       auto_update: true
@@ -303,7 +319,13 @@ web:
     rate_limit_per_minute: 60
     rate_limit_per_ip_burst: 10
   csp:
+    enabled: true
     reports_sample_rate: 1.0
+  hsts:
+    enabled: true
+    max_age_seconds: 63072000
+    include_subdomains: true
+    preload: true
   headers:
     honor_sec_gpc: true
     honor_dnt: false
@@ -654,6 +676,26 @@ configured SMTP or autodetects a local SMTP endpoint with an eight-second total
 bound. Email-dependent features remain disabled unless the connection check
 succeeds. Admins can update and test SMTP settings at
 `https://YOUR_SERVER/server/{admin_path}/email`.
+
+`server.rate_limit` applies per-client sliding windows to read, write, and
+health requests. `requests` is the maximum accepted request count and `window`
+is an integer number of seconds from 1 through 86,400. `global_burst` is a
+second per-client ceiling across request classes. Defaults are 120 reads,
+10 writes, 120 health requests, and 240 total requests per 60 seconds. Auth
+bearer tokens and administrator/user sessions use SHA-256-derived identities
+combined with the trusted client IP, preventing fabricated credentials from
+resetting an anonymous client's budget. Requests without a credential use the
+trusted client IP. Exceeded limits return `429`
+with a `Retry-After` header.
+
+The administrator Security Settings page at
+`/server/{admin_path}/security/settings` updates the request limits, account
+lockout thresholds and windows, IP-block policy, CORS origins, CSP toggle, and
+HSTS policy. Updates are validated and written to the `server.d/` drop-in
+directory. The administrator path itself takes effect after a server reload.
+HSTS is emitted only for TLS requests outside Tor/I2P overlays; setting its
+max age to zero disables the header. The preload directive is emitted only
+when subdomains are included and max age is at least one year.
 
 TLS mode `auto` uses implicit TLS on port 465 and otherwise starts in plain SMTP
 and upgrades with STARTTLS when the server offers it. `starttls` requires that

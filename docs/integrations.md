@@ -107,8 +107,8 @@ delivery behavior can vary by implementation.
 | Other | `webhook`, `script` |
 
 Create and manage configurations through `https://YOUR_SERVER/api/v1/notifications`. Configure
-secrets only in the instance, not in a repository. The API's test route is
-`POST https://YOUR_SERVER/api/v1/notifications/test`.
+secrets only in the instance, not in a repository. Test an owned configuration
+with `POST https://YOUR_SERVER/api/v1/notifications/{notification_id}/test`.
 
 ## API and protocol endpoints
 
