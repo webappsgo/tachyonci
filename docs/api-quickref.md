@@ -48,7 +48,7 @@ curl -q -LSsf https://YOUR_SERVER/api/v1/users \
 | Security | `https://YOUR_SERVER/api/v1/security/**`, `https://YOUR_SERVER/api/v1/builds/{id}/security/**` |
 | Audit | `https://YOUR_SERVER/api/v1/audit/**` |
 | Compliance | `https://YOUR_SERVER/api/v1/compliance/**` |
-| Metrics | `https://YOUR_SERVER/metrics`, `https://YOUR_SERVER/metrics/json`, `https://YOUR_SERVER/api/v1/metrics/**` |
+| Metrics | `https://YOUR_SERVER/metrics[/{prometheus,grafana,loki}]`, `https://YOUR_SERVER/server/metrics[/{prometheus,grafana,loki}]`, `https://YOUR_SERVER/api/v1/server/metrics/**` |
 | Preferences/help | `https://YOUR_SERVER/api/v1/server/preferences/**`, `https://YOUR_SERVER/api/v1/server/help/**` |
 
 For the full method and access matrix, use [API Reference](api.md).

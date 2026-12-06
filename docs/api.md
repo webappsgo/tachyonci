@@ -586,7 +586,7 @@ keypair slice therefore does not provide the complete report-key lifecycle.
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/timeline` | Server administrator; read persisted lifecycle events |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/report` | Server administrator; read the breach report |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/audit` | Server administrator; read compliance audit events with `limit`, numeric offset-style `cursor`, `event_type`, `from`, and `to` filters |
-| GET | `https://YOUR_SERVER/server/metrics/{prometheus,grafana,loki}` | Per-service bearer token; internal Prometheus, Grafana-compatible, or bounded Loki data |
+| GET | `https://YOUR_SERVER/server/metrics/{prometheus,grafana,loki}` | Per-service bearer token; internal Prometheus, Grafana-compatible dashboard, or Loki delivery status |
 | GET | `https://YOUR_SERVER/api/v1/server/metrics/{prometheus,grafana,loki}` | Per-service bearer token; versioned alias |
 | GET | `https://YOUR_SERVER/api/metrics/{service}` | Per-service bearer token; unversioned API alias |
 | GET | `https://YOUR_SERVER/metrics/{prometheus,grafana,loki}` | Per-service bearer token; optional root alias |

@@ -206,7 +206,7 @@ router:
 - `https://YOUR_SERVER/api/v1/audit/status`, `https://YOUR_SERVER/api/v1/audit/config`, and
   `https://YOUR_SERVER/api/v1/audit/cleanup`
 - `https://YOUR_SERVER/api/v1/compliance/**`
-- `https://YOUR_SERVER/metrics`, `https://YOUR_SERVER/metrics/json`, and `https://YOUR_SERVER/api/v1/metrics/**`
+- `https://YOUR_SERVER/metrics[/{prometheus,grafana,loki}]`, `https://YOUR_SERVER/server/metrics[/{prometheus,grafana,loki}]`, and `https://YOUR_SERVER/api/v1/server/metrics/**`
 
 See [API Reference](api.md) for methods and route details. API behavior and
 authorization are still being completed; do not treat the presence of an admin
