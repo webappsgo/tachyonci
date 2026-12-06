@@ -37,8 +37,8 @@ or owner account token respectively.
 | POST | `/{name}/token` | Rotate its token |
 | GET | `/{name}/metrics` | Read up to 100 recent metric samples |
 | POST | `/register` | Register the machine using its agent token |
-| POST | `/heartbeat` | Report uptime, collection interval, version, update availability, and latest metrics |
-| POST | `/report` | Submit up to 100 ordered metric samples using the agent token |
+| POST | `/heartbeat` | Report uptime, collection interval, version, and agent update status |
+| POST | `/report` | Submit up to `collection.batch_size` ordered metric samples using the agent token |
 
 Management `PATCH /{name}` accepts optional `name` and `tags` fields. Omitted
 fields stay unchanged. `labels` can be supplied at machine registration but is
@@ -66,14 +66,20 @@ Registration payload:
 }
 ```
 
-Heartbeat requests include `uptime_seconds` and `interval_seconds`; they may
-also update the agent version and latest metric object. Report requests contain
-a `samples` array, ordered oldest first and limited to 100 items. Each sample
-has an RFC 3339 UTC `recorded_at`, supported metric fields, and optional JSON
-`custom_metrics`. The server stores each sample and refreshes last-seen time
-and the peer IP from the socket address. Agents with no heartbeat or report
-for 90 seconds appear offline. The owner can read metric history; an agent
-token cannot.
+Heartbeat requests contain `uptime_seconds`, `interval_seconds`, `version`,
+`update_available`, and `update_required`. The update fields are the newer
+eligible version and the configured minimum agent version that applies to this
+agent; each is an empty string when no update applies. The server stores the
+latest heartbeat time, peer IP, uptime, interval, and update status.
+
+Report requests contain a `samples` array with at most
+`collection.batch_size` samples, ordered oldest first. Each sample has an RFC
+3339 UTC `recorded_at`, supported metric fields, and optional JSON
+`custom_metrics`. The server stores one metric row per sample and refreshes
+last-seen time and the peer IP from the socket address. `collection.buffer_size`
+sets how many samples the agent retains while offline; it drops the oldest
+first. Agents with no heartbeat or report for 90 seconds appear offline. The
+owner can read metric history; an agent token cannot.
 
 Downloads from `https://YOUR_SERVER/agent/binaries/{name}` require any valid agent-scoped bearer
 token. The server serves only published agent binaries with a matching
