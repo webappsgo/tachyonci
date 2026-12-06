@@ -124,7 +124,7 @@ and the security event currently records `notified=false`.
 | GET | `https://YOUR_SERVER/api/v1/server/help/mcp` | Public | MCP connection details, tools, and project text |
 | GET | `https://YOUR_SERVER/api/v1/server/security` | Public | Security contact channels, policy and acknowledgment URLs, and PGP availability |
 | GET, HEAD | `https://YOUR_SERVER/.well-known/pgp-key.asc` | Public | Download the ASCII-armored project public key as `application/pgp-keys`; returns `404` until a keypair has been generated |
-| GET | `https://YOUR_SERVER/api/v1/server/security/policy` | Public | Built-in coordinated disclosure policy in Markdown |
+| GET | `https://YOUR_SERVER/api/v1/server/security/policy` | Public | Effective coordinated-disclosure policy in Markdown; custom text replaces the built-in default |
 | GET | `https://YOUR_SERVER/api/v1/server/security/thanks` | Public | Credited researcher acknowledgments |
 | GET, POST | `https://YOUR_SERVER/api/v1/server/preferences` | Public | Preference API handler |
 | POST | `https://YOUR_SERVER/server/consent` | Public HTML form with CSRF token | Save accept, decline, or granular cookie consent |
@@ -189,6 +189,9 @@ and the security event currently records `notified=false`.
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/reports` | Server administrator bearer token | List filtered, paginated report metadata without report bodies; accepts `status`, `limit`, and `offset` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/reports/{tracking_id}` | Server administrator bearer token | Read one decrypted report; access is audited |
 | PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/reports/{tracking_id}` | Server administrator bearer token | Update report status, severity, researcher comment, or disclosure date |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/policy` | Server administrator bearer token | Read the effective Markdown and whether the built-in default is active |
+| PUT | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/policy` | Server administrator bearer token | Replace the policy with valid UTF-8 Markdown of at most 65,536 bytes |
+| DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/policy` | Server administrator bearer token | Reset to the built-in policy |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/web` | Server administrator bearer token | Read CORS, privacy-signal, CSP sampling, public report limits, the root health alias, and read-only well-known metadata |
 | PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/web` | Server administrator bearer token | Update supplied web settings, including `healthz.root.enabled`, while preserving omitted fields |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/privacy` | Server administrator bearer token | Read or partially update supported privacy and consent settings while preserving omitted fields; updates are validated, persisted to `server.d/privacy.yml`, and audited by changed key |
@@ -358,7 +361,9 @@ available at `https://YOUR_SERVER/server/{admin_path}/email` and
 The user notification center is `https://YOUR_SERVER/users/notifications`; its read and clear
 actions use CSRF-protected no-JavaScript forms. Event-level preferences are managed at
 `https://YOUR_SERVER/users/settings/notifications`. The user WebSocket accepts a session cookie
-with a same-origin `Origin` header on the web route, or a bearer token on the API route. Server-admin
+with an Origin in the server's own-origin set on the web route, or a bearer token on the API route.
+The request `Host` alone does not establish an own origin, and CORS `*` does not allow arbitrary
+WebSocket origins. Server-admin
 personal history and preference pages live under `/server/{admin_path}/{admin_username}/notifications`;
 the policy page at `/server/{admin_path}/notifications` edits server-wide event defaults. WebSocket
 text frames use `notification`, `unread_count`, and JSON `ping` server messages; clients send `read`,
@@ -474,17 +479,23 @@ payload examples are in the [Agent guide](agents.md).
 | GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}` | Administrator |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}/token` | Administrator |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}/metrics` | Administrator |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/policy?after_seq={n}` | Admin-scoped agent token; registered agent only |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{register,heartbeat,report}` | Admin-scoped agent token |
 | GET, POST | `https://YOUR_SERVER/api/v1/users/agents` | Authenticated user |
 | GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/users/agents/{id}` | Authenticated user; owner scoped |
 | POST | `https://YOUR_SERVER/api/v1/users/agents/{id}/token` | Authenticated user; owner scoped |
 | GET | `https://YOUR_SERVER/api/v1/users/agents/{id}/metrics` | Authenticated user; owner scoped |
+| GET | `https://YOUR_SERVER/api/v1/users/agents/policy?after_seq={n}` | User-scoped agent token; registered agent only |
 | POST | `https://YOUR_SERVER/api/v1/users/agents/{register,heartbeat,report}` | User-scoped agent token |
 | GET, HEAD | `https://YOUR_SERVER/agent/binaries/{name}` | Any valid agent-scoped bearer token |
 
 Agent management API paths return a JSON `ok`/`data` envelope. Agent tokens
 are stored as SHA-256 hashes and are shown only when created or rotated.
 Organization-scoped agent routes are not currently implemented.
+
+The policy polling routes currently return an empty `instructions` list. The
+signed instruction store, signing-key lifecycle, and project-declared
+instruction schemas remain unfinished.
 
 ## Credentials and notifications
 
@@ -620,7 +631,9 @@ The canonical endpoint is `POST https://YOUR_SERVER/api/v1/server/mcp`; direct a
 `POST https://YOUR_SERVER/api/mcp` and `POST https://YOUR_SERVER/mcp`. Requests require a bearer token and the MCP
 protocol headers. This implementation currently exposes a subset of the API
 operation list as tools. See [MCP help](https://YOUR_SERVER/server/help/mcp)
-for the current tool list and request format.
+for the current tool list and request format. Requests with an Origin must match
+the server's own-origin set or an explicit CORS origin; a `*` CORS setting does
+not allow arbitrary MCP origins.
 
 ## Documentation and compatibility routes
 

@@ -94,6 +94,11 @@ allowlist and its first valid entry is primary. If `DOMAIN` is unset, request
 URLs may use a valid request host. Invalid `DOMAIN` entries are skipped.
 `server.public_origin` (or `PUBLIC_ORIGIN`) supplies a fixed HTTPS origin for
 direct account activation links; it must not include a path, query, or fragment.
+Request-scoped URLs use trusted proxy data, an allowed request host, or the
+configured URL resolver. If no host resolves, link helpers return a relative
+path; consumers that require an absolute URL omit the URL or report that the
+origin is unavailable. Startup URLs use configured host and listener settings
+and are omitted when no safe host resolves.
 
 ### Init-only variables
 
@@ -962,6 +967,11 @@ the directory is mode `0700` and each regular file is mode `0600` and at most
 The matching authenticated API exposes read-only well-known metadata and
 previews, while its PATCH accepts only the canonical security.txt contacts and
 expiry. Generated report-form contacts are read-only.
+The coordinated-disclosure body is the shared `web.security.policy` setting.
+An empty value selects the built-in text; non-empty Markdown replaces it and
+is limited to 65,536 UTF-8 bytes. The authenticated policy editor stores the
+value in the `server.yml` drop-in and the shared cluster-state database. Public
+HTML strips raw HTML and renders external links as text.
 `https://YOUR_SERVER/.well-known/llms.txt`
 and `https://YOUR_SERVER/llms.txt` are also served. Other paths under `/.well-known/` return
 `404` unless implemented by a handler.

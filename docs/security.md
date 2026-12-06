@@ -251,6 +251,13 @@ requests do not yet pass through a complete shared API limiter/audit pipeline,
 and named token scopes are not implemented. See
 [MCP help](https://YOUR_SERVER/server/help/mcp).
 
+MCP and browser WebSocket Origin checks compare against the server's own-origin
+set, which is built from `server.public_origin`, `DOMAIN`, active Tor and I2P
+addresses, trusted-proxy hosts, and local node identities when no public origin
+is configured. A matching request `Host` alone is never sufficient, which
+blocks DNS-rebinding origins. The CORS `*` fallback does not grant MCP or
+WebSocket access to arbitrary origins.
+
 ## Webhooks
 
 The webhook route is `POST https://YOUR_SERVER/api/v1/webhooks/{provider}`; it caps request bodies at 1 MiB. GitHub
@@ -275,6 +282,13 @@ The current public machine-readable endpoints include:
 - `GET https://YOUR_SERVER/server/healthz`, `GET https://YOUR_SERVER/readyz`, and `GET https://YOUR_SERVER/livez`
 - Public sign-in and registration routes under `https://YOUR_SERVER/api/{version}/server/auth/`
 - `POST https://YOUR_SERVER/api/{version}/server/mcp`, which still requires bearer auth
+
+The public policy uses the effective `web.security.policy` setting or the
+built-in disclosure text. Only server administrators can change it through
+the authenticated policy editor or admin API. The renderer strips raw HTML
+and removes external link targets; the editor accepts at most 65,536 valid
+UTF-8 bytes. Save and reset are audited by key and byte length, never policy
+text.
 
 The security contact link in `security.txt` carries a rotating 48-hour
 `security_id`; the form accepts the current and previous window and requires a
