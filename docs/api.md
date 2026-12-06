@@ -524,7 +524,20 @@ page under `data.settings`, using the YAML tree (`server` and `web`). `PATCH`
 accepts partial nested objects; omitted values stay unchanged, unknown keys
 return `400`, and invalid values return `422`. Rate-limit windows and duration
 controls use integer seconds. The page's native form posts to the matching
-server-rendered route and uses CSRF protection.
+server-rendered route and uses CSRF protection. The writable groups are
+`server.admin_path`, `server.rate_limit` (`read`, `write`, `health`, and
+`global_burst`), `server.security.account_lockout`,
+`server.security.ip_block`, `web.cors`, `web.csp.enabled`, and
+`web.hsts` (`enabled`, `max_age_seconds`, `include_subdomains`, and `preload`).
+Rate-limit request counts are from 1 to 1,000,000 and windows are from 1 to
+86,400 seconds. A partial update can combine either YAML branch:
+
+```json
+{
+  "server": {"rate_limit": {"read": {"requests": 240}}},
+  "web": {"hsts": {"enabled": false}}
+}
+```
 
 | Method | Path | Access |
 |--------|------|--------|
@@ -587,7 +600,7 @@ keypair slice therefore does not provide the complete report-key lifecycle.
 | DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist/{id}` | Administrator Bearer token; remove an entry by its ID |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist/check/{ip}` | Administrator Bearer token; check an IPv4 or IPv6 address against configured entries |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs` | Administrator Bearer token; list log files |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}` | Administrator Bearer token; read entries with `limit`, `offset`, and `search` |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}` | Administrator Bearer token; read newest-first entries with `limit` (default 100, maximum 500), opaque `cursor`, literal-substring `q`, and optional UTC RFC 3339 `since`/`until` filters; response includes `entries` and `next_cursor` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}/download` | Administrator Bearer token; download a log file |
 | GET | `https://YOUR_SERVER/api/v1/audit/events` | Authenticated |
 | GET | `https://YOUR_SERVER/api/v1/audit/status` | Administrator |
