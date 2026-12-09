@@ -33,26 +33,37 @@ runtime.
 To add or edit a locale:
 
 1. Update `en.json` first when adding a message key.
-2. Add the corresponding key and translated value to every other locale file.
-3. Preserve every interpolation variable and plural category.
-4. Update locale metadata and the runtime registry behavior when adding a new
-   language.
+2. Keep every locale's keys and order aligned with `en.json`; preserve
+   interpolation variables and all required plural categories.
+3. Translate every supported locale when the AI assistant can produce a
+   reliable, idiomatic translation. If it cannot, leave that language for a
+   human translator and report the limitation; do not ship a guessed
+   translation or add a completion marker.
+4. When adding a language, update the locale metadata and runtime registry.
 5. Run `make test`; `TestLocalesFS` and `TestKeyConsistency` validate embedded
    locales, metadata, message keys, and interpolation variables.
-6. Check right-to-left layout and narrow viewports when changing translated UI.
+6. Review changed UI at 320, 768, and 1280 pixels. Check that longer text does
+   not clip or overflow and that right-to-left pages are mirrored correctly.
 
 ## Glossary
 
-| English term | Meaning |
-|--------------|---------|
-| Token | An authentication credential presented to the API |
-| Build | One execution of a project's pipeline |
-| Node | A machine registered to execute build work |
-| Revoke | Invalidate an existing credential or access grant |
-| Preferences | Browser-level appearance and language settings |
+| English term | Arabic (ar) | German (de) | Spanish (es) | French (fr) | Italian (it) |
+|--------------|-------------|-------------|--------------|-------------|--------------|
+| Token (authentication credential) | رمز | Token | token | jeton | token |
+| Build (pipeline execution) | عملية بناء | Build | compilación | compilation | compilazione |
+| Node (registered machine) | عقدة | Knoten | nodo | nœud | nodo |
+| Paste (submit text) | لصق | einfügen | pegar | coller | incollare |
+| Rotate (replace credential) | تدوير | rotieren | rotar | renouveler | ruotare |
+| Revoke (invalidate credential) | إلغاء | widerrufen | revocar | révoquer | revocare |
+| Preferences (browser settings) | التفضيلات | Einstellungen | preferencias | préférences | preferenze |
 
 ## Review and credit
 
-Review translations for meaning, register, plural rules, placeholders, and
-layout. Native-speaker review is welcome. Record translator credit in locale
-metadata and here after the contribution is accepted.
+Use a consistent formal register, preserve placeholders and product terms, and
+reuse the glossary above for recurring words. A human translation or correction
+should change one locale file per contribution; adding a new language also
+requires its registry/configuration changes. Contributors may add their name or
+handle to that locale's `meta.translators`. After the contribution is merged,
+the maintainer updates the credits here and in the README. Human review is
+welcome at any time; accepted corrections remain authoritative in later locale
+syncs.

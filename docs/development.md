@@ -41,6 +41,17 @@ Build and test artifacts belong under the project-scoped temporary root, not
 among tracked source files. Test runs create private directories below its
 `runs/` subdirectory and remove them on exit.
 
+## Public URL resolution
+
+Server handlers use `(*Server).BuildURL` for request-aware absolute URLs,
+`BuildAbsoluteURL` when the caller must fail closed without an origin, and
+`BuildStartupURL` when no request exists. Request hosts and schemes are
+validated for each request. Effective URL settings are published as an atomic
+snapshot after startup and admin saves; learned proxy origins refresh according
+to `server.url_detection.live_reload` and expire after the configured sample
+window. Keep email, API, SEO, and well-known URL consumers on these methods so
+they follow the same host and proxy rules.
+
 ## API snapshots
 
 Build, test, container, and CI workflows run

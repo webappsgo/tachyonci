@@ -129,6 +129,12 @@ REST, Blue Ocean, CLI, or plugin API. Users can manage encrypted cloud, private-
 
 The server generates `https://YOUR_SERVER/.well-known/security.txt` and serves
 `https://YOUR_SERVER/.well-known/llms.txt` plus `https://YOUR_SERVER/llms.txt`.
+When a project security keypair exists, `GET` and `HEAD
+https://YOUR_SERVER/.well-known/pgp-key.asc` serve its public key. With user
+accounts enabled, `GET` and `HEAD
+https://YOUR_SERVER/.well-known/change-password` redirect signed-in users to
+the password form and other visitors to password recovery. These redirects use
+`Cache-Control: no-store` and cannot be overridden by operator files.
 Operator files under `{data_dir}/web/.well-known/` can replace the generated
 `security.txt` and `llms.txt` bodies. It also exposes `GET
 https://YOUR_SERVER/api/autodiscover`, which reports the API version, public origins, and
@@ -136,6 +142,12 @@ published CLI/agent binary versions and checksums. Private and loopback hosts
 are omitted from autodiscovery. Binary download authorization depends on the
 binary type and the configured download policy; see [Configuration](configuration.md)
 and [Agent management](agents.md).
+
+The defined root `/.well-known/` namespace also contains `pgp-key.asc` while a
+project keypair exists, `change-password` while user accounts are enabled, and
+the dynamic ACME challenge path while HTTP-01 is active. Unknown entries return
+`404`; the namespace does not expose a directory listing. The password redirect
+is protocol-owned and cannot be replaced by an operator file.
 
 `GET https://YOUR_SERVER/manifest.json` publishes the PWA manifest and `GET https://YOUR_SERVER/sw.js` serves the
 versioned service worker. The worker caches same-origin static assets and

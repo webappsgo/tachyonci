@@ -117,6 +117,8 @@ and the security event currently records `notified=false`.
 |--------|------|--------|----------|
 | GET | `https://YOUR_SERVER/api/{api_version}` | Public | API discovery envelope; same data as `https://YOUR_SERVER/api/autodiscover` |
 | GET | `https://YOUR_SERVER/api/v1/server/healthz` | Public | JSON health response, including cached public IPv4/IPv6 discovery and its last successful check time |
+| GET | `https://YOUR_SERVER/api/v1/server/healthz.txt` | Public | Plain-text health response with machine-readable key/value fields |
+| GET, HEAD | `https://YOUR_SERVER/.well-known/change-password` | Public redirect | Sends signed-in users to the password form and other visitors to password recovery; response is not cacheable |
 | GET | `https://YOUR_SERVER/api/healthz` | Public alias | Same health handler; `.txt` or `Accept: text/plain` returns the text health response |
 | GET | `https://YOUR_SERVER/readyz` | Public | Readiness handler |
 | GET | `https://YOUR_SERVER/livez` | Public | Liveness handler |
@@ -194,6 +196,8 @@ and the security event currently records `notified=false`.
 | DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/policy` | Server administrator bearer token | Reset to the built-in policy |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/web` | Server administrator bearer token | Read CORS, privacy-signal, CSP sampling, public report limits, the root health alias, and read-only well-known metadata |
 | PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/web` | Server administrator bearer token | Update supplied web settings, including `healthz.root.enabled`, while preserving omitted fields |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/url/settings` | Server administrator bearer token | Read URL detection settings, configured public origin, detected domains, and the inferred explicit-domain wildcard |
+| PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/url/settings` | Server administrator bearer token | Partially update `url_detection` and `public_origin`; unknown fields return 400 and invalid values return 422 |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/privacy` | Server administrator bearer token | Read or partially update supported privacy and consent settings while preserving omitted fields; updates are validated, persisted to `server.d/privacy.yml`, and audited by changed key |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/web/robots` | Server administrator bearer token | Read or update crawler allow/deny paths and generated preview |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/web/robots/preview` | Server administrator bearer token | Read the generated robots.txt document |
@@ -352,7 +356,9 @@ database stores a SHA-256 digest and the first eight characters for display.
 The `https://YOUR_SERVER/users/security` page supports password changes, TOTP enrollment,
 passkey management, and recovery-code acknowledgment. `https://YOUR_SERVER/users/security/sessions`
 lists API-token sessions and provides CSRF-protected revoke forms. Both pages
-use no-store/noindex headers.
+use no-store/noindex headers. The `/.well-known/change-password` redirect sends
+authenticated users to `https://YOUR_SERVER/users/security/password`, which
+opens the same password form.
 `https://YOUR_SERVER/users/consents` accepts a CSRF-protected POST form and shows account consent history. The PATCH JSON action appends account updates; the import endpoint records an explicitly imported browser snapshot without treating it as proof of when the choice was made. Data export, deletion, and cancellation APIs require a fresh session-bound reauthentication proof, consumed by one action. The user invitation page is
 `https://YOUR_SERVER/server/{admin_path}/users/invites`; its create and revoke forms work without JavaScript, redirect with `303`, and reveal a new code once through a short-lived, owner-bound view cookie. Server administrators create anonymous administrator invites at
 `https://YOUR_SERVER/server/{admin_path}/admins/invite`; that page lists and revokes only the signed-in administrator's invites. SMTP settings and template editing are
@@ -665,8 +671,9 @@ uploads and the browser Reporting API.
 The served OpenAPI 3 document resolves `servers[0].url` from the validated
 request origin and configured base path on each request; it is not shared-cache
 eligible. MCP tool input schemas are derived from the same generated operation
-document. Request-body annotations without a concrete schema are marked with
-`x-schema-incomplete` while their API contracts are being completed.
+document. The current committed OpenAPI document has concrete schemas for every
+request body and contains no `x-schema-incomplete` markers; the generator still
+marks a request body if a future route is added without a concrete schema.
 
 ## Error and response formats
 

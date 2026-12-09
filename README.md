@@ -23,7 +23,7 @@ TachyonCI aims to support.
   security pages
 - Installable PWA shell with build-stamped assets, public-page offline fallback,
   Help-page installation guidance, and update prompts for installed apps
-- SQLite, PostgreSQL, and MySQL database drivers
+- SQLite, PostgreSQL, MySQL/MariaDB, and remote libSQL/Turso database drivers
 - User registration and login, named per-user `usr_` API tokens with one-time
   display, rotation, and scoped revocation, project CRUD, and build lifecycle
   API handlers
@@ -63,9 +63,10 @@ docker compose -f docker-compose.yml up -d
 ```
 
 The Compose setup also starts Valkey. The application currently uses its
-configured SQLite database by default; supported database drivers are SQLite,
-PostgreSQL, and MySQL. Review [Configuration](docs/configuration.md) before
-selecting an external database.
+configured SQLite database by default; the database drivers include SQLite,
+PostgreSQL, MySQL/MariaDB, and remote libSQL/Turso. Local SQLite separates
+server state and user-owned records into `server.db` and `users.db`. Review
+[Configuration](docs/configuration.md) before selecting an external database.
 
 ### Binary
 
@@ -128,7 +129,8 @@ metrics, server health/help/preferences, browser reports, and MCP. The
 machine-readable OpenAPI document is generated from the route contract; see
 the [API Reference](docs/api.md) for authentication and behavior details.
 
-- Health: `GET https://YOUR_SERVER/api/v1/server/healthz`
+- Health: `GET https://YOUR_SERVER/api/v1/server/healthz` (JSON) or
+  `GET https://YOUR_SERVER/api/v1/server/healthz.txt` (plain text)
 - Help: `GET https://YOUR_SERVER/api/v1/server/help`
 - MCP: `POST https://YOUR_SERVER/api/v1/server/mcp`
 - OpenAPI JSON: `GET https://YOUR_SERVER/api/v1/server/swagger`

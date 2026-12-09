@@ -11,6 +11,7 @@ contract. See the [full API reference](api.md) for access notes and behavior.
 |---------|-----|
 | HTML health | `https://YOUR_SERVER/server/healthz` |
 | JSON health | `https://YOUR_SERVER/api/v1/server/healthz` |
+| Plain-text health | `https://YOUR_SERVER/api/v1/server/healthz.txt` |
 | Readiness | `https://YOUR_SERVER/readyz` |
 | Liveness | `https://YOUR_SERVER/livez` |
 | Help JSON | `https://YOUR_SERVER/api/v1/server/help` |

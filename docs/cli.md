@@ -106,10 +106,11 @@ operator token follows the banner in the same console write. Later starts print
 no operator-token line. The setup URL follows the banner during first-run
 setup. The separate setup token is shown only on an interactive operator TTY.
 
-`tachyonci --maintenance setup-token` replaces a pending first-run setup-token
-hash and prints the replacement once. It requires root or Administrator
-privileges plus an interactive stdin and stdout, and refuses after initial
-setup completes. The plaintext token is never written to logs or files.
+`tachyonci --maintenance setup-token` atomically replaces a pending first-run
+setup-token hash and prints the replacement once. It requires root or
+Administrator privileges plus an interactive stdin and stdout. After setup
+completes, it prints `Error: setup is already complete` to stderr and exits
+with usage code `2`. The plaintext token is never written to logs or files.
 
 `tachyonci --update check` checks the configured release channel. `tachyonci --update
 branch stable|beta|devel` changes that channel, and `tachyonci --update yes` downloads,

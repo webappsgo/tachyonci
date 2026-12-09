@@ -283,6 +283,7 @@ These are TachyonCI product pages and their HTML form actions beyond the common 
 | `/builds/{build_id}` | POST | Cancel an owned active build. | `POST /api/{api_version}/builds/{build_id}/cancel` |
 | `/users/{username}` | GET | Show the public profile allowed by the owner's visibility settings. | N/A |
 | `/users/security` | GET | Show account security status. | N/A |
+| `/users/security/password` | GET | Open the signed-in user's password-change form through the account-security page. | `POST /api/{api_version}/users/security/password` |
 | `/users/security` | POST | Change the account password through a CSRF-protected HTML form. | `POST /api/{api_version}/users/security/password` |
 | `/users/security/2fa/start` | POST | Start authenticator setup from the signed-in user's CSRF-protected form and render the pending QR code and secret. | `POST /api/{api_version}/users/security/2fa/start` |
 | `/users/security/2fa/verify` | POST | Verify the pending authenticator code from the signed-in user's CSRF-protected form and render one-time recovery keys. | `POST /api/{api_version}/users/security/2fa/verify` |

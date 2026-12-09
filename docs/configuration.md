@@ -95,15 +95,22 @@ URLs may use a valid request host. Each entry is normalized before validation:
 removed, then the host is lowercased. Other schemes and userinfo are rejected;
 duplicates after normalization collapse into one entry. Changed values are
 logged at info level, and invalid entries are skipped with a warning.
-`server.public_origin` supplies a fixed HTTPS origin for direct account
-activation links; it must not include a path, query, fragment, or userinfo.
+`server.public_origin` supplies a fixed HTTP or HTTPS origin for direct account
+activation links. It does not replace request-based origins for page links.
+HTTPS is required for public hosts; HTTP is accepted only for loopback, private,
+or overlay hosts. The origin must not include a path, query, fragment, or
+userinfo.
 Set it in the admin URL Detection page or in `server.yml` / a `server.d/`
 drop-in; there is no environment variable for this setting.
 Request-scoped URLs use trusted proxy data, an allowed request host, or the
 configured URL resolver. If no host resolves, link helpers return a relative
 path; consumers that require an absolute URL omit the URL or report that the
 origin is unavailable. Startup URLs use configured host and listener settings
-and are omitted when no safe host resolves.
+and are omitted when no safe host resolves. Saving URL Detection settings
+refreshes the process resolver without restarting. The `live_reload` option
+controls learned-host updates: enabled nodes refresh from shared database state
+as hosts are learned; disabled nodes keep the last settings-reload snapshot.
+Learned hosts stop being used after the configured sample window expires.
 
 ### Init-only variables
 
@@ -875,8 +882,9 @@ Current configuration-related environment variables:
 The CLI also accepts `--address`, `--port`, `--baseurl`, `--mode`, `--debug`,
 and `--color`. `--baseurl` overrides `server.baseurl` for that process and
 accepts `/` or lowercase path segments made from letters, digits, `_`, and
-`-`. See [CLI Reference](cli.md). The explicit `--debug` flag overrides
-`DEBUG`; a `DEBUG` value overrides the debug default selected by `MODE=debug`.
+`-`. See [CLI Reference](cli.md). An explicit `--debug` value, including
+`--debug=false`, overrides `DEBUG`; a non-empty `DEBUG` value overrides the
+default selected by `MODE=debug`.
 
 `APPLICATION_NAME`, `APPLICATION_TAGLINE`, database connection variables,
 `CACHE_URL`, `I2P_ENABLED`, and `SMTP_*` are init-only: they seed the named
@@ -896,6 +904,19 @@ private-network hosts, and hostnames must resolve exclusively to those
 addresses. `libsql://` and `https://` use normal certificate verification.
 Private CA certificates must be installed in the host's system trust store;
 `server.database.ssl_ca` is ignored for libSQL and produces one warning.
+
+Local SQLite uses `{db_dir}/server.db` for server state and `{db_dir}/users.db`
+for accounts and user-owned records. `{db_dir}` is `DATABASE_DIR` when set,
+otherwise `{data_dir}/db`. Existing single-file installations migrate
+registered user tables to `users.db` during startup and retain audit subjects
+as opaque IDs in `server.db`. SQLite backups include both files when present,
+and restore validates each database file before installing it.
+
+`server.database.url` may name a local SQLite path or use a `file:` or `sqlite:`
+URL. The application resolves it to one absolute path before opening SQLite;
+relative paths are based under `{db_dir}`, and percent escapes are decoded.
+Query strings are rejected with a configuration error because the SQLite store
+sets its own journal, synchronization, busy timeout, and transaction options.
 
 The libSQL driver is remote-only. The AI.md-required local SQLite cache and
 remote restore seeding are not implemented yet. Connection pooling and replica
@@ -946,7 +967,15 @@ same-origin template links, static assets, redirects, PWA manifest URLs, and
 service-worker scope use that prefix. The app accepts a prefixed request path
 and strips the prefix before route matching; a trusted proxy may also strip the
 external prefix and forward the prefix header. Forwarded prefix headers from
-untrusted peers are ignored. Dynamic domain learning is not implemented.
+untrusted peers are ignored. With `server.url_detection.learning` enabled,
+trusted-proxy hosts are learned after the configured sample threshold and
+window. They feed request host validation, CORS, and CSP from a shared resolver
+snapshot. With `server.url_detection.live_reload` enabled, new shared learned
+hosts are applied as they are detected; with it disabled, they remain unapplied
+until the next URL settings reload or server restart. In either mode, learned
+hosts stop being used when they age past the sample window. The URL Detection
+page exposes learning, threshold, window, change logging, live reload, and
+`server.public_origin`; the origin is used for direct activation links.
 
 `https://YOUR_SERVER/robots.txt`, `https://YOUR_SERVER/sitemap.xml`, `https://YOUR_SERVER/feed.xml`, and `https://YOUR_SERVER/rss.xml` are always served under the configured base URL prefix; `https://YOUR_SERVER/favicon.ico` serves the embedded site icon. Robots allow and deny values are application paths without a host. When a base URL prefix is configured, the generated `Allow` and `Disallow` paths and the sitemap URLs include that prefix.
 Robots rules come from `web.robots.allow` and `web.robots.deny`; the defaults

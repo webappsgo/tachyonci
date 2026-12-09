@@ -274,14 +274,23 @@ completed.
 The current public machine-readable endpoints include:
 
 - `GET https://YOUR_SERVER/.well-known/security.txt`
+- `GET, HEAD https://YOUR_SERVER/.well-known/pgp-key.asc` (only while a project keypair exists)
+- `GET, HEAD https://YOUR_SERVER/.well-known/change-password` (redirects signed-in users to the password form and other visitors to recovery)
 - `GET https://YOUR_SERVER/server/security`, `https://YOUR_SERVER/server/security/policy`, and `https://YOUR_SERVER/server/security/thanks`
 - `GET https://YOUR_SERVER/api/v1/server/security`, `https://YOUR_SERVER/api/v1/server/security/policy`, and `https://YOUR_SERVER/api/v1/server/security/thanks`
 - `GET https://YOUR_SERVER/.well-known/llms.txt` and `GET https://YOUR_SERVER/llms.txt`
 - `GET https://YOUR_SERVER/api/autodiscover` (filters non-public hosts and publishes only binaries with matching checksums)
 - `POST https://YOUR_SERVER/api/{version}/server/reports/{name}` (anonymous browser telemetry, bounded, sanitized, and rate-limited)
-- `GET https://YOUR_SERVER/server/healthz`, `GET https://YOUR_SERVER/readyz`, and `GET https://YOUR_SERVER/livez`
+- `GET https://YOUR_SERVER/server/healthz`, `GET https://YOUR_SERVER/api/v1/server/healthz`, `GET https://YOUR_SERVER/api/v1/server/healthz.txt`, `GET https://YOUR_SERVER/readyz`, and `GET https://YOUR_SERVER/livez`
 - Public sign-in and registration routes under `https://YOUR_SERVER/api/{version}/server/auth/`
 - `POST https://YOUR_SERVER/api/{version}/server/mcp`, which still requires bearer auth
+
+The defined root `/.well-known/` entries are `security.txt`, `llms.txt`,
+`pgp-key.asc` while a keypair exists, `change-password` while user accounts
+are enabled, and the dynamic ACME challenge path while HTTP-01 is active.
+Unknown entries return `404`; the namespace has no directory listing. The
+change-password redirect is dynamically generated and cannot be replaced by an
+operator file.
 
 The public policy uses the effective `web.security.policy` setting or the
 built-in disclosure text. Only server administrators can change it through
