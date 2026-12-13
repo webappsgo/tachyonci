@@ -126,6 +126,12 @@ and the security event currently records `notified=false`.
 | GET | `https://YOUR_SERVER/api/v1/server/help/mcp` | Public | MCP connection details, tools, and project text |
 | GET | `https://YOUR_SERVER/api/v1/server/security` | Public | Security contact channels, policy and acknowledgment URLs, and PGP availability |
 | GET, HEAD | `https://YOUR_SERVER/.well-known/pgp-key.asc` | Public | Download the ASCII-armored project public key as `application/pgp-keys`; returns `404` until a keypair has been generated |
+
+When `status` is `degraded` because of a malformed operator token, an
+unreadable secrets file, or conflicting legacy configuration aliases, health
+responses include `degraded_reasons`. JSON uses an array of reason IDs; plain
+text prints `degraded_reasons: a, b` after `status`, and the HTML health page
+shows localized labels. Configuration keys and values are not included.
 | GET | `https://YOUR_SERVER/api/v1/server/security/policy` | Public | Effective coordinated-disclosure policy in Markdown; custom text replaces the built-in default |
 | GET | `https://YOUR_SERVER/api/v1/server/security/thanks` | Public | Credited researcher acknowledgments |
 | GET, POST | `https://YOUR_SERVER/api/v1/server/preferences` | Public | Preference API handler |
