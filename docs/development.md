@@ -64,15 +64,13 @@ container and commit the snapshots with the implementation.
 
 ## Dependency licenses
 
-Run `scripts/verify-licenses.sh` inside `casjaysdev/go:latest`. It rejects
-GPL-family dependencies and compares every scanned module/version/license ID
-with the third-party attribution table in `LICENSE.md`. Scanner-unknown licenses
-require an exact-version review entry: the current Alibaba Cloud modules were
-reviewed against their published notices, and `modernc.org/mathutil` is checked
-against its BSD-style license terms. A dependency version change requires a new
-review before the gate passes. The scanner report and saved license files are
-created under a private project-scoped temporary directory and removed when the
-script exits.
+Run `scripts/verify-licenses.sh` inside `casjaysdev/go:latest`. It scans shipped
+packages under `src/`, rejects GPL-family dependencies, and compares each
+module/version/license ID with the third-party attribution table in `LICENSE.md`.
+Scanner-unknown licenses require a reviewed entry in
+`.github/license-overrides.txt`, with the license source and maintainer review
+recorded there. The scanner report and saved license files are created under a
+private project-scoped temporary directory and removed when the script exits.
 
 ## Source layout
 

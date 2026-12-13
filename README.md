@@ -168,7 +168,7 @@ builds host-platform debug binaries in Docker, then tests Debian trixie/systemd
 and Alpine 3.25/OpenRC sequentially by default in disposable Incus containers;
 Incus and Docker are required. The run log stays under the project-scoped
 temporary directory.
-Run `scripts/verify-licenses.sh` inside `casjaysdev/go:latest` to reject GPL-family licenses and compare production and test Go dependencies with `LICENSE.md`. Scanner-unknown licenses require an exact-version review entry.
+Run `scripts/verify-licenses.sh` inside `casjaysdev/go:latest` to reject GPL-family licenses and compare shipped Go dependencies with `LICENSE.md`. Scanner-unknown licenses require a reviewed entry in `.github/license-overrides.txt`.
 
 ## Disclaimer
 
