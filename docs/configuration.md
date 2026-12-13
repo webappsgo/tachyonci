@@ -707,11 +707,13 @@ read, write, health, strict token/restore actions, multipart uploads, and
 global budgets. Request-class counters flush to `server.db` every 30 seconds
 and at shutdown, then reload at startup. Login/MFA enforce the configured
 per-IP failed-authentication threshold. Failed-token prefix and global
-budgets, durable login-failure counters, and Redis/Valkey-backed shared
-counters remain unfinished. A valid Bearer token has a SHA-256-derived
+budgets and Redis/Valkey-backed shared counters remain unfinished. Request and
+login counters are flushed together to `server.db` every 30 seconds and at
+shutdown, then reloaded at startup. A valid Bearer token has a SHA-256-derived
 token-scoped identity across client IPs; invalid credentials and requests
-without a credential use the trusted client IP. Browser-session identities
-are SHA-256-derived and currently include the trusted client IP. Exceeded
+without a credential use the trusted client IP. Authenticated browser sessions
+share one request bucket per account across sessions, separately from token
+buckets. Exceeded
 enforced limits return `429` with a `Retry-After` header. The administrator
 Security Settings page and Rate Limiting page/API read and write the same
 `limit.*` values.

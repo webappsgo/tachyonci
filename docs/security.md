@@ -195,8 +195,9 @@ trusted client IP. Request-class counters are restored from `server.db` and
 flushed every 30 seconds and at shutdown. Login and MFA failures use a
 per-client-IP window and a successful login does not clear it. The configured
 failed-token prefix and global budgets, Redis/Valkey shared counters and their
-degraded-health fallback, and durable login-failure counters are not yet
-implemented. Automatic IP blocking remains a separate optional policy.
+degraded-health fallback are not yet implemented. Login and request counters
+are flushed to `server.db` every 30 seconds and at shutdown, then reloaded at
+startup. Automatic IP blocking remains a separate optional policy.
 
 ## Overlay network requests
 
