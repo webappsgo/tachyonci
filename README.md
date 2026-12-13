@@ -115,7 +115,9 @@ per-kind log formats and rotation. The listener can use one HTTP port, one
 HTTPS port, or simultaneous HTTP and HTTPS ports; see the listener examples
 and override order in the [Configuration guide](docs/configuration.md#listener-ports-and-protocols).
 Some server settings remain read-only in the admin UI, and cluster-wide
-database-backed configuration sync is not implemented.
+database-backed configuration sync is not implemented. A configured global
+cluster API key triggers a startup warning because it grants unlimited admin
+authority.
 
 See [Configuration](docs/configuration.md) for current paths, environment
 variables, and supported settings.
