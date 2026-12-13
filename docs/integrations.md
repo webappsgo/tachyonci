@@ -165,6 +165,9 @@ The Help page provides static installation steps for supported browsers. The
 browser-native install action appears there only after a browser signals that
 it supports the prompt; the site does not show install promotion elsewhere.
 Installed apps receive a translated update prompt in the shared banner dock.
+After an update is accepted, the page reloads when the new worker takes control
+or after a five-second fallback, including when worker readiness does not
+resolve.
 Ordinary browser tabs activate a waiting worker without an install-app update
 prompt and reload only when the build-stamp safety check allows it.
 

@@ -22,7 +22,8 @@ TachyonCI aims to support.
 - Server-rendered home, health, account sign-in, preferences, help, legal, and
   security pages
 - Installable PWA shell with build-stamped assets, public-page offline fallback,
-  Help-page installation guidance, and update prompts for installed apps
+  Help-page installation guidance, and update prompts for installed apps; an
+  accepted update reloads on worker takeover or after a five-second fallback
 - SQLite, PostgreSQL, MySQL/MariaDB, and remote libSQL/Turso database drivers
 - User registration and login, named per-user `usr_` API tokens with one-time
   display, rotation, and scoped revocation, project CRUD, and build lifecycle

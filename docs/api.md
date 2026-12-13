@@ -485,6 +485,12 @@ and returns only `{"configured":true}`. `DELETE` returns
 `{"configured":false}`. The identity endpoint returns node and cluster
 identity, role, primary URL, and join URL; it never returns the key.
 
+The Nodes settings page also provides no-JavaScript forms to set, replace, or
+remove the key. The page exposes only whether a key is configured and shows the
+`CLUSTER_API_KEY` warning while one is stored. A browser change requires CSRF,
+the matching typed action phrase, a 10–500 character audit reason, the current
+administrator password, and any enrolled second factor.
+
 ## Agents
 
 Agent management is available to administrators under the configured admin
