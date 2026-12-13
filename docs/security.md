@@ -24,7 +24,8 @@ review locked user and administrator account IDs on the CSRF-protected locked
 accounts page and unlock them there or through the locked-accounts API.
 Both browser and API login also return HTTP 429 after five failed attempts
 from the same direct client address within 15 minutes. The handlers do not
-trust `X-Forwarded-For` without an explicit trusted-proxy policy.
+trust `X-Forwarded-For` without an explicit trusted-proxy policy. A successful
+login does not clear that address-level failure count.
 
 `server.security.allowlist` accepts IPv4, IPv6, and CIDR entries. Allowlisted
 addresses bypass login rate limiting and account lockout while authentication
