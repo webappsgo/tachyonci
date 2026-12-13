@@ -1,7 +1,7 @@
 # Development
 
 TachyonCI is a Go project. Use the repository's Docker-based Make targets rather
-than installing a separate host Go toolchain.
+than installing a separate local Go toolchain.
 
 ## Requirements
 
@@ -25,7 +25,7 @@ make test
 | `make build` | Build debug binaries for the local platform and all eight configured OS/architecture targets |
 | `make test` | Run static checks, vulnerability scanning, Go tests with coverage enforcement, and the binary checks |
 | `make release` | Build production binaries, a source archive, a CycloneDX SBOM, and SHA-256/SHA-512 checksums without publishing |
-| `make docker` | Build the host-platform container image locally without pushing |
+| `make docker` | Build the local-platform container image locally without pushing |
 | `make clean` | Remove only the project Go binary and release output directories |
 | `make help` | List the available targets; this is the default target |
 
@@ -99,7 +99,7 @@ and accessible modal keyboard behavior.
 
 `tests/run_tests.sh` runs the basic Docker suite in `tests/docker.sh` and exits
 with status 69 when Docker is unavailable. It accepts no arguments.
-`tests/incus.sh [systemd|openrc|all]` builds host-platform debug binaries in
+`tests/incus.sh [systemd|openrc|all]` builds local-platform debug binaries in
 Docker, then tests Debian trixie/systemd followed by Alpine 3.25/OpenRC by
 default, in disposable, resource-limited Incus containers. It verifies service
 installation, start, restart, stop, recovery after a container restart, public

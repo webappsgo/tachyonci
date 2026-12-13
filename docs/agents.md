@@ -164,7 +164,7 @@ can use these project environment variables:
 | Variable | Setting |
 |----------|---------|
 | `TACHYONCI_AGENT_SERVER_PRIMARY` | `server.primary` |
-| `DOMAIN`, `PORT` | Server host and optional port when the agent-specific server variable is unset |
+| `DOMAIN`, `PORT` | Server domain and optional port when the agent-specific server variable is unset |
 | `TACHYONCI_AGENT_TOKEN` | `auth.token` |
 | `TOKEN` | `auth.token` when the agent-specific token variable is unset |
 | `TACHYONCI_AGENT_HOSTNAME` | `identity.hostname` |
@@ -182,7 +182,7 @@ then the embedded `OfficialSite` when needed. Each candidate must pass
 
 Agent ownership currently supports administrator and individual user scopes.
 Organization-scoped agent APIs, real-time connection notifications, and
-cross-platform full-fidelity host metrics are not implemented. Agent
+cross-platform full-fidelity machine metrics are not implemented. Agent
 configuration, service behavior, update behavior, and platform coverage still
 have gaps. Check this guide and the release notes for the deployed version
 before installing agents in production.

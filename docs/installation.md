@@ -81,8 +81,8 @@ The repository provides `scripts/install-systemd.sh` and
 in the installer’s expected working directory and review the script before
 running it as root:
 
-Run on the host yourself — not by AI. These commands change host service
-accounts, files, and systemd state.
+Run these commands on your local machine. They change service accounts, files,
+and systemd state.
 
 ```bash
 sudo ./scripts/install-systemd.sh
@@ -97,7 +97,7 @@ data, log, cache, and backup directories when the matching new paths do not
 exist. It also renames the old service account and removes the old unit file.
 The installer stops with an error if an old path is a symlink or both old and
 new directories exist; reconcile those paths before rerunning it. Review the
-installer and unit before using them on an existing host.
+installer and unit before using them on an existing machine.
 
 ## macOS launchd and Windows services
 

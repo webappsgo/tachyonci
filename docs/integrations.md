@@ -11,7 +11,7 @@ private, link-local, and special-use network destinations are rejected. DNS
 addresses are checked again at connection time, and redirects must remain
 within the same public HTTPS policy. Aggregate clone response bytes and the
 resulting checkout workspace are limited by the configured build disk size.
-Private repository hosts are not supported by the current build executor.
+Private repository servers are not supported by the current build executor.
 
 ## Pipeline file parsers
 
@@ -116,7 +116,7 @@ with `POST https://YOUR_SERVER/api/v1/notifications/{notification_id}/test`.
 |-------|--------|
 | `https://YOUR_SERVER/api/v1/server/swagger` | Generated OpenAPI JSON route |
 | `https://YOUR_SERVER/server/docs/swagger` | Swagger UI |
-| `https://YOUR_SERVER/api/v1/server/graphql` | Public, read-only GraphQL endpoint with the health query |
+| `https://YOUR_SERVER/api/v1/server/graphql` | Public, read-only GraphQL endpoint with `health`, visibility-filtered `user`, public `security`, `securityPolicy`, and `securityThanks` queries; it has no mutations |
 | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | `https://YOUR_SERVER/api/v1/server/mcp` | Authenticated MCP Streamable HTTP endpoint; tool coverage is partial |
 | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; not the Jenkins REST API |
@@ -138,7 +138,7 @@ the password form and other visitors to password recovery. These redirects use
 Operator files under `{data_dir}/web/.well-known/` can replace the generated
 `security.txt` and `llms.txt` bodies. It also exposes `GET
 https://YOUR_SERVER/api/autodiscover`, which reports the API version, public origins, and
-published CLI/agent binary versions and checksums. Private and loopback hosts
+published CLI/agent binary versions and checksums. Private and loopback domains
 are omitted from autodiscovery. Binary download authorization depends on the
 binary type and the configured download policy; see [Configuration](configuration.md)
 and [Agent management](agents.md).

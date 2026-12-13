@@ -1,6 +1,6 @@
 # API quick reference
 
-This is a route index for the currently registered server. The default host
+This is a route index for the currently registered server. The default domain
 used in examples is the official site; read-only examples are shown to avoid
 accidentally changing a live instance. OpenAPI is generated from the route
 contract. See the [full API reference](api.md) for access notes and behavior.

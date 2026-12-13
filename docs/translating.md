@@ -27,7 +27,7 @@ configuration keys, URLs, and literal values users enter untranslated.
 Each locale has metadata for its code, English name, native name, text
 direction, plural categories, and catalog version. Use the CLDR plural
 categories for that language. The runtime embeds `locales/*.json` into every
-binary that imports `src/common/i18n`; no locale file is read from the host at
+binary that imports `src/common/i18n`; no locale file is read from the local machine at
 runtime.
 
 To add or edit a locale:

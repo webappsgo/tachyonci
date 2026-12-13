@@ -38,4 +38,4 @@ keeps data.
 The repository also contains scripts and unit examples under `scripts/` for
 platforms that need operator-managed installation. The binary command is the
 supported lifecycle interface; inspect any script before running it because
-scripts execute host-level changes outside the binary's service lifecycle.
+scripts execute machine-level changes outside the binary's service lifecycle.

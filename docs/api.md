@@ -51,7 +51,7 @@ Project creation and repository URL updates accept public HTTPS URLs on port
 443 without embedded credentials, queries, or fragments. Local, private,
 link-local, and special-use destinations are rejected with `400`; DNS results
 are checked again when the server connects, and redirects must satisfy the
-same policy. Private repository hosts are not supported by the current clone
+same policy. Private repository servers are not supported by the current clone
 path. See [Repository checkout](integrations.md#repository-checkout) for the
 full policy.
 

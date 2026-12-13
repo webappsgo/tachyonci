@@ -54,7 +54,7 @@ TachyonCI aims to support.
 
 The Compose file publishes the application on the Docker bridge at
 `172.17.0.1:64580`; place a reverse proxy in front if the service must be
-reachable outside the host.
+reachable outside the local machine.
 
 ```bash
 curl -q -LSsf -o docker-compose.yml \
@@ -164,7 +164,7 @@ requires at least 60% total statement coverage. See
 [Development](docs/development.md) for toolchain, test, and contribution notes.
 
 For full init-system checks, run `tests/incus.sh [systemd|openrc|all]`. It
-builds host-platform debug binaries in Docker, then tests Debian trixie/systemd
+builds local-platform debug binaries in Docker, then tests Debian trixie/systemd
 and Alpine 3.25/OpenRC sequentially by default in disposable Incus containers;
 Incus and Docker are required. The run log stays under the project-scoped
 temporary directory.
