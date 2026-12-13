@@ -694,16 +694,22 @@ bound. Email-dependent features remain disabled unless the connection check
 succeeds. Admins can update and test SMTP settings at
 `https://YOUR_SERVER/server/{admin_path}/email`.
 
-`server.rate_limit` applies per-client sliding windows to read, write, and
-health requests. `requests` is the maximum accepted request count and `window`
-is an integer number of seconds from 1 through 86,400. `global_burst` is a
-second per-client ceiling across request classes. Defaults are 120 reads,
-10 writes, 120 health requests, and 240 total requests per 60 seconds. Auth
-bearer tokens and administrator/user sessions use SHA-256-derived identities
-combined with the trusted client IP, preventing fabricated credentials from
-resetting an anonymous client's budget. Requests without a credential use the
-trusted client IP. Exceeded limits return `429`
-with a `Retry-After` header.
+The canonical `limit` section defines the read, write, health, strict,
+failed-authentication, file-upload, and global budgets. Each class has
+`requests` and `window` values; `auth_failures` also has `prefix_requests` and
+`global_requests`. Counts and budgets accept 1 through 1,000,000; windows
+accept 1 through 86,400 seconds. Defaults are 120 reads, 10 writes, and 120
+health requests per minute; 10 strict requests per 15 minutes; 5 failed
+authentication attempts per IP per 15 minutes; and 10 uploads per hour. The
+failed-authentication prefix and global budgets default to 20 and 1,000;
+`global_burst` defaults to 240 per minute. The current request middleware
+enforces read, write, health, and global budgets. Strict, prefix/global failed
+authentication, upload-class, and durable cross-restart accounting still need
+completion. Auth bearer tokens and administrator/user sessions use
+SHA-256-derived identities combined with the trusted client IP. Requests
+without a credential use the trusted client IP. Exceeded enforced limits
+return `429` with a `Retry-After` header. The administrator Security Settings
+page and Rate Limiting page/API read and write the same `limit.*` values.
 
 The administrator Security Settings page at
 `/server/{admin_path}/security/settings` updates the request limits, account
