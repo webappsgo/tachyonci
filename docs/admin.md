@@ -6,7 +6,7 @@ that segment. Registered admin routes include:
 | Page | Default path | Purpose |
 |------|-------------|---------|
 | Dashboard | `https://YOUR_SERVER/server/administration` | Server overview |
-| Profile | `https://YOUR_SERVER/server/administration/{admin_username}/profile` | Change the signed-in administrator's email or password |
+| Profile | `https://YOUR_SERVER/server/administration/{admin_username}/profile` | Change the signed-in administrator's email or password, create or regenerate the profile API token, or adopt an existing token |
 | Account security | `https://YOUR_SERVER/server/administration/{admin_username}/profile/security` | Enroll and manage TOTP, passkeys, sessions, and one-time recovery keys |
 | Preferences | `https://YOUR_SERVER/server/administration/{admin_username}/preferences` | Save the administrator's theme, language, and timezone preferences |
 | Personal notifications | `https://YOUR_SERVER/server/administration/{admin_username}/notifications` | Review, mark read, or clear the signed-in administrator's notifications |
@@ -33,6 +33,12 @@ that segment. Registered admin routes include:
 | Tracking | `https://YOUR_SERVER/server/administration/tracking` | Configure and preview the consent-gated analytics provider; test privately operated HTTPS service connectivity with private-address and redirect protections |
 | Web settings | `https://YOUR_SERVER/server/administration/web` and `/web/{robots,security,well-known}` below that root | Configure CORS, privacy signals, public report limits, and the optional `/healthz` alias; robots and security.txt pages have CSRF-protected forms, while the well-known page lists implemented entries and rendered previews |
 | URL Detection | `https://YOUR_SERVER/server/administration/url` | Configure trusted-proxy hostname learning and the fixed public origin used by account activation links; the form works without JavaScript and requires CSRF protection |
+
+The administrator profile creates or regenerates a named `profile` API token and
+shows a newly generated value once. It can also adopt an existing active,
+non-agent `adm_` token owned by the same administrator; adoption preserves its
+secret, scope, and expiry and replaces any previous profile token. Both actions
+require the current password and an enrolled second factor when MFA is enabled.
 | Notifications | `https://YOUR_SERVER/server/administration/notifications` | Configure backup, SSL, security, and update event notifications; SMTP status is available from the Email page |
 | Administrators | `https://YOUR_SERVER/server/administration/admins` | Show the aggregate administrator count and link to invitations; no other-admin list or detail is exposed |
 | User moderation detail | `https://YOUR_SERVER/server/administration/moderation/users/{id}` | Show masked account details, status, active sessions, the 20 most recent login results, and daily API request counts for 30 days; CSRF-protected forms disable or enable the account, request soft deletion with the exact username and an audit reason, change its role, revoke all sessions, or disable TOTP and recovery keys after out-of-band identity verification (registered passkeys remain) |
