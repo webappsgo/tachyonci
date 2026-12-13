@@ -540,25 +540,45 @@ are write-only and must never be exposed to untrusted clients or model contexts.
 
 ## Security, audit, compliance, and metrics
 
+### Rate limiting
+
+The server applies sliding-window limits of 120 reads/minute, 10 writes/minute,
+120 health requests/minute, 10 strict token/restore actions per 15 minutes, 10
+multipart uploads/hour, and a 240-request/minute global burst. Valid Bearer
+tokens share a token-scoped budget across client IPs; unauthenticated and
+invalid-credential requests use the trusted client IP. Login requests are
+limited per client IP and per normalized identifier. Failed login and MFA
+attempts count toward the per-IP failed-authentication budget. A successful
+login does not clear that failure window. At the threshold, the IP lockout also
+blocks otherwise valid Bearer requests until the window passes. Explicitly allowlisted IPs bypass request
+limits and lockouts, while authentication still applies. A limited request
+returns `429` with `Retry-After` and the canonical
+body `{"ok":false,"error":"RATE_LIMITED","message":"Too many requests"}`.
+Request-class counters reload from `server.db` at startup and flush every 30
+seconds and at shutdown. Configured failed-token prefix/global budgets and
+Redis/Valkey-shared counters are not yet enforced.
+
 ### Administrator Security Settings
 
 The server administrator Security Settings API uses the standard response
 envelope. `GET` returns every setting currently exposed by the corresponding
-page under `data.settings`, using the YAML tree (`server` and `web`). `PATCH`
+page under `data.settings`, using the YAML tree (`limit`, `server`, and `web`). `PATCH`
 accepts partial nested objects; omitted values stay unchanged, unknown keys
 return `400`, and invalid values return `422`. Rate-limit windows and duration
 controls use integer seconds. The page's native form posts to the matching
 server-rendered route and uses CSRF protection. The writable groups are
-`server.admin_path`, `server.rate_limit` (`read`, `write`, `health`, and
-`global_burst`), `server.security.account_lockout`,
+`server.admin_path`, `limit` (`read`, `write`, `health`, `strict`,
+`auth_failures`, `file_upload`, and `global_burst`), `server.security.account_lockout`,
 `server.security.ip_block`, `web.cors`, `web.csp.enabled`, and
 `web.hsts` (`enabled`, `max_age_seconds`, `include_subdomains`, and `preload`).
-Rate-limit request counts are from 1 to 1,000,000 and windows are from 1 to
-86,400 seconds. A partial update can combine either YAML branch:
+Rate-limit request counts and budgets are from 1 to 1,000,000 and windows are
+from 1 to 86,400 seconds. `auth_failures` also exposes `prefix_requests` and
+`global_requests`. A partial update can combine the configuration branches:
 
 ```json
 {
-  "server": {"rate_limit": {"read": {"requests": 240}}},
+  "limit": {"read": {"requests": 240}},
+  "server": {"admin_path": "admin"},
   "web": {"hsts": {"enabled": false}}
 }
 ```
@@ -567,6 +587,15 @@ Rate-limit request counts are from 1 to 1,000,000 and windows are from 1 to
 |--------|------|--------|
 | GET | `/api/{api_version}/server/{admin_path}/security/settings` | Server administrator |
 | PATCH | `/api/{api_version}/server/{admin_path}/security/settings` | Server administrator |
+
+`GET` and `PATCH` `/api/{api_version}/server/{admin_path}/security/ratelimit`
+read or update only the same `limit.*` settings. The request and response
+`settings` object is the `limit` subtree; other keys are rejected.
+
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/{api_version}/server/{admin_path}/security/ratelimit` | Server administrator |
+| PATCH | `/api/{api_version}/server/{admin_path}/security/ratelimit` | Server administrator |
 
 ### Administrator update management
 

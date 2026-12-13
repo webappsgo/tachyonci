@@ -22,7 +22,8 @@ that segment. Registered admin routes include:
 | Logs | `https://YOUR_SERVER/server/administration/logs` | Filter recent access, error, security, or audit logs; download or clear non-audit logs |
 | Audit log | `https://YOUR_SERVER/server/administration/logs/audit` | Review, filter, paginate, and export retained audit events as JSON or CSV |
 | Security overview | `https://YOUR_SERVER/server/administration/security` | Show the masked operator token and its audited regeneration form; link to authentication, API tokens, rate limits, firewall, allowlist, and the public disclosure policy |
-| Security Settings | `https://YOUR_SERVER/server/administration/security/settings` | Update request limits, account lockout, IP blocking, CORS, CSP, and HSTS through a CSRF-protected form; administrator path changes take effect after reload |
+| Security Settings | `https://YOUR_SERVER/server/administration/security/settings` | Update all six `limit.*` classes, account lockout, IP blocking, CORS, CSP, and HSTS through a CSRF-protected form; administrator path changes take effect after reload |
+| Rate Limiting | `https://YOUR_SERVER/server/administration/security/ratelimit` | Configure request classes, failed-authentication budgets, upload limits, and the global burst; changes use the same settings as the Security Settings page and API |
 | Disclosure policy | `https://YOUR_SERVER/server/administration/security/policy` | Edit the public coordinated-disclosure Markdown; Save and Reset are CSRF-protected, and rendered content removes raw HTML and external link targets |
 | Locked accounts | `https://YOUR_SERVER/server/administration/security/locked-accounts` | Review locked user and administrator account IDs and unlock an account through a CSRF-protected form |
 | Security controls | `https://YOUR_SERVER/server/administration/security/{auth,tokens,ratelimit,firewall,blocked-ips,allowlist}` | Authentication and account protection, administrator API tokens, request rate limits, active and historical IP blocks, firewall controls, and trusted IP access |
@@ -103,7 +104,18 @@ Both the API and browser login flows record admin and user successes and
 failures. Failed user events omit the attempted username; admin failures retain
 the attempted admin name. Login and logout events include the request IP and
 user agent, and logout records the session duration when the cookie is valid.
-Rate-limit rejections are recorded as security events.
+The Rate Limiting page configures read, write, health, strict token/restore,
+failed-authentication, file-upload, and global-burst values. Defaults are 120
+reads, 10 writes, and 120 health requests per minute; 10 strict actions per 15
+minutes; 5 failed authentications per client IP per 15 minutes; five login
+requests per normalized identifier and client IP per 15 minutes; 10 uploads
+per hour; and a 240-request global burst per minute. Valid Bearer tokens use
+their own shared budget across client IPs. A per-IP failed-authentication
+limit blocks all requests from that IP until the window falls below its
+threshold; success does not reset the window. Allowlisted IPs bypass these
+limits while authentication still applies. Prefix/global failed-token
+budgets remain unimplemented. Rate-limit rejections are recorded as security
+events.
 
 ## Sign in
 

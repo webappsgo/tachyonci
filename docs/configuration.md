@@ -702,14 +702,19 @@ accept 1 through 86,400 seconds. Defaults are 120 reads, 10 writes, and 120
 health requests per minute; 10 strict requests per 15 minutes; 5 failed
 authentication attempts per IP per 15 minutes; and 10 uploads per hour. The
 failed-authentication prefix and global budgets default to 20 and 1,000;
-`global_burst` defaults to 240 per minute. The current request middleware
-enforces read, write, health, and global budgets. Strict, prefix/global failed
-authentication, upload-class, and durable cross-restart accounting still need
-completion. Auth bearer tokens and administrator/user sessions use
-SHA-256-derived identities combined with the trusted client IP. Requests
-without a credential use the trusted client IP. Exceeded enforced limits
-return `429` with a `Retry-After` header. The administrator Security Settings
-page and Rate Limiting page/API read and write the same `limit.*` values.
+`global_burst` defaults to 240 per minute. The request middleware enforces
+read, write, health, strict token/restore actions, multipart uploads, and
+global budgets. Request-class counters flush to `server.db` every 30 seconds
+and at shutdown, then reload at startup. Login/MFA enforce the configured
+per-IP failed-authentication threshold. Failed-token prefix and global
+budgets, durable login-failure counters, and Redis/Valkey-backed shared
+counters remain unfinished. A valid Bearer token has a SHA-256-derived
+token-scoped identity across client IPs; invalid credentials and requests
+without a credential use the trusted client IP. Browser-session identities
+are SHA-256-derived and currently include the trusted client IP. Exceeded
+enforced limits return `429` with a `Retry-After` header. The administrator
+Security Settings page and Rate Limiting page/API read and write the same
+`limit.*` values.
 
 The administrator Security Settings page at
 `/server/{admin_path}/security/settings` updates the request limits, account

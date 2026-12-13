@@ -76,8 +76,8 @@ before relying on them.
 - Security reports are encrypted at rest and use the security report workflow;
   maintainer notification with per-admin PGP encryption and the AI.md-defined
   PGP-at-rest policy remain incomplete.
-- MCP tool routing covers only a subset of the API and does not yet implement
-  all required token scopes, rate limits, or audit integration.
+- MCP tool routing covers only a subset of the API. Shared request rate limits
+  apply to MCP; full token-scope and audit integration remain incomplete.
 - Build isolation, multi-user isolation, workload fairness, provider
   provisioning, and several security controls remain incomplete.
 - Shell completion, native service lifecycle commands, and backup and restore

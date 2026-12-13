@@ -22,10 +22,12 @@ locks for 15 minutes, ten in one hour locks for one hour, and fifteen in 24
 hours requires an administrator unlock or password reset. Administrators can
 review locked user and administrator account IDs on the CSRF-protected locked
 accounts page and unlock them there or through the locked-accounts API.
-Both browser and API login also return HTTP 429 after five failed attempts
-from the same direct client address within 15 minutes. The handlers do not
-trust `X-Forwarded-For` without an explicit trusted-proxy policy. A successful
-login does not clear that address-level failure count.
+Browser and API login allow five requests per trusted client IP and per
+normalized login identifier in 15 minutes. Failed login and MFA attempts also
+count toward `limit.auth_failures`; reaching its threshold locks that IP and
+rejects requests with otherwise valid Bearer tokens until the window expires.
+The server does not trust `X-Forwarded-For` without an explicit trusted-proxy
+policy. A successful login does not clear the address-level failure count.
 
 `server.security.allowlist` accepts IPv4, IPv6, and CIDR entries. Allowlisted
 addresses bypass login rate limiting and account lockout while authentication
@@ -185,8 +187,16 @@ displays database status and can queue a refresh. IP and domain feeds use indepe
 a built-in FireHOL IP source, and 72-hour freshness status. Domain matching
 examines Origin or Referer, submitted email addresses, and submitted URL fields;
 it does not use the server's own Host or perform reverse DNS. The administrator
-page and API manage sources, update feeds, and check IPs. The global request
-rate-limit and automatic-IP-blocking requirements remain incomplete.
+page and API manage sources, update feeds, and check IPs. The server enforces
+sliding-window read, write, health, strict-action, multipart-upload, and global
+burst request classes. Valid Bearer tokens have token-scoped budgets shared
+across client IPs; unauthenticated and invalid-credential requests use the
+trusted client IP. Request-class counters are restored from `server.db` and
+flushed every 30 seconds and at shutdown. Login and MFA failures use a
+per-client-IP window and a successful login does not clear it. The configured
+failed-token prefix and global budgets, Redis/Valkey shared counters and their
+degraded-health fallback, and durable login-failure counters are not yet
+implemented. Automatic IP blocking remains a separate optional policy.
 
 ## Overlay network requests
 
