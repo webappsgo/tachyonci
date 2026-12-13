@@ -7,7 +7,7 @@ that segment. Registered admin routes include:
 |------|-------------|---------|
 | Dashboard | `https://YOUR_SERVER/server/administration` | Server overview |
 | Profile | `https://YOUR_SERVER/server/administration/{admin_username}/profile` | Change the signed-in administrator's email or password |
-| Account security | `https://YOUR_SERVER/server/administration/{admin_username}/profile/security` | Enroll and manage TOTP, passkeys, and recovery codes |
+| Account security | `https://YOUR_SERVER/server/administration/{admin_username}/profile/security` | Enroll and manage TOTP, passkeys, sessions, and one-time recovery keys |
 | Preferences | `https://YOUR_SERVER/server/administration/{admin_username}/preferences` | Save the administrator's theme, language, and timezone preferences |
 | Personal notifications | `https://YOUR_SERVER/server/administration/{admin_username}/notifications` | Review, mark read, or clear the signed-in administrator's notifications |
 | Notification delivery | `https://YOUR_SERVER/server/administration/{admin_username}/notifications/preferences` | Configure per-event WebUI and email delivery; required security notices stay enabled |
