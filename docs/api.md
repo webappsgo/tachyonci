@@ -635,7 +635,8 @@ permanent conversion accepts `{"permanent":true}`. Batch unblock accepts
 
 The project keypair is managed through the authenticated server-rendered admin
 page at `/server/{admin_path}/security/keypair`. Its CSRF-protected Generate
-form requires the configured application name and security contact email. It
+form posts to `/server/{admin_path}/security/keypair/generate` and requires
+the configured application name and security contact email. It
 creates an Ed25519 signing key with a Curve25519 encryption subkey, records
 the fingerprint and creation/expiry times in the database, stores the public
 key and encrypted private key in the local configuration directory, and then

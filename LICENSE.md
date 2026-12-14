@@ -273,6 +273,7 @@ This software includes the following third-party libraries:
 | github.com/pkg/errors | v0.9.1 | BSD-2-Clause | See upstream copyright notices |
 | github.com/pquerna/otp | v1.5.0 | Apache-2.0 | See upstream copyright notices |
 | github.com/regfish/regfish-dnsapi-go | v0.2.0 | MIT | See upstream copyright notices |
+| github.com/redis/go-redis/v9 | v9.24.1 | BSD-2-Clause | See upstream copyright notices |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | See upstream copyright notices |
 | github.com/rivo/uniseg | v0.4.7 | MIT | See upstream copyright notices |
 | github.com/russellhaering/goxmldsig | v1.6.1 | Apache-2.0 | See upstream copyright notices |
@@ -336,6 +337,7 @@ This software includes the following third-party libraries:
 | go.opentelemetry.io/otel/sdk/metric | v1.47.0 | Apache-2.0 | See upstream copyright notices |
 | go.opentelemetry.io/otel/trace | v1.47.0 | Apache-2.0 | See upstream copyright notices |
 | go.uber.org/multierr | v1.11.0 | MIT | See upstream copyright notices |
+| go.uber.org/atomic | v1.12.0 | MIT | See upstream copyright notices |
 | go.uber.org/ratelimit | v0.3.1 | MIT | See upstream copyright notices |
 | go.uber.org/zap | v1.28.0 | MIT | See upstream copyright notices |
 | go.yaml.in/yaml/v3 | v3.0.6 | MIT | See upstream copyright notices |

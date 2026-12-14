@@ -323,13 +323,14 @@ must be at least two seconds old, expires after 15 minutes, and can be consumed
 once per server process. The form's arithmetic CAPTCHA answer is stored as a
 hash, consumed on the first verification attempt, and expires after ten
 minutes. Rejections and silent drops log a reason and client IP without the
-submitted report fields. Each security report body and its
-researcher contact details are encrypted separately with AES-256-GCM before
-they enter the database. Server administrators can
+submitted report fields. A security report body is encrypted with the project
+PGP key when one exists, or AES-256-GCM otherwise. Researcher contact details
+are always encrypted separately with AES-256-GCM before they enter the
+database. Server administrators can
 decrypt reports from the authenticated security reports page, and every report
 view is audited without recording report content. The researcher status page
 is available at `https://YOUR_SERVER/server/security/report/{tracking_id}` and its token is
-single-use per UTC day. When SMTP is configured, the server can send a researcher acknowledgment with a status-only tracking link and can send status-change messages without including report contents. The acknowledgment can be PGP-encrypted when a valid researcher public key is configured. Report-at-rest encryption currently uses AES-256-GCM; maintainer notification with per-admin PGP encryption and the AI.md-defined PGP-at-rest policy remain incomplete.
+single-use per UTC day. When SMTP is configured, the server can send a researcher acknowledgment with a status-only tracking link and can send status-change messages without including report contents. The acknowledgment can be PGP-encrypted when a valid researcher public key is configured. Maintainer notification with per-admin PGP encryption and key rotation/re-encryption workflows remain incomplete.
 
 ## Reporting a vulnerability
 
