@@ -193,11 +193,14 @@ burst request classes. Valid Bearer tokens have token-scoped budgets shared
 across client IPs; unauthenticated and invalid-credential requests use the
 trusted client IP. Request-class counters are restored from `server.db` and
 flushed every 30 seconds and at shutdown. Login and MFA failures use a
-per-client-IP window and a successful login does not clear it. The configured
-failed-token prefix and global budgets, Redis/Valkey shared counters and their
-degraded-health fallback are not yet implemented. Login and request counters
-are flushed to `server.db` every 30 seconds and at shutdown, then reloaded at
-startup. Automatic IP blocking remains a separate optional policy.
+per-client-IP window and a successful login does not clear it. With
+`cache.type: valkey` or `redis`, request-class, failed-token prefix/global,
+login IP/identifier, auth-failure, password-reset, and registration counters
+are shared across instances. A cache outage switches to local counters and
+reports degraded cache health.
+Login and request counters are flushed to `server.db` every 30 seconds and at
+shutdown, then reloaded at startup. Automatic IP blocking remains a separate
+optional policy.
 
 ## Overlay network requests
 

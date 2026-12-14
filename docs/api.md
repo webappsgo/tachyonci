@@ -561,8 +561,12 @@ limits and lockouts, while authentication still applies. A limited request
 returns `429` with `Retry-After` and the canonical
 body `{"ok":false,"error":"RATE_LIMITED","message":"Too many requests"}`.
 Request-class counters reload from `server.db` at startup and flush every 30
-seconds and at shutdown. Configured failed-token prefix/global budgets and
-Redis/Valkey-shared counters are not yet enforced.
+seconds and at shutdown. With `cache.type` set to `valkey` or `redis`, request,
+failed-token prefix/global, login IP/identifier, and failed-authentication
+counters are shared across instances. A cache outage falls back to local
+counters and reports `checks.cache: error` and `features.cache.fallback: true`.
+Password-reset and registration counters use the same shared backend and local
+fallback.
 
 ### Administrator Security Settings
 

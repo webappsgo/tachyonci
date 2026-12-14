@@ -63,8 +63,11 @@ curl -q -LSsf -o docker-compose.yml \
 docker compose -f docker-compose.yml up -d
 ```
 
-The Compose setup also starts Valkey. The application currently uses its
-configured SQLite database by default; the database drivers include SQLite,
+The Compose setup also starts Valkey. Configure `cache.type` as `valkey` or
+`redis` to share request limits across server instances; if the cache becomes
+unavailable, the server falls back to local counters and reports degraded
+cache health. The application currently uses its configured SQLite database
+by default; the database drivers include SQLite,
 PostgreSQL, MySQL/MariaDB, and remote libSQL/Turso. Local SQLite separates
 server state and user-owned records into `server.db` and `users.db`. Review
 [Configuration](docs/configuration.md) before selecting an external database.

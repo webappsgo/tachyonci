@@ -706,11 +706,14 @@ failed-authentication prefix and global budgets default to 20 and 1,000;
 read, write, health, strict token/restore actions, multipart uploads, and
 global budgets. Request-class counters flush to `server.db` every 30 seconds
 and at shutdown, then reload at startup. Login/MFA enforce the configured
-per-IP failed-authentication threshold. Failed-token prefix and global
-budgets and Redis/Valkey-backed shared counters remain unfinished. Request and
-login counters are flushed together to `server.db` every 30 seconds and at
-shutdown, then reloaded at startup. A valid Bearer token has a SHA-256-derived
-token-scoped identity across client IPs; invalid credentials and requests
+per-IP failed-authentication threshold. With `cache.type: valkey` or `redis`,
+request, failed-token prefix/global, login IP/identifier, and auth-failure
+counters are shared across instances. Password-reset and registration budgets
+use the same cache and local fallback. If the cache fails, the server switches
+to local counters and reports degraded cache health. Request and login
+counters are flushed together to `server.db` every 30 seconds and at shutdown,
+then reloaded at startup. A valid Bearer token has
+a SHA-256-derived token-scoped identity across client IPs; invalid credentials and requests
 without a credential use the trusted client IP. Authenticated browser sessions
 share one request bucket per account across sessions, separately from token
 buckets. Exceeded
