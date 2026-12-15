@@ -149,6 +149,10 @@ a documented truthy/falsey value. Color and emoji output requires TTY stdout;
 a non-empty `NO_COLOR` disables both, and `TERM=dumb` blocks configured color
 and emoji.
 
+The script-friendly `--status` command writes the health result to stdout only
+when healthy. On an unhealthy result, it writes the reason to stderr and exits
+with code `1`.
+
 The agent startup banner uses the same responsive renderer as the server and
 client. It shows the executable name, version, mode, resolved server, hostname,
 configured tags, current connection state, and startup time. A narrow terminal

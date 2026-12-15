@@ -38,6 +38,11 @@ Authorization: Bearer <bearer-token>
 Browser middleware accepts the matching TachyonCI session cookie on browser routes.
 API login returns a revocable, role-scoped `adm_` or `usr_` token and does not
 set a cookie. MCP accepts only the bearer header.
+`POST /api/{api_version}/server/auth/refresh` refreshes exactly one valid `admin_session`
+or `user_session` cookie and returns its idle `expires_at`; it rotates the
+cookie and invalidates its prior value. Bearer tokens are fixed-lifetime and
+are refreshed only through their token endpoints. Supplying both session
+cookies returns `400 AMBIGUOUS_SESSION` without rotating either session.
 Login is public. Registration is mounted when `user.registration.mode` is
 `open`; in `private` mode the public registration route returns 404. There is
 no separate user-enabled configuration toggle. User, admin, and node handlers
@@ -251,8 +256,10 @@ Recovery, activation, and invite codes are stored as hashes, expire, and are red
 request logs. Email-dependent actions require a working SMTP configuration.
 
 Administrator API credentials can be managed from
-`https://YOUR_SERVER/server/{admin_path}/security/tokens`. The page creates named credentials,
-shows each new value once, lists safe metadata, and revokes credentials with a
+`https://YOUR_SERVER/server/{admin_path}/security/tokens`. The administrator's
+`profile` token is created or regenerated from the profile security page after
+current-password and second-factor verification, and its value is shown once.
+The tokens page lists safe metadata and revokes credentials with a
 CSRF-protected form. The API supports listing, revocation, and one-time
 rotation:
 

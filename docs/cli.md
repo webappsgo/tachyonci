@@ -98,6 +98,10 @@ The `tachyonci` binary starts the server. Its flags include `--help`, `--version
 `--service`, `--maintenance`, `--update`, and `--shell`. See
 [Configuration](configuration.md) for runtime paths and precedence.
 
+`tachyonci --status` writes health details to stdout only when the server is
+healthy. When unhealthy or unreachable, it writes the reason to stderr and
+exits with code `1`.
+
 The server prints one responsive startup banner after its listeners are ready.
 The same lines are used at every width; narrow terminals get a compact line,
 and the rounded box appears only when it fits. Piped or plain-output modes omit

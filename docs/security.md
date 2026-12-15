@@ -125,8 +125,30 @@ actions also skip the check because browsers do not attach Bearer credentials
 automatically. API login and registration, node registration, and signed
 webhooks are outside the frontend CSRF scope and use their own entry conditions.
 Administrator and user session cookies are `HttpOnly`, `Secure`, and
-`SameSite=Strict`; CSRF tokens are bound to the corresponding signed session
-cookie and cannot be reused between user and administrator sessions.
+`SameSite=Strict`. Each cookie wraps its session payload in the versioned
+`base64url(payload).base64url(HMAC-SHA256(cookie_signing_key, "v1." + payload))`
+format. The database stores only the opaque session ID and the unique SHA-256
+hash of the complete cookie value; raw session cookies are never persisted.
+Cookie refresh rotates the ID and hash in one transaction, preserving the
+absolute expiry while advancing idle activity. Existing sessions without
+recoverable cookie hashes are revoked during schema migration. CSRF tokens
+are bound to the corresponding signed session cookie and cannot be reused
+between user and administrator sessions.
+Session lifetimes use `session.admin.max_age`, `session.user.max_age`, their
+respective `idle_timeout` values, and the shared `extend_on_activity` setting.
+Only authenticated GET requests may extend idle activity; HEAD and OPTIONS do
+not. During the configured seven-day signing-key overlap, a cookie signed with
+the previous key is accepted and reissued under the current key while its
+persisted token hash is atomically replaced. Session source metadata from OIDC,
+SAML, or LDAP sign-in is retained when MFA completes.
+The daily global `security_cleanup` task checks the persisted key timestamp and
+rotates the key after 90 days. It records the audit intent, previous key, and
+seven-day overlap with the new key and version in one database transaction,
+then writes the audit event and clears the intent. Each server reads the
+current and previous key ring from its server database before cookie issue or
+validation, so peers observe the committed rotation without a restart. Rotation
+waits when the database is unavailable or a cluster node is degraded; cleanup
+retires the previous-key rows after the overlap.
 
 CORS is configured with `web.cors`, which accepts a single origin, a
 comma-separated list, `*`, or an empty value to disable CORS headers. An
