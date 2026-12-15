@@ -380,8 +380,10 @@ profile through `https://YOUR_SERVER/api/v1/users`.
 The server-rendered profile page is `https://YOUR_SERVER/users`; it uses the same self-scoped
 account data and accepts a no-JavaScript form POST for email or password
 updates. `https://YOUR_SERVER/users/tokens` lists the caller's tokens and
-supports no-JavaScript create and revoke forms. Token values are returned only at creation; the
-database stores a SHA-256 digest and the first eight characters for display.
+supports no-JavaScript create and revoke forms. Token values are returned once at creation and
+rotation; the database stores a SHA-256 digest and the first eight characters for display. The revoke form
+posts to `https://YOUR_SERVER/users/tokens/{token_id}/delete` with CSRF protection; API clients
+use `DELETE https://YOUR_SERVER/api/{api_version}/users/tokens/{token_id}`.
 The `https://YOUR_SERVER/users/security` page supports password changes, TOTP enrollment,
 passkey management, and recovery-code acknowledgment. `https://YOUR_SERVER/users/security/sessions`
 lists API-token sessions and provides CSRF-protected revoke forms. Both pages

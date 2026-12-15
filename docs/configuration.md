@@ -580,19 +580,6 @@ additional project-specific server configuration keys.
 | `user.username_blocklist_extra` | `[]` | Extra reserved user names (list) | No |
 | `user.auth.partial_session_ttl` | `5m` | Lifetime of the mid-login cookie before two-factor completes (1m-15m) | No |
 
-#### `org.*`: Organizations
-
-| Key | Default | Description | Restart required |
-|-----|---------|-------------|------------------|
-| `org.creation.mode` | `open` | `open`, `invite`, `admin_only` or `disabled` | No |
-| `org.profile.default_visibility` | `public` | Visibility of a new organization profile | No |
-| `org.members.default_role` | `member` | Role of a new member | No |
-| `org.members.require_2fa` | `false` | Members must use two-factor authentication | No |
-| `org.members.allow_invites` | `true` | Owners may invite members | No |
-| `org.tokens.max_expiry_days` | `365` | Longest organization token lifetime in days (1-3650) | No |
-| `org.tokens.expiration_days` | `90` | Lifetime of an organization token created without `expires_in` (1 to `org.tokens.max_expiry_days`, never above it) | No |
-| `org.invites.expiration_days` | `7` | Organization invitation lifetime in days: 1, 7, 14 or 30 | No |
-
 #### `auth.*`: External authentication
 
 | Key | Default | Description | Restart required |
@@ -711,14 +698,6 @@ additional project-specific server configuration keys.
 | `scheduler.keyserver_retry.enabled` | `true` | Run the keyserver retry task | No |
 | `scheduler.backup_hourly.schedule` | `"@hourly"` | Cron expression or `@every {duration}` | No |
 | `scheduler.backup_hourly.enabled` | `false` | Run the backup hourly task | No |
-| `scheduler.custom_domain_verification.enabled` | `true` | Run the custom domain verification task | No |
-| `scheduler.custom_domain_verification.schedule` | `"*/15 * * * *"` | Cron expression or `@every {duration}` | No |
-| `scheduler.custom_domain_verification.description` | `"Retry pending domain verifications"` | Task description shown on the admin Scheduler page | No |
-| `scheduler.custom_domain_ssl_renewal.enabled` | `true` | Run the custom domain ssl renewal task | No |
-| `scheduler.custom_domain_ssl_renewal.schedule` | `"0 4 * * *"` | Cron expression or `@every {duration}` | No |
-| `scheduler.custom_domain_cleanup.enabled` | `true` | Run the custom domain cleanup task | No |
-| `scheduler.custom_domain_cleanup.schedule` | `"0 5 * * *"` | Cron expression or `@every {duration}` | No |
-| `scheduler.custom_domain_cleanup.description` | `"Remove unverified domains after TTL"` | Task description shown on the admin Scheduler page | No |
 | `scheduler.database_check.enabled` | `true` | Run the database check task | No |
 | `scheduler.database_check.schedule` | `"@every 1m"` | Cron expression or `@every {duration}` | No |
 | `scheduler.disk_check.enabled` | `true` | Run the disk check task | No |
@@ -933,20 +912,6 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `i18n.default_language` | `en` | Language used when the visitor has no preference | No |
 | `i18n.available_languages` | `[en, es, fr, de, it, ar]` | Languages offered in the language picker (enabled languages); the shown default is the required minimum, and every extra locale the project embeds and registers is added to it | No |
-
-#### `features.*`: Feature settings
-
-| Key | Default | Description | Restart required |
-|-----|---------|-------------|------------------|
-| `features.custom_domains.max_domains_per_user` | `5` | Domains per user (0 = unlimited) | No |
-| `features.custom_domains.max_domains_per_org` | `20` | Domains per organization (0 = unlimited) | No |
-| `features.custom_domains.require_ssl` | `true` | Require TLS on every custom domain | No |
-| `features.custom_domains.allow_apex` | `true` | Allow apex domains | No |
-| `features.custom_domains.allow_subdomain` | `true` | Allow subdomains | No |
-| `features.custom_domains.allow_wildcard` | `false` | Allow wildcard domains | No |
-| `features.custom_domains.verification_ttl` | `24h` | Verification token lifetime | No |
-| `features.custom_domains.reserved` | `- "localhost" - "*.local" - "*.test...` | Domains that cannot be used (list) | No |
-| `features.custom_domains.blocked_patterns` | `- ".*\\.(gov\|mil\|edu)$"` | Domain regexes that cannot be used (list) | No |
 
 #### `debug.*`: Debug
 
