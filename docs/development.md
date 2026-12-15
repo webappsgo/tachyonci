@@ -52,6 +52,14 @@ to `url_detection.live_reload` and expire after the configured sample
 window. Keep email, API, SEO, and well-known URL consumers on these methods so
 they follow the same host and proxy rules.
 
+Builds embed the optional public-site address in `OfficialSite`. The first
+line of the repository-root `site.txt` takes precedence; if it is absent, the
+local `OFFICIAL_SITE` variable or provider secret is used, and an unset value
+stays empty. Every build path accepts only an empty value or a one-line
+`http://` or `https://` URL containing URL-safe characters before using it in
+linker flags or container build arguments. The value is public metadata and
+must never contain credentials.
+
 ## API snapshots
 
 Build, test, container, and CI workflows run

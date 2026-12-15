@@ -750,8 +750,8 @@ additional project-specific server configuration keys.
 | `maintenance.self_healing.max_attempts` | `0` | Attempts before giving up; 0 = unlimited | No |
 | `maintenance.cleanup.disk_threshold` | `90` | Start cleanup above this used-disk percent | No |
 | `maintenance.cleanup.log_retention_days` | `7` | Days of logs kept by cleanup | No |
-| `maintenance.notify.on_enter` | `true` | Notify when maintenance mode starts | No |
-| `maintenance.notify.on_exit` | `true` | Notify when maintenance mode ends | No |
+| `maintenance.notify.on_enter` | `true` | Email `contact.admin.email` with the `maintenance_entered` template when maintenance mode starts, when SMTP is configured | No |
+| `maintenance.notify.on_exit` | `true` | Email the configured operator contact with `maintenance_recovered` when maintenance ends; the cause identifies self-healing or an operator restart | No |
 
 #### `backup.*`: Backup
 
