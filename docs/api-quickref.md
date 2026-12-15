@@ -1,9 +1,10 @@
 # API quick reference
 
-This is a route index for the currently registered server. The default domain
-used in examples is the official site; read-only examples are shown to avoid
-accidentally changing a live instance. OpenAPI is generated from the route
-contract. See the [full API reference](api.md) for access notes and behavior.
+This is a route index for the currently registered server. `YOUR_SERVER` is a
+placeholder for the deployed instance's origin; replace it before making a
+request. Read-only examples are shown to avoid accidentally changing a live
+instance. OpenAPI is generated from the route contract. See the
+[full API reference](api.md) for access notes and behavior.
 
 ## Service endpoints
 
@@ -43,7 +44,7 @@ curl -q -LSsf https://YOUR_SERVER/api/v1/users \
 | Projects | `https://YOUR_SERVER/api/v1/projects`, `https://YOUR_SERVER/api/v1/projects/{id}`, `https://YOUR_SERVER/api/v1/projects/{id}/pipelines[/{pipeline_id}]` |
 | Builds | `https://YOUR_SERVER/api/v1/projects/{id}/builds`, `https://YOUR_SERVER/api/v1/builds/{id}` and subroutes, including `/artifacts` |
 | Webhooks | `https://YOUR_SERVER/api/v1/webhooks/{provider}` |
-| Worker nodes | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` and subroutes; worker registration and heartbeat use `https://YOUR_SERVER/api/v1/nodes/{node_id}` |
+| Cluster nodes | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` and its `/{node_id}`, `/tokens`, `/join`, `/leave`, `/settings`, and `/api-key` subroutes; joining nodes use the hostname-bound one-time token over HTTPS |
 | Credentials | `https://YOUR_SERVER/api/v1/credentials/user/**`, `https://YOUR_SERVER/api/v1/credentials/project/**` |
 | Notifications | `https://YOUR_SERVER/api/v1/notifications` and subroutes |
 | Security | `https://YOUR_SERVER/api/v1/security/**`, `https://YOUR_SERVER/api/v1/builds/{id}/security/**` |

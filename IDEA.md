@@ -224,13 +224,12 @@ These are TachyonCI product routes beyond the common server routes defined by AI
 | GET | `/api/{api_version}/server/{admin_path}/web/robots/preview` | Server administrator | Read the generated robots.txt document. | - (Authenticated) |
 | GET, PATCH | `/api/{api_version}/server/{admin_path}/web/security` | Server administrator | Read or update the RFC 9116 contact projection and expiry for security.txt; generated report-form contacts are read-only. | - (Authenticated) |
 | GET | `/api/{api_version}/server/{admin_path}/web/security/preview` | Server administrator | Read the generated security.txt document. | - (Authenticated) |
-| GET | `/api/{api_version}/server/{admin_path}/nodes` | Server administrator | List registered worker nodes and their health. | - (Authenticated) |
-| GET, PUT, PATCH, DELETE | `/api/{api_version}/server/{admin_path}/nodes/{node_id}` | Server administrator | Read, update, or delete a worker node. | - (Authenticated) |
-| POST | `/api/{api_version}/nodes/register` | Node registration token | Register a worker node. | - |
+| GET | `/api/{api_version}/server/{admin_path}/nodes` | Server administrator | List registered server nodes and their health. | - (Authenticated) |
+| GET | `/api/{api_version}/server/{admin_path}/nodes/{node_id}` | Server administrator | Read one server node and its latest heartbeat data. | - (Authenticated) |
+| POST | `/api/{api_version}/server/{admin_path}/nodes/join` | One-use hostname-bound node token or cluster API key | Join a server node to its cluster. | - |
 | POST | `/api/{api_version}/server/{admin_path}/nodes/tokens` | Server administrator | Generate a hostname-bound one-use node registration token. | - |
 | POST | `/api/{api_version}/nodes/{node_id}/heartbeat` | Node credential | Submit node health and capacity. | - |
 | POST | `/api/{api_version}/server/{admin_path}/nodes/{node_id}/drain` | Server administrator | Drain a worker node from new work. | - |
-| POST | `/api/{api_version}/server/{admin_path}/nodes/join` | Server administrator | Add a server node to the cluster using the secure join protocol. | - |
 | POST | `/api/{api_version}/server/{admin_path}/nodes/leave` | Server administrator | Remove this server node from the cluster. | - |
 | GET, POST | `/api/{api_version}/server/{admin_path}/backup` | Server administrator | List safe archive metadata or create and verify a full backup; an optional password is write-only. | - (Authenticated) |
 | GET, PATCH | `/api/{api_version}/server/{admin_path}/backup/settings` | Server administrator | Read or partially update scheduled-backup enablement, hourly incremental enablement, retention policy, and import limits. | - (Authenticated) |
@@ -369,7 +368,14 @@ Compatibility interfaces are additional to these native routes: Jenkins REST and
 | Copy feedback | `.copy-status` | Announces the result of copying a sensitive generated value without exposing it in the status message. |
 | Footer content groups | `.footer-links`, `.footer-branding`, `.footer-meta` | Organizes public navigation, site attribution, and server/build metadata within the shared footer. |
 | Input group | `.input-group` | Keeps a related field and its action together, wrapping on narrow screens. |
-| Modal dialog | `.modal`, `.modal-overlay`, `.modal-container`, `.modal-header`, `.modal-title`, `.modal-close`, `.modal-body`, `.modal-footer` | JavaScript-created confirmation dialog with delegated actions, focus management, backdrop dismissal, and responsive sizing. |
+| Modal dialog | `.modal`, `.modal-header`, `.modal-title`, `.modal-body`, `.modal-footer` | Native `<dialog>` with form-based close, cancel, and confirm controls; JavaScript only opens the dialog and optionally closes it on backdrop activation. |
 | Reset popover | `.reset-popover` | Native popover containing a confirmed reset or token-rotation form, with a visible backdrop and bounded mobile width. |
 | Selectable value | `.selectable-value` | Allows a user to select the complete displayed value for copying. |
 | Toast content | `.toast-content`, `.toast-title`, `.toast-message` | Groups a toast's optional title and message while preserving its status announcement semantics. |
+
+### JavaScript features
+
+| Feature | User action | Why HTML and CSS cannot do it | No-JavaScript behavior |
+|---|---|---|---|
+| WebAuthn passkey ceremonies | Sign in with a passkey, complete a second-factor challenge, register or revoke passkeys, and prove administrator or user identity for sensitive changes. | The browser must call `navigator.credentials.get()` or `navigator.credentials.create()` and return the resulting assertion or attestation to the server. | Password, TOTP, recovery-key, and server-rendered account forms remain available; passkey-only users receive the server-rendered recovery path. |
+| Email template editing assistance | Edit an email subject or body, inspect highlighted variables and a sample message, and insert an available variable while editing. | Live syntax highlighting, cursor-aware suggestions, and an input-synchronized preview require access to the current editor selection and values. | The source fields, available variable list, and server-rendered sample preview remain available. |

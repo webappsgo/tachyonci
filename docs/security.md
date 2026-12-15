@@ -29,7 +29,7 @@ rejects requests with otherwise valid Bearer tokens until the window expires.
 The server does not trust `X-Forwarded-For` without an explicit trusted-proxy
 policy. A successful login does not clear the address-level failure count.
 
-`server.security.allowlist` accepts IPv4, IPv6, and CIDR entries. Allowlisted
+`security.allowlist` accepts IPv4, IPv6, and CIDR entries. Allowlisted
 addresses bypass login rate limiting and account lockout while authentication
 and token validation still apply. Duplicate and overlapping entries are
 retained; invalid and overly broad configuration entries are skipped with a
@@ -158,8 +158,8 @@ validation.
 
 ## Client IP and network controls
 
-`server.trusted_proxies.additional` accepts proxy IPs, CIDRs, or DNS names, and
-`server.trusted_proxies.client_ip_header` selects `auto` or one supported client
+`proxy.trusted` accepts proxy IPs, CIDRs, or DNS names, and
+`proxy.ip_header` selects `auto` or one supported client
 IP header. Proxy trust is based on the preserved immediate TCP peer, including
 the built-in loopback, private, link-local, and listen-subnet ranges. Only a
 trusted peer can supply forwarded client IP, host, scheme, or port values.
@@ -172,7 +172,7 @@ invalid or unlisted request hosts fall back to the first valid configured
 public domain. Forwarded scheme and host values are accepted only from trusted
 peers.
 
-The IP allowlist is loaded from `server.security.allowlist` and persisted
+The IP allowlist is loaded from `security.allowlist` and persisted
 administrator entries. It supports IPv4, IPv6, CIDRs, duplicate and overlapping
 entries, and an administrator page/API for add, remove, and check operations.
 Allowlisted requests bypass configured network blocklists, GeoIP, the
@@ -242,20 +242,18 @@ logs. Secret injection, cleanup, and redaction are not yet complete end to end.
 
 ## Build execution
 
-Builds run in per-build Docker containers with no network by default. When an upstream egress proxy is configured, each build uses an isolated network that can reach only that proxy; the proxy token is sent in `Proxy-Authorization`. The container also has a disk-backed writable layer capped by Docker storage options, dropped Linux capabilities, no-new-privileges, a non-root UID/GID, PID and memory limits, and a 64 MiB `/dev/shm`. The server verifies at startup that a throwaway container using the configured pinned builder image and a 1 MiB writable-layer limit fails a 2 MiB write with `ENOSPC`; it refuses builds with reason `disk_quota_unsupported` when the probe fails. The supported machine setup is Docker Engine `overlay2` on XFS mounted with `pquota`. Docker's JSON-file output is capped at 10 MiB, and the retained per-build log is capped at 10 MiB with an explicit truncation marker when needed. A detected `ENOSPC` fails the build with reason `disk_limit`, and the container is removed after the build. Repository clone responses and the resulting checkout workspace are each capped at the configured build disk size, but checkout still uses transient server machine storage before the repository is copied into its bounded container. The queue resolves project owners, bounds global and per-user pending builds, allows one running build per user, and dispatches owners round-robin. It does not provide per-user CPU or memory budgets, a VM boundary, or a signed artifact chain. Pipeline commands are repository-controlled code and can alter the bounded container workspace; isolate the machine and review pipeline access accordingly.
+Builds run in per-build Docker containers with no network by default. When an upstream egress proxy is configured, each build uses an isolated network that can reach only that proxy; the proxy token is sent in `Proxy-Authorization`. The container also has a disk-backed writable layer capped by Docker storage options, dropped Linux capabilities, no-new-privileges, a non-root UID/GID, PID and memory limits, and a 64 MiB `/dev/shm`. The server verifies at startup that a throwaway container using the configured pinned builder image and a 1 MiB writable-layer limit fails a 2 MiB write with `ENOSPC`; it refuses builds with reason `disk_quota_unsupported` when the probe fails. The supported machine setup is Docker Engine `overlay2` on XFS mounted with `pquota`. Docker's JSON-file output is capped at 10 MiB, and the retained per-build log is capped at 10 MiB with an explicit truncation marker when needed. A detected `ENOSPC` fails the build with reason `disk_limit`, and the container is removed after the build. Repository clone responses and the resulting checkout workspace are each capped at the configured build disk size; checkout and all build stages run inside the bounded helper container. The queue resolves project owners, bounds global and per-user pending builds, allows one running build per user, and dispatches owners round-robin. It does not provide per-user CPU or memory budgets, a VM boundary, or a signed artifact chain. Pipeline commands are repository-controlled code and can alter the bounded container workspace; isolate the machine and review pipeline access accordingly.
 
-Build security scanning is enabled by default for vulnerability, SAST, secret,
-license, and SBOM checks. Scanners run before the executor reports a build as
-successful. A missing scanner executable, malformed scanner output, or report
-storage error fails the build closed. The scanner adapters currently expect
-`trivy`, `semgrep`, `gitleaks`, `go-licenses`, and `syft` in the server
-process's `PATH`; the minimal production image does not currently bundle all
-of these tools. Provisioning the complete scanner toolchain in every runtime
-is still required for production use. Secret matches are not persisted in the
-scanner result, and Gitleaks report output is redacted. Manual scans require
-the caller to own the build's project and an existing build workspace; scan
-requests cannot override the administrator's scan policy. Queue saturation is
-reported as unavailable instead of silently dropping a scan.
+Every build runs vulnerability, secret, license, and SBOM checks in the
+pinned local build-helper image. Trivy, Gitleaks, Syft, and the Go license
+checker versions and image digests are specified in `SPEC.md`; scanner database
+updates use the pinned Trivy database source and are validated before atomic
+installation. The server starts one restricted helper container for checkout,
+build, scans, and report generation. Missing tools, malformed output, scan
+failures, or report storage failures fail the build. Secret matches are not
+persisted in scanner results, and Gitleaks output is redacted. Manual scans
+require the caller to own the build project and an existing workspace; requests
+cannot override the scan policy. Queue saturation is reported as unavailable.
 
 ## MCP
 
@@ -278,9 +276,8 @@ WebSocket access to arbitrary origins.
 The webhook route is `POST https://YOUR_SERVER/api/v1/webhooks/{provider}`; it caps request bodies at 1 MiB. GitHub
 uses `X-Hub-Signature-256`, GitLab uses `X-GitLab-Token`, Bitbucket uses
 `X-Hub-Signature` with a SHA-256 HMAC, and Gitea uses `X-Gitea-Signature` with
-a raw SHA-256 HMAC digest. Every provider fails closed if the shared
-`server.security.webhook_secret` is unset or its credential is invalid. Keep
-that secret private and configure the provider with the same value. A
+a raw SHA-256 HMAC digest. Every provider fails closed when signature
+verification cannot be completed. Keep webhook credentials private. A
 `202 Accepted` response means a build was queued; it does not mean execution
 completed.
 
@@ -326,7 +323,8 @@ minutes. Rejections and silent drops log a reason and client IP without the
 submitted report fields. A security report body is encrypted with the project
 PGP key when one exists, or AES-256-GCM otherwise. Researcher contact details
 are always encrypted separately with AES-256-GCM before they enter the
-database. Server administrators can
+database. Each report stores the canonical request locale in
+`researcher_language`; existing reports default to `en`. Server administrators can
 decrypt reports from the authenticated security reports page, and every report
 view is audited without recording report content. The researcher status page
 is available at `https://YOUR_SERVER/server/security/report/{tracking_id}` and its token is

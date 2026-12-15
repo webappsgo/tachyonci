@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/tachyonci)](https://github.com/webappsgo/tachyonci/releases)
+[![Documentation](https://readthedocs.org/projects/webappsgo-tachyonci/badge/?version=latest)](https://webappsgo-tachyonci.readthedocs.io/en/latest/)
 [![License](https://img.shields.io/github/license/webappsgo/tachyonci)](LICENSE.md)
 
 ## About
@@ -24,7 +25,8 @@ TachyonCI aims to support.
 - Installable PWA shell with build-stamped assets, public-page offline fallback,
   Help-page installation guidance, and update prompts for installed apps; an
   accepted update reloads on worker takeover or after a five-second fallback
-- SQLite, PostgreSQL, MySQL/MariaDB, and remote libSQL/Turso database drivers
+- SQLite, PostgreSQL, MySQL/MariaDB, and MSSQL database drivers, plus remote
+  libSQL/Turso for single-instance deployments
 - User registration and login, named per-user `usr_` API tokens with one-time
   display, rotation, and scoped revocation, project CRUD, and build lifecycle
   API handlers
@@ -67,9 +69,10 @@ The Compose setup also starts Valkey. Configure `cache.type` as `valkey` or
 `redis` to share request limits across server instances; if the cache becomes
 unavailable, the server falls back to local counters and reports degraded
 cache health. The application currently uses its configured SQLite database
-by default; the database drivers include SQLite,
-PostgreSQL, MySQL/MariaDB, and remote libSQL/Turso. Local SQLite separates
-server state and user-owned records into `server.db` and `users.db`. Review
+by default. PostgreSQL, MySQL/MariaDB, and MSSQL are supported for shared remote
+databases; libSQL/Turso is supported for single-instance deployments. Local
+SQLite separates server state and user-owned records into `server.db` and
+`users.db`. Review
 [Configuration](docs/configuration.md) before selecting an external database.
 
 ### Binary
@@ -117,10 +120,11 @@ registration, identity providers, SMTP, scheduler tasks, backups, updates, and
 per-kind log formats and rotation. The listener can use one HTTP port, one
 HTTPS port, or simultaneous HTTP and HTTPS ports; see the listener examples
 and override order in the [Configuration guide](docs/configuration.md#listener-ports-and-protocols).
-Some server settings remain read-only in the admin UI, and cluster-wide
-database-backed configuration sync is not implemented. A configured global
-cluster API key triggers a startup warning because it grants unlimited admin
-authority.
+Some server settings remain read-only in the admin UI. Cluster-wide
+database-backed configuration and server-secret synchronization are not
+implemented; cluster join and bootstrap support is partial. A configured
+global cluster API key in remote cluster mode triggers a startup warning
+because it grants unlimited admin authority.
 
 See [Configuration](docs/configuration.md) for current paths, environment
 variables, and supported settings.
@@ -146,6 +150,10 @@ the [API Reference](docs/api.md) for authentication and behavior details.
 
 ## Other
 
+- The repository ships six locale files: Arabic (`ar`), German (`de`), English
+  (`en`), Spanish (`es`), French (`fr`), and Italian (`it`). Locale availability
+  does not mean every application feature is translated; see the
+  [translation guide](docs/translating.md).
 - [Installation and service setup](docs/installation.md)
 - [Configuration reference](docs/configuration.md)
 - [REST and GraphQL API reference](docs/api.md)

@@ -80,8 +80,8 @@ match the provider headers. GitHub push and opened/synchronized
 pull request deliveries require `X-Hub-Signature-256`; GitLab push and merge
 request events use `X-GitLab-Token`; Bitbucket push and pull request events use
 `X-Hub-Signature: sha256=<hex>`; Gitea push and pull request events use
-`X-Gitea-Signature` with the raw HMAC-SHA256 hex digest. All use
-`server.security.webhook_secret`. Request bodies are capped at 1 MiB.
+`X-Gitea-Signature` with the raw HMAC-SHA256 hex digest. Provider-signed events
+are required. Request bodies are capped at 1 MiB.
 
 Matching repository URLs trigger queued builds and receive `202 Accepted`.
 Ping, ignored action, branch deletion, and unsupported event deliveries receive
@@ -171,4 +171,4 @@ resolve.
 Ordinary browser tabs activate a waiting worker without an install-app update
 prompt and reload only when the build-stamp safety check allows it.
 
-Tor and I2P addresses are included in autodiscovery only when the corresponding `server.tor.expose` or `server.i2p.expose` setting is enabled and that provider is running. Tor hosting is available when the Tor binary is found; I2P requires the feature to be enabled and a usable managed i2pd binary or external SAM bridge. Overlay requests use the overlay hostname and HTTP semantics. Unimplemented paths under `/.well-known/` return `404`. WebFinger and mobile app associations are not enabled. OIDC provider discovery is fetched from the configured identity provider and is not published by this server.
+Tor and I2P addresses are included in autodiscovery only when the corresponding `tor.expose` or `i2p.expose` setting is enabled and that provider is running. Tor hosting is available when the Tor binary is found; I2P requires the feature to be enabled and a usable managed i2pd binary or external SAM bridge. Overlay requests use the overlay hostname and HTTP semantics. Unimplemented paths under `/.well-known/` return `404`. WebFinger and mobile app associations are not enabled. OIDC provider discovery is fetched from the configured identity provider and is not published by this server.

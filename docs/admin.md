@@ -8,7 +8,7 @@ that segment. Registered admin routes include:
 | Dashboard | `https://YOUR_SERVER/server/administration` | Server overview |
 | Profile | `https://YOUR_SERVER/server/administration/{admin_username}/profile` | Change the signed-in administrator's email or password, create or regenerate the profile API token, or adopt an existing token |
 | Account security | `https://YOUR_SERVER/server/administration/{admin_username}/profile/security` | Enroll and manage TOTP, passkeys, sessions, and one-time recovery keys |
-| Preferences | `https://YOUR_SERVER/server/administration/{admin_username}/preferences` | Save the administrator's theme, language, and timezone preferences |
+| Preferences | `https://YOUR_SERVER/server/administration/{admin_username}/preferences` | Save the administrator's theme, font size, reduced-motion, date-format, and time-format appearance preferences; interface language remains the visitor preference and administrators have no timezone preference |
 | Personal notifications | `https://YOUR_SERVER/server/administration/{admin_username}/notifications` | Review, mark read, or clear the signed-in administrator's notifications |
 | Notification delivery | `https://YOUR_SERVER/server/administration/{admin_username}/notifications/preferences` | Configure per-event WebUI and email delivery; required security notices stay enabled |
 | Settings | `https://YOUR_SERVER/server/administration/settings` | Read the settings currently exposed by the server configuration model |
@@ -51,7 +51,7 @@ require the current password and an enrolled second factor when MFA is enabled.
 | Backup | `https://YOUR_SERVER/server/administration/backup` | Configure daily and hourly schedules, retention and restore-import limits; set or remove the encrypted backup password after administrator reauthentication; create, list, download, and verify archives; restore after entering `RESTORE`, with the archive password and a separate new scheduled-backup password for encrypted archives; the server restarts through its supervisor |
 | Maintenance | `https://YOUR_SERVER/server/administration/maintenance` | Current status and guidance for critical errors; a CSRF-protected action tests the configured database connection with a five-second timeout and reports the result without changing server settings; startup database failures keep health and maintenance guidance available while configured retries run; manual mode controls remain incomplete |
 | Updates | `https://YOUR_SERVER/server/administration/updates` | Configure the release channel, automatic installation, defer window, and minimum CLI/agent versions; check for releases, stage an eligible update with typed confirmation, dismiss the banner for the signed-in administrator, or restart the server through its supervisor |
-| Cluster | `https://YOUR_SERVER/server/administration/nodes`, `https://YOUR_SERVER/server/administration/nodes/add`, `https://YOUR_SERVER/server/administration/nodes/settings`, `https://YOUR_SERVER/server/administration/nodes/remove`, `https://YOUR_SERVER/server/administration/nodes/{node}` | View the legacy node registry, review local cluster status and identity, edit persisted local node identity, manage the global cluster API key, and open node details. The Add Node page can issue a one-use `node_` token with a 15-minute expiry when cluster mode is enabled. Cluster API key changes use CSRF, a typed action phrase, a reason, the current administrator password, and any enrolled second factor; only configuration status is displayed. While a key is configured, each server start logs the warning that the key grants unlimited global administrator authority. Full Join Cluster bootstrap, heartbeat telemetry, and self-removal are not available. |
+| Cluster | `https://YOUR_SERVER/server/administration/nodes`, `https://YOUR_SERVER/server/administration/nodes/add`, `https://YOUR_SERVER/server/administration/nodes/add/join`, `https://YOUR_SERVER/server/administration/nodes/settings`, `https://YOUR_SERVER/server/administration/nodes/remove`, `https://YOUR_SERVER/server/administration/nodes/{node}` | View registered nodes and local cluster identity, edit the joining node's identity, create a hostname-bound one-use `node_` token on the primary, or join from the new node with the primary URL, admin path, and token. The join page applies the encrypted bootstrap settings and restarts the server. The global cluster API key is available only with a shared remote database; its API returns `409 Conflict` in standalone SQLite mode. API-key changes require CSRF, a typed action phrase, a reason, the current administrator password, and any enrolled second factor; only configuration status is displayed. While a key is configured, each server start logs the warning that it grants unlimited global administrator authority. Cluster heartbeat telemetry is not implemented. Self-removal copies the shared remote server and user data into verified local SQLite databases, saves shared settings in the local cluster configuration, then disconnects this node and switches it to standalone mode; asset rows without a defined binary representation fail closed. |
 | Metrics | `https://YOUR_SERVER/server/administration/metrics` | Configure metrics endpoints and service authentication; view system, build, node, security, and API measurements |
 | Server info | `https://YOUR_SERVER/server/administration/info` | Runtime, version, process, and database driver details |
 | Pages | `https://YOUR_SERVER/server/administration/pages` | Edit the About, Privacy, Terms, Footer, Contact, and Help page settings |
@@ -62,7 +62,7 @@ require the current password and an enrolled second factor when MFA is enabled.
 The admin path segment is configurable with `server.admin_path`. Guests are
 redirected to `https://YOUR_SERVER/server/auth/login`; authenticated regular users are redirected
 to `https://YOUR_SERVER/users`. Administrators use a separate account table and session cookie.
-The Email, Email templates, and Invitations pages use server-rendered forms with CSRF protection. Email templates use embedded defaults and store administrator overrides in `{config_dir}/template/email/` with owner-only file permissions. The editor lists account and operational messages, validates template variables, previews sample data, sends a `[TEST]` message to the required recipient through a CSRF-protected POST action, and restores a default after explicit confirmation. The template test API also accepts a required `to` address and optional unsaved `subject` and `body`; it audits successful sends and returns sanitized SMTP failures. Node identity settings are persisted in `server.yml`; a configured public URL is accepted only after public DNS validation and a pinned HTTPS health check. The Nodes settings page can set, replace, or remove the global cluster API key through CSRF-protected forms; it shows only whether the key is configured, never its value or hash, and requires a typed action phrase, reason, current password, and any enrolled second factor. The Add Node page displays local node identity and cluster status and provides a CSRF-protected Generate Token form when cluster mode is enabled. It displays the token once using a short-lived, one-use delivery; the token is `node_` plus 32 base62 characters, expires in 15 minutes, and only its SHA-256 hash is stored. The standalone-mode form returns a conflict. Join Cluster bootstrap, remote configuration and secret transfer, cluster heartbeat telemetry, and self-removal remain unavailable. The current node list/detail data comes from the legacy worker-node registry and does not yet represent cluster heartbeats.
+The Email, Email templates, and Invitations pages use server-rendered forms with CSRF protection. Email templates use embedded defaults and store administrator overrides in `{config_dir}/template/email/` with owner-only file permissions. The editor lists account and operational messages, validates template variables, previews sample data, sends a `[TEST]` message to the required recipient through a CSRF-protected POST action, and restores a default after explicit confirmation. The template test API also accepts a required `to` address and optional unsaved `subject` and `body`; it audits successful sends and returns sanitized SMTP failures. Node identity settings are persisted in `server.yml`; a configured public URL is accepted only after public DNS validation and a pinned HTTPS health check. The Nodes settings page exposes cluster API key management only with a shared remote database; its API returns `409 Conflict` in standalone SQLite mode. In cluster mode, the key forms show only whether the key is configured, never its value or hash, and require a typed action phrase, reason, current password, and any enrolled second factor. The Add Node page displays local node identity and cluster status and provides a CSRF-protected Generate Token form when cluster mode is enabled. It displays the token once using a short-lived, one-use delivery; the token is `node_` plus 32 base62 characters, expires in 15 minutes, and only its SHA-256 hash is stored. The joining node's `/nodes/add/join` form accepts the primary URL, optional admin path, and token, then applies the encrypted cluster bootstrap response and requests a restart. Cluster heartbeat telemetry is not implemented. The node list and detail data do not yet include remote heartbeat telemetry. The typed `LEAVE` removal form is not operational while AI.md contains conflicting rules about the local database state after removal.
 
 The Compliance page lists the 11 supported standards and provides CSRF-protected forms to enable or disable each standard, generate an assessment snapshot, and report breaches with severity, type, summary, details, affected-data categories, detection method, timestamps, and estimated count. The status and report include the control inventory, but every server control currently reports `not_assessed`; scores remain null and the page is not a certification claim. Report requests are queued asynchronously; the page displays a report ID that can be used to retrieve the completed JSON snapshot. Queued reports are recovered after restart. The Breach History list links to detail and investigation pages with CSRF-protected lifecycle and containment forms; records use the plural `/compliance/breaches` API family and preserve lifecycle events for timeline reads. Notification delivery, data-request records, and scheduled audit or certificate reminders are not available in the current runtime.
 
@@ -76,7 +76,7 @@ and displays the configured database retention period. Category and severity
 are persisted and filterable in the database. Each newly logged event is also
 appended as JSONL to `{log_dir}/audit.log`; the file chains entry hashes and
 uses a protected tail checkpoint and rotation anchor. Its rotation interval,
-size limit, retention, and compression follow server.logs.audit; defaults are
+size limit, retention, and compression follow log.audit; defaults are
 daily rotation with no retained archives. Event-category controls are not
 configurable yet. `audit.log` is authoritative; the database
 table is a best-effort query mirror, and mirror failures create an
@@ -93,7 +93,7 @@ The page also provides downloads and CSRF-protected clearing for non-audit
 files. Audit records remain append-only and link to the dedicated viewer. The
 API log routes require an administrator Bearer token. Access,
 error, and security log formats, enable flags, rotation intervals, size limits,
-retention, and compression are read from server.logs; access supports Apache,
+retention, and compression are read from log; access supports Apache,
 Nginx, and JSON output, errors support text or JSON, and security supports
 fail2ban, syslog, CEF, JSON, or text. Application events are written to
 server.log and errors are also written to error.log. debug.log receives debug
@@ -113,9 +113,10 @@ per hour; and a 240-request global burst per minute. Valid Bearer tokens use
 their own shared budget across client IPs. A per-IP failed-authentication
 limit blocks all requests from that IP until the window falls below its
 threshold; success does not reset the window. Allowlisted IPs bypass these
-limits while authentication still applies. Prefix/global failed-token
-budgets remain unimplemented. Rate-limit rejections are recorded as security
-events.
+limits while authentication still applies. Failed Bearer-token attempts also
+use configurable token-prefix and global budgets, defaulting to 20 per token
+prefix and 1,000 globally per 15-minute window. Rate-limit rejections are
+recorded as security events.
 
 ## Sign in
 
@@ -180,11 +181,11 @@ and server information pages display live collector values and process metadata.
 supported keys.
 
 The Pages editor stores About, Privacy, Terms, and Footer content in
-`{config_dir}/server.d/branding.yml` under `server.branding.content`. Help page
-content is stored in `server.pages.help.content` in
+`{config_dir}/server.d/branding.yml` under `branding.content`. Help page
+content is stored in `page.help.content` in
 `{config_dir}/server.d/pages.yml`; MCP-specific guidance remains in the sibling
-`server.pages.help.mcp` setting. Contact page settings are stored under
-`server.pages.contact` in `pages.yml`. Page bodies are limited to 256 KiB,
+`page.help.mcp` setting. Contact page settings are stored under
+`page.contact` in `pages.yml`. Page bodies are limited to 256 KiB,
 written atomically with owner-only permissions, and sanitized before preview
 and public rendering. The editor uses standard POST forms with CSRF tokens,
 so page editing and preview work without JavaScript. The API editor requires

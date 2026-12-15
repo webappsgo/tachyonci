@@ -38,9 +38,10 @@ Authorization: Bearer <bearer-token>
 Browser middleware accepts the matching TachyonCI session cookie on browser routes.
 API login returns a revocable, role-scoped `adm_` or `usr_` token and does not
 set a cookie. MCP accepts only the bearer header.
-Login is public. Registration is mounted only when `server.users.enabled` is
-`true` and `server.users.registration.mode` is `open`; otherwise the route
-returns 404. User, admin, and node handlers apply different checks. Bearer
+Login is public. Registration is mounted when `user.registration.mode` is
+`open`; in `private` mode the public registration route returns 404. There is
+no separate user-enabled configuration toggle. User, admin, and node handlers
+apply different checks. Bearer
 tokens are opaque values, not JWTs. One-time link codes identify a single
 time-limited action and are never accepted as bearer credentials.
 Owner-scoped project, build, credential, and notification-configuration lookups
@@ -464,10 +465,11 @@ The corresponding no-JavaScript pages are `https://YOUR_SERVER/users/infrastruct
 
 | Method | Path | Access |
 |--------|------|--------|
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; lists the legacy worker-node registry |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; lists registered cluster nodes |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/tokens` | Server administrator; accepts a required RFC 1123 `hostname` and optional `label`, then returns the hostname-bound one-use join token once; only its SHA-256 hash is stored |
-| GET, PUT, PATCH, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; legacy worker-node records |
-| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}/drain` | Server administrator |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/join` | New node over HTTPS; accepts `{ "token", "version", "hostname" }`; consumes the hostname-bound token atomically and returns encrypted cluster bootstrap data |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; copies shared data into verified local SQLite databases before removing this node from the cluster and switching to standalone mode; fails closed if data cannot be represented or verified |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; reads one cluster node |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/settings` | Server administrator; reads or updates local cluster identity settings |
 | PUT, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/api-key` | Server administrator; set/replace or remove the shared cluster API key; the secret is never returned |
 | GET | `https://YOUR_SERVER/api/v1/server/cluster/identity` | Cluster API key; returns this node's identity for automated join |
@@ -477,11 +479,26 @@ The corresponding no-JavaScript pages are `https://YOUR_SERVER/users/infrastruct
 The Add Node page accepts a CSRF-protected `POST` with a required joining-node
 `hostname` and optional `label`, then displays the hostname-bound token once
 through a short-lived, one-use browser delivery. Token generation from that
-page returns `409` while cluster mode is not enabled. The `node_` token
-endpoint is for cluster joining; it is distinct
-from the legacy worker registration route. The `/nodes/join` bootstrap and
-`/nodes/leave` operations, encrypted configuration and secret transfer, and
-cluster heartbeat telemetry are not implemented yet.
+page returns `409` while cluster mode is not enabled. On the joining node, the
+`/nodes/add/join` form accepts `primary_url`, optional `primary_admin_path`,
+and `join_token`. It sends `{ "token", "version", "hostname" }` over HTTPS to
+the primary node's `/nodes/join` route. The primary checks the token expiry,
+use state, hostname binding, and application version before consuming it. A
+successful response includes the cluster identity, database and cache
+connection settings, encrypted connection credentials or URLs, the encrypted
+encryption key and shared secrets, encrypted connection TLS files, and the
+consumed `token_id`. Sensitive fields use token-derived AES-256-GCM encryption
+with a per-field nonce and associated data bound to the cluster, hostname, and
+field path. The joining node decrypts the response, writes its node-local
+configuration and secrets atomically, and restarts to apply the joined
+configuration. The `node_` token endpoint is distinct from the legacy worker
+registration route. Cluster heartbeat telemetry is not implemented yet, so
+the list/detail API does not yet report remote heartbeat metrics.
+Self-removal copies shared server and user data into staged local SQLite databases,
+verifies imported row counts and SQLite integrity, persists shared settings locally,
+then removes this node from the shared cluster and switches to standalone mode. It
+fails closed on mirrored asset rows because AI.md does not define their binary
+content and tombstone representation.
 
 The cluster API key is a 64–512 character printable ASCII bearer credential.
 Only its SHA-256 hash is stored in the shared database. It grants Server Admin
@@ -578,8 +595,8 @@ return `400`, and invalid values return `422`. Rate-limit windows and duration
 controls use integer seconds. The page's native form posts to the matching
 server-rendered route and uses CSRF protection. The writable groups are
 `server.admin_path`, `limit` (`read`, `write`, `health`, `strict`,
-`auth_failures`, `file_upload`, and `global_burst`), `server.security.account_lockout`,
-`server.security.ip_block`, `web.cors`, `web.csp.enabled`, and
+`auth_failures`, `file_upload`, and `global_burst`), `security.account_lockout`,
+`security.ip_block`, `web.cors`, `web.csp.enabled`, and
 `web.hsts` (`enabled`, `max_age_seconds`, `include_subdomains`, and `preload`).
 Rate-limit request counts and budgets are from 1 to 1,000,000 and windows are
 from 1 to 86,400 seconds. `auth_failures` also exposes `prefix_requests` and
