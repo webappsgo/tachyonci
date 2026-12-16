@@ -76,12 +76,16 @@ rejects replayed token IDs, and revokes sessions matching the IdP `sid` (or
 use browser cookies or CSRF tokens. Its body is limited to 8 KiB and the token
 to 4 KiB; invalid tokens receive an OIDC `invalid_request` response.
 
-Existing local accounts are linked by stable provider subject. New external
-identities use the server's onboarding flow and must select a local username.
+Each account stores one external identity using the provider source and stable
+subject, with cached groups and the last successful sync time. A local account
+can be linked through the server's onboarding flow and must select a local
+username. New external administrators also set and confirm a local fallback
+password during that browser-only step. An account cannot hold identities from
+multiple providers at once.
 Administrators must configure explicit group/role mappings before relying on
-external group membership for administrator access. Provider deletion removes
-the provider's account-link records. Federation between TachyonCI instances is
-not implemented.
+external group membership for administrator access. Provider deletion clears
+that provider identity from matching account rows while preserving the local
+account. Federation between TachyonCI instances is not implemented.
 
 ## Source-control webhooks
 

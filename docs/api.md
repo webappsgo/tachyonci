@@ -169,7 +169,6 @@ shows localized labels. Configuration keys and values are not included.
 | GET, POST | `https://YOUR_SERVER/server/auth/saml/{provider}/slo/callback` | SAML IdP logout response | Complete service-provider initiated SAML logout |
 | GET | `https://YOUR_SERVER/api/v1/server/auth/saml/{provider}` | Public | Start API-mode SAML sign-in |
 | POST | `https://YOUR_SERVER/api/v1/server/auth/saml/{provider}/exchange` | Public, one-time request ID | Poll an API-mode SAML login transaction and consume its session result |
-| POST | `https://YOUR_SERVER/api/v1/server/auth/external/username` | One-time pending identity | Confirm the local username for an external account link |
 | GET, POST | `https://YOUR_SERVER/api/{api_version}/server/auth/invite/user/{token}` | One-time invite code | Validate or accept a regular-user invitation; POST atomically creates a temporary-password account and consumes the invite |
 | GET, POST | `https://YOUR_SERVER/api/{api_version}/server/auth/invite/server/{token}` | One-time invite code | Validate or accept a server-administrator invitation; POST atomically creates a temporary-password account and consumes the invite |
 | POST | `https://YOUR_SERVER/api/v1/server/reports/{name}` | Public, anonymous, rate-limited | Accept allow-listed browser telemetry, sanitize it, and write only to operational logs; success returns 204 |
