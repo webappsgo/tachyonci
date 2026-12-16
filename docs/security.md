@@ -140,7 +140,9 @@ Only authenticated GET requests may extend idle activity; HEAD and OPTIONS do
 not. During the configured seven-day signing-key overlap, a cookie signed with
 the previous key is accepted and reissued under the current key while its
 persisted token hash is atomically replaced. Session source metadata from OIDC,
-SAML, or LDAP sign-in is retained when MFA completes.
+SAML, or LDAP sign-in is retained when MFA completes. OIDC sessions also store
+the IdP `sid` and `sub` claims for back-channel logout, including across
+session refresh; older sessions keep these fields null.
 The daily global `security_cleanup` task checks the persisted key timestamp and
 rotates the key after 90 days. It records the audit intent, previous key, and
 seven-day overlap with the new key and version in one database transaction,

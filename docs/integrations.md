@@ -66,6 +66,16 @@ OIDC and SAML support API initiation plus one-time request-ID polling and
 exchange routes. LDAP API login is a JSON POST. SAML publishes SP metadata
 and supports SP-initiated logout where the IdP has configured SLO.
 
+OIDC back-channel logout is disabled unless a provider sets
+`backchannel_logout: true`. When enabled, the IdP posts one
+`logout_token` form field to
+`https://YOUR_SERVER/server/auth/oidc/{provider}/backchannel-logout`.
+The receiver verifies the token against the provider's discovery and JWKS,
+rejects replayed token IDs, and revokes sessions matching the IdP `sid` (or
+`sub` when no `sid` is present). The request is unauthenticated and does not
+use browser cookies or CSRF tokens. Its body is limited to 8 KiB and the token
+to 4 KiB; invalid tokens receive an OIDC `invalid_request` response.
+
 Existing local accounts are linked by stable provider subject. New external
 identities use the server's onboarding flow and must select a local username.
 Administrators must configure explicit group/role mappings before relying on

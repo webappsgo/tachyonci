@@ -1305,7 +1305,10 @@ control.
 
 An OIDC provider needs an issuer, client ID, and client secret. It uses
 authorization code flow with PKCE and the configured `openid`, `profile`,
-and `email` scopes by default. LDAP needs a server, bind DN, bind password,
+and `email` scopes by default. `rp_initiated_logout` and
+`backchannel_logout` are disabled by default. Back-channel logout must be
+enabled per OIDC provider and requires a publicly reachable receiver. LDAP
+needs a server, bind DN, bind password,
 base DN, user filter, and explicit TLS settings. SAML needs IdP metadata and
 SP entity/ACS settings. With `auto_generate_cert: true`, the server generates
 the SP certificate and private key and stores the private key encrypted. With
