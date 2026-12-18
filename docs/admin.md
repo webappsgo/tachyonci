@@ -143,9 +143,11 @@ database stores only its hash.
 For an installed server, root can run `tachyonci --maintenance setup` to begin
 primary-administrator recovery. The command requires an interactive operator
 TTY, then requires selection of `credentials` or `mfa` and a separate exact
-confirmation for the chosen action. Credential recovery clears the primary
-administrator password, revokes that account's API tokens, and displays a
-one-time recovery token. MFA recovery removes only the primary administrator's
+confirmation for the chosen action. Credential recovery preserves the account
+and its credentials until the one-time setup token is entered. The setup token
+then allows the primary administrator to choose a new password; the
+transaction replaces that administrator's profile API token and discloses its
+replacement once. MFA recovery removes only the primary administrator's
 TOTP, recovery codes, passkeys, and pending WebAuthn state; the existing
 password and API tokens remain valid. An enabled audit log records the selected
 scope without secrets. Neither action resets configuration or unrelated data.

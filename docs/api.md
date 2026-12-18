@@ -174,6 +174,7 @@ shows localized labels. Configuration keys and values are not included.
 | POST | `https://YOUR_SERVER/api/v1/server/reports/{name}` | Public, anonymous, rate-limited | Accept allow-listed browser telemetry, sanitize it, and write only to operational logs; success returns 204 |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup` | Setup-token Bearer | Report setup requirement and primary-account recovery status |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/verify` | Setup-token Bearer | Verify the one-time first-run setup token; the token is never sent in the JSON body |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/recovery` | Recovery setup-token Bearer | Replace the primary administrator password, revoke existing administrator sessions, and return a new API token once without creating a session |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/account` | Setup-token Bearer | Create the primary administrator; the API token is issued separately by the next setup step |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/token` | Setup-token Bearer | Generate or replace the one-time `adm_` API token. The token is returned only in this response; retrying before setup advances revokes the previous value and returns a replacement |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/config` | Setup-token Bearer | Save server configuration |
@@ -265,8 +266,8 @@ rotation:
 | Method | Path | Access | Behavior |
 |--------|------|--------|----------|
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens` | Administrator bearer token | List safe metadata for active administrator, user, and organization tokens; secret values are never returned |
-| DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens/{id}` | Administrator bearer token | Revoke a non-agent token across account types |
-| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens/{id}/rotate` | Administrator bearer token | Replace a token secret, preserving owner, name, scope, and expiry; returns the new value once |
+| DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens/{token_id}` | Administrator bearer token | Revoke one of the authenticated administrator's API tokens |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens/{token_id}/rotate` | Administrator bearer token | Rotate one of the authenticated administrator's API tokens and return the replacement once |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Administrator bearer token | Read masked metadata for the signed-in administrator's `profile` token |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Administrator bearer token | Create or regenerate the `profile` token after current-password verification and, when MFA is enabled, one enrolled TOTP code or passkey assertion; returns its value once and leaves other tokens unchanged |
 | POST | `https://YOUR_SERVER/server/{admin_path}/{admin_username}/profile/token` | Administrator session + CSRF + current password and required second factor | Create or regenerate the `profile` token; the page uses the passkey challenge endpoint for passkey-only accounts and displays the value once |
