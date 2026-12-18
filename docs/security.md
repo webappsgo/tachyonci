@@ -357,7 +357,7 @@ database. Each report stores the canonical request locale in
 decrypt reports from the authenticated security reports page, and every report
 view is audited without recording report content. The researcher status page
 is available at `https://YOUR_SERVER/server/security/report/{tracking_id}` and its token is
-single-use per UTC day. When SMTP is configured, the server can send a researcher acknowledgment with a status-only tracking link and can send status-change messages without including report contents. The acknowledgment can be PGP-encrypted when a valid researcher public key is configured. Maintainer notification with per-admin PGP encryption and key rotation/re-encryption workflows remain incomplete.
+single-use per UTC day. When SMTP is configured, the server can send a researcher acknowledgment with a status-only tracking link and can send status-change messages without including report contents. The acknowledgment can be PGP-encrypted when a valid researcher public key is configured. Maintainer notification with per-admin PGP encryption remains incomplete; project-key rotation re-encrypts retained PGP report bodies before activation.
 
 ## Reporting a vulnerability
 

@@ -659,23 +659,18 @@ permanent conversion accepts `{"permanent":true}`. Batch unblock accepts
 `/export` route downloads CSV by default or JSON with `?format=json`.
 
 The project keypair is managed through the authenticated server-rendered admin
-page at `/server/{admin_path}/security/keypair`. Its CSRF-protected Generate
-form posts to `/server/{admin_path}/security/keypair/generate` and requires
-the configured application name and security contact email. It
-creates an Ed25519 signing key with a Curve25519 encryption subkey, records
-the fingerprint and creation/expiry times in the database, stores the public
-key and encrypted private key in the local configuration directory, and then
-redirects back to the status page. The displayed status includes fingerprint,
-creation time, expiry time, and whether the key has expired. Generation is
-one-time: an existing key or metadata produces a conflict. The public key is
-also available without authentication at
-`/.well-known/pgp-key.asc`; the endpoint returns `404` when no public key is
-present.
-
-Key rotation and re-encryption of stored report bodies, private-key import or
-export, key deletion, keyserver publication, cluster key synchronization, and
-explicit keypair backup/restore integration remain unimplemented. The current
-keypair slice therefore does not provide the complete report-key lifecycle.
+page at `/server/{admin_path}/security/keypair`. CSRF-protected POST forms
+generate, publish, rotate, export, import, and delete key material. Generate
+requires the configured application name and security contact email. Sensitive
+actions require a fresh administrator password, an exact typed confirmation,
+and a 10–500 character reason; attempts are audited and durably rate-limited.
+Rotation re-encrypts retained PGP report bodies and commits the new fingerprint
+in one database transaction before staged key files are activated. Import
+validates the configured identity and presents an explicit override review on
+mismatch. Keyserver submissions use durable retry state. The encrypted private
+key, public key, and keyserver state are included in backups. The public key is
+also available without authentication at `/.well-known/pgp-key.asc`; the
+endpoint returns `404` when no public key is present.
 
 | Method | Path | Access |
 |--------|------|--------|

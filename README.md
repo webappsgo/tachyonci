@@ -57,13 +57,19 @@ TachyonCI aims to support.
 
 The Compose file publishes the application on the Docker bridge at
 `172.17.0.1:64580`; place a reverse proxy in front if the service must be
-reachable outside the local machine.
+reachable outside the local machine. Keep the Compose file and its runtime
+volumes in a dedicated deployment directory outside the source checkout.
 
 ```bash
-curl -q -LSsf -o docker-compose.yml \
+mkdir -p /path/to/tachyonci-deployment/volumes/config \
+  /path/to/tachyonci-deployment/volumes/data
+curl -q -LSsf -o /path/to/tachyonci-deployment/docker-compose.yml \
   https://raw.githubusercontent.com/webappsgo/tachyonci/main/docker/docker-compose.yml
-docker compose -f docker-compose.yml up -d
+docker compose -f /path/to/tachyonci-deployment/docker-compose.yml up -d
 ```
+
+Replace `/path/to/tachyonci-deployment` with a writable absolute path outside
+the checkout. The Compose file's relative `volumes/` mounts resolve beside it.
 
 The Compose setup also starts Valkey. Configure `cache.type` as `valkey` or
 `redis` to share request limits across server instances; if the cache becomes

@@ -10,14 +10,21 @@ available for systemd and other platform-specific setups.
 ## Docker Compose
 
 The production Compose file binds the application to the Docker bridge at
-`172.17.0.1:64580` and starts a Valkey service. It mounts `./volumes/config`
-and `./volumes/data` from the directory where Compose runs.
+`172.17.0.1:64580` and starts a Valkey service. Keep the Compose file and its
+`volumes/` directory in a dedicated deployment directory outside the source
+checkout; Compose resolves these relative mounts beside the Compose file.
 
 ```bash
-curl -q -LSsf -o docker-compose.yml \
+mkdir -p /path/to/tachyonci-deployment/volumes/config \
+  /path/to/tachyonci-deployment/volumes/data
+curl -q -LSsf -o /path/to/tachyonci-deployment/docker-compose.yml \
   https://raw.githubusercontent.com/webappsgo/tachyonci/main/docker/docker-compose.yml
-docker compose -f docker-compose.yml up -d
+docker compose -f /path/to/tachyonci-deployment/docker-compose.yml up -d
 ```
+
+Replace `/path/to/tachyonci-deployment` with a writable absolute path outside
+the source checkout. The deployment directory holds runtime data and must not
+be the repository directory.
 
 The container listens on port `80`. The included health check runs
 `tachyonci --status`. Status checks read the configured listener without rewriting
@@ -30,9 +37,10 @@ database; SQLite is the current default.
 in a Debian-based image. When the Tor binary is available, the server manages
 its v3 hidden service. I2P can use the packaged i2pd process or an external SAM
 bridge when enabled in the server configuration.
-The `docker/all-in-one.yml` Compose file
-publishes the application at `172.17.0.1:64580` and stores configuration and
-data under `./volumes/` relative to the Compose file's working directory.
+The `docker/all-in-one.yml` Compose file publishes the application at
+`172.17.0.1:64580` and stores configuration and data under `volumes/` beside
+the Compose file. Download or copy it into the dedicated deployment directory
+outside the checkout before starting it.
 Database and cache services remain internal to the container. Build and
 publish this image through the provider's `docker-aio.yml` workflow; it is
 tagged with the `-aio` suffix.

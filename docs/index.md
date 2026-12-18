@@ -15,17 +15,22 @@ routes and components from planned product capabilities.
 
 ## Quick Start
 
-Download the production Compose file, start TachyonCI, and check its health route:
+Create a dedicated deployment directory outside the source checkout, download
+the production Compose file there, start TachyonCI, and check its health route:
 
 ```bash
-curl -q -LSsf -o docker-compose.yml \
+mkdir -p /path/to/tachyonci-deployment/volumes/config \
+  /path/to/tachyonci-deployment/volumes/data
+curl -q -LSsf -o /path/to/tachyonci-deployment/docker-compose.yml \
   https://raw.githubusercontent.com/webappsgo/tachyonci/main/docker/docker-compose.yml
-docker compose -f docker-compose.yml up -d
+docker compose -f /path/to/tachyonci-deployment/docker-compose.yml up -d
 curl -q -LSsf http://172.17.0.1:64580/server/healthz
 ```
 
 The Compose file binds the service to the Docker bridge and stores its
-configuration and data in `./volumes/` beside the Compose file. See the
+configuration and data under `volumes/` beside the Compose file. Replace
+`/path/to/tachyonci-deployment` with a writable absolute path outside the
+checkout. See the
 [installation guide](installation.md) for binary, All-in-One, and service
 installation options.
 
@@ -74,8 +79,7 @@ before relying on them.
   review tokens, layered rate/content checks, and two-step confirmation. Delivery
   requires configured SMTP and sends one message to the selected contact role.
 - Security reports are encrypted at rest and use the security report workflow;
-  maintainer notification with per-admin PGP encryption and the AI.md-defined
-  PGP-at-rest policy remain incomplete.
+  maintainer notification with per-admin PGP encryption remains incomplete.
 - MCP tool routing covers only a subset of the API. Shared request rate limits
   apply to MCP; full token-scope and audit integration remain incomplete.
 - Build isolation, multi-user isolation, workload fairness, provider
