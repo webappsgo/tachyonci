@@ -686,6 +686,12 @@ endpoint returns `404` when no public key is present.
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs` | Administrator Bearer token; list log files |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}` | Administrator Bearer token; read newest-first entries with `limit` (default 100, maximum 500), opaque `cursor`, literal-substring `q`, and optional UTC RFC 3339 `since`/`until` filters; response includes `entries` and `next_cursor` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}/download` | Administrator Bearer token; download a log file |
+| GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/settings` | Administrator Bearer token; read or partially update local log formats and optional remote syslog settings; updates validate all supplied keys, hot-reload, and audit changed key names only |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}/export` | Administrator Bearer token; filtered UTC time range, substring, and bounded line export as text, CEF, or NDJSON without changing stored lines |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/security/fail2ban` | Administrator Bearer token; generate Fail2ban filter and jail text for an operator to install; the server never changes Fail2ban or firewall settings |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/test-format` | Administrator Bearer token; render one synthetic sample in a supported format without writing a log or contacting a sink |
+| PUT | `https://YOUR_SERVER/api/v1/server/{admin_path}/settings/database` | Administrator Bearer token; replace database connection settings for the next restart; secrets are write-only, omitted or empty secrets remain unchanged, and `null` clears them |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/settings/database/test` | Administrator Bearer token; test submitted database settings without saving, migrating, or creating a SQLite file |
 | GET | `https://YOUR_SERVER/api/v1/audit/events` | Authenticated |
 | GET | `https://YOUR_SERVER/api/v1/audit/status` | Administrator |
 | PUT, PATCH | `https://YOUR_SERVER/api/v1/audit/config` | Administrator |
