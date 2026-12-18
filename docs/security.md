@@ -261,6 +261,11 @@ credentials are write-only. Budget limits are user scoped. Provider spend is
 not synchronized and is available only if a spend value has already been
 recorded locally.
 
+S3-compatible artifact endpoints use HTTPS. The connection validates resolved
+addresses and connects to those validated addresses directly, rejecting
+loopback, private, link-local, carrier-grade NAT, and metadata-service
+destinations.
+
 Do not put secrets in pipeline files, documentation, source control, or build
 logs. Secret injection, cleanup, and redaction are not yet complete end to end.
 

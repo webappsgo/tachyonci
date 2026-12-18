@@ -37,6 +37,37 @@ same check for the standard, development, and all-in-one images. It verifies
 the required runtime commands and waits for Tor health, allowing a skip only
 when the runner has no outbound network and `REQUIRE_OVERLAY=1` is unset.
 
+## CI providers and local gates
+
+The repository includes native CI workflows for all five providers required
+by `AI.md` PART 28. The repository host runs its matching workflow:
+
+| Provider | Workflow files |
+|----------|----------------|
+| GitHub Actions | `.github/workflows/` |
+| GitLab CI | `.gitlab-ci.yml` |
+| Gitea Actions | `.gitea/workflows/` |
+| Forgejo Actions | `.forgejo/workflows/` |
+| Jenkins | `Jenkinsfile` |
+
+The GitHub, Gitea, and Forgejo `ci.yml`, `devel.yml`, `docker.yml`, and
+`docker-aio.yml` branch workflows ignore changes limited to Markdown files,
+`docs/**`, or `.claude/**`. A change that also modifies other files still
+triggers the eligible workflow. Scheduled runs, tag pushes, and manual
+dispatches are not filtered by these path rules.
+
+GitLab and Jenkins do not have repository-level documentation path filters.
+For a documentation-only commit on those providers, end the commit message
+with `[skip ci]`. GitLab honors that marker natively. Jenkins honors it only
+when its controller has the SCM Skip plugin configured; this repository's
+`Jenkinsfile` does not install or configure that plugin.
+
+Provider-side filtering or `[skip ci]` never replaces local checks. Run
+`make test` and the applicable local lint and quality gates for every task and
+commit, including documentation-only changes. The local Makefile targets run
+the Go toolchain in Docker; provider workflows use their own explicit commands
+and do not use Makefile targets.
+
 Build and test artifacts belong under the project-scoped temporary root, not
 among tracked source files. Test runs create private directories below its
 `runs/` subdirectory and remove them on exit.

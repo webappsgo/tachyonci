@@ -6,11 +6,12 @@ does not imply full compatibility or a complete production workflow.
 ## Repository checkout
 
 Builds clone repositories over HTTPS on port 443. Repository URLs cannot
-contain embedded credentials, query strings, or fragments, and local,
-private, link-local, and special-use network destinations are rejected. DNS
-addresses are checked again at connection time, and redirects must remain
-within the same public HTTPS policy. Aggregate clone response bytes and the
-resulting checkout workspace are limited by the configured build disk size.
+contain embedded credentials, query strings, or fragments, and loopback,
+private, link-local, carrier-grade NAT, metadata-service, and other special-use
+network destinations are rejected. DNS addresses are checked again at
+connection time, and redirects must remain within the same public HTTPS
+policy. Aggregate clone response bytes and the resulting checkout workspace
+are limited by the configured build disk size.
 Private repository servers are not supported by the current build executor.
 
 ## Pipeline file parsers
@@ -46,7 +47,8 @@ Projects can select an owner-managed storage connection from the project
 settings page. With no selection, artifacts use the server's private local
 artifact directory. AWS S3, Google Cloud Storage, and Azure Blob Storage
 connections are encrypted and scoped to the owning user; S3-compatible
-connections require an HTTPS endpoint and reject non-public network targets.
+connections require HTTPS and reject loopback, private, link-local,
+carrier-grade NAT, and metadata-service network targets.
 Each remote artifact is pinned to the connection used when it was stored.
 Connections referenced by a project or retained artifact cannot be updated or
 revoked until the project is unbound and its artifacts are deleted or expire.

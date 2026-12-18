@@ -26,5 +26,5 @@
   artifact references it. Once projects are unbound and artifacts are deleted
   or expire, the connection can be changed or revoked.
 - Connection credentials remain encrypted and write-only. Remote storage
-  endpoints must use HTTPS and reject loopback, private, link-local, and
-  metadata-service destinations.
+  endpoints must use HTTPS and reject loopback, private, link-local,
+  carrier-grade NAT, and metadata-service destinations.
