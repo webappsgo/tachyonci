@@ -88,6 +88,17 @@ each non-null `(source, external_id)` pair. During an upgrade, duplicate pairs
 are preserved, reported once per startup, and refused at sign-in until an
 administrator resolves them; migration retries the unique index on later
 starts.
+Admin groups and regular-user role mappings are evaluated again at each
+external login. If an identity loses every configured admin-group match, the
+server audits the demotion, disables the existing admin row, clears its cached
+groups, revokes its `adm_` API tokens and admin sessions, then resolves its
+regular-user identity. When no user identity exists, `auto_register` controls
+whether the browser first-login confirmation can begin; the prior admin
+username is prefilled, and abandoning confirmation leaves admin access
+revoked. If the admin group later returns, the same admin row is re-enabled.
+The account's local password and MFA credentials remain stored but cannot be
+used while that admin row is disabled; no admin credentials are copied to a
+regular-user account.
 Administrators must configure explicit group/role mappings before relying on
 external group membership for administrator access. Provider deletion clears
 that provider identity from matching account rows while preserving the local
@@ -136,7 +147,7 @@ with `POST https://YOUR_SERVER/api/v1/notifications/{notification_id}/test`.
 |-------|--------|
 | `https://YOUR_SERVER/api/v1/server/swagger` | Generated OpenAPI JSON route |
 | `https://YOUR_SERVER/server/docs/swagger` | Swagger UI |
-| `https://YOUR_SERVER/api/v1/server/graphql` | Public, read-only GraphQL endpoint with `health`, visibility-filtered `user`, public `security`, `securityPolicy`, and `securityThanks` queries; it has no mutations |
+| `https://YOUR_SERVER/api/v1/server/graphql` | Public, read-only GraphQL endpoint with REST-equivalent `health` data (maintenance and self-healing state, dynamic checks, and 64-bit stats), visibility-filtered `user`, public `security`, `securityPolicy`, and `securityThanks` queries; it has no mutations |
 | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | `https://YOUR_SERVER/api/v1/server/mcp` | Authenticated MCP Streamable HTTP endpoint; tool coverage is partial |
 | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; not the Jenkins REST API |

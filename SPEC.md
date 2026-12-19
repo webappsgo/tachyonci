@@ -28,3 +28,12 @@
 - Connection credentials remain encrypted and write-only. Remote storage
   endpoints must use HTTPS and reject loopback, private, link-local,
   carrier-grade NAT, and metadata-service destinations.
+
+## Project-wide compliance storage
+
+- `compliance_reports`, `compliance_breaches`, and
+  `compliance_breach_events` contain project-wide compliance state with no
+  regular-user owner. They belong to `server.db` in SQLite and use the `srv_`
+  prefix in a shared remote database. Server database backups and restores
+  preserve them; regular-user exports and account deletion do not include or
+  remove them.

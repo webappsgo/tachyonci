@@ -210,9 +210,10 @@ shows localized labels. Configuration keys and values are not included.
 | POST | `https://YOUR_SERVER/server/{admin_path}/{admin_username}/profile/security/sessions/{id}/revoke` | Administrator session + CSRF | Revoke one of the authenticated administrator's other sessions; the current session cannot be revoked |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/network` | Server administrator bearer token | Read listener, TLS, trusted-proxy, Tor, and I2P status |
 | PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/network` | Server administrator bearer token | Update listener address, port, and trusted proxies; address or port changes require a restart |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/network/geoip` | Server administrator bearer token | Read country deny/allow policy and GeoIP database status |
-| PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/network/geoip` | Server administrator bearer token | Update the deny-only GeoIP country policy |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/network/geoip` | Server administrator bearer token | Read deny/allow countries, unknown and Tor behavior, content restrictions, presets, and database file/type/build/size status |
+| PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/network/geoip` | Server administrator bearer token | Partially update `deny_countries`, `allow_countries`, `unknown_behavior`, `tor_behavior`, `content_restrictions`, and `presets`; omitted fields are unchanged, unknown fields return 400, and invalid values return 422 |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/network/geoip/update` | Server administrator bearer token | Queue a single GeoIP database refresh; returns 202 while work runs |
+
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/reports` | Server administrator bearer token | List filtered, paginated report metadata without report bodies; accepts `status`, `limit`, and `offset` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/reports/{tracking_id}` | Server administrator bearer token | Read one decrypted report; access is audited |
 | PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/reports/{tracking_id}` | Server administrator bearer token | Update report status, severity, researcher comment, or disclosure date |
@@ -234,6 +235,15 @@ shows localized labels. Configuration keys and values are not included.
 | POST | `https://YOUR_SERVER/api/v1/server/auth/passkey/verify` | Public | Verify a passkey and issue an administrator session |
 | POST | `https://YOUR_SERVER/api/v1/server/auth/2fa` | Partial administrator session | Complete login with a TOTP code |
 | POST | `https://YOUR_SERVER/api/v1/server/auth/recovery/use` | Partial administrator session | Complete login with a one-time recovery code |
+
+The GeoIP settings response has `deny_countries`, `allow_countries`,
+`unknown_behavior`, `tor_behavior`, `content_restrictions`, and `presets`, plus
+database metadata (`file`, `database_type`, `build_epoch`, and `size`). `PATCH`
+accepts any subset of those six settings. Country lists contain ISO 3166-1
+alpha-2 codes. Behavior values are `allow` or `block`. Content restriction keys
+are country codes, `UNKNOWN`, or `TOR`, and values are arrays of stable
+`resource_type:canonical_id` identifiers. Preset names match
+`[a-z0-9_-]{1,64}` and each preset contains at most 250 codes.
 
 Health JSON always includes `features.cache.fallback` as a boolean and includes
 `features.database.fallback` only when the primary database is remote. These
@@ -477,7 +487,7 @@ The corresponding no-JavaScript pages are `https://YOUR_SERVER/users/infrastruct
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; lists registered cluster nodes |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/tokens` | Server administrator; accepts a required RFC 1123 `hostname` and optional `label`, then returns the hostname-bound one-use join token once; only its SHA-256 hash is stored |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/join` | New node over HTTPS; accepts `{ "token", "version", "hostname" }`; consumes the hostname-bound token atomically and returns encrypted cluster bootstrap data |
-| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; copies shared data into verified local SQLite databases before removing this node from the cluster and switching to standalone mode; fails closed if data cannot be represented or verified |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; copies and verifies shared data into local SQLite databases, archives remote-only tables in `db/remote-cluster-data.db`, materializes verified asset rows while skipping tombstones, and clears cluster-shared secrets before removing this node from the cluster and switching to standalone mode; fails closed if data cannot be represented or verified |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; reads one cluster node |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/settings` | Server administrator; reads or updates local cluster identity settings |
 | PUT, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/api-key` | Server administrator; set/replace or remove the shared cluster API key; the secret is never returned |
@@ -504,10 +514,11 @@ configuration. The `node_` token endpoint is distinct from the legacy worker
 registration route. Cluster heartbeat telemetry is not implemented yet, so
 the list/detail API does not yet report remote heartbeat metrics.
 Self-removal copies shared server and user data into staged local SQLite databases,
-verifies imported row counts and SQLite integrity, persists shared settings locally,
-then removes this node from the shared cluster and switches to standalone mode. It
-fails closed on mirrored asset rows because AI.md does not define their binary
-content and tombstone representation.
+verifies imported row counts and SQLite integrity, and archives remote-only tables
+with schema and typed row data in `db/remote-cluster-data.db`. It persists shared
+settings locally, verifies and installs mirrored assets while skipping tombstones,
+clears cluster-shared secrets, then removes this node from the shared cluster and
+switches to standalone mode. The local active `app_secrets` table remains empty.
 
 The cluster API key is a 64–512 character printable ASCII bearer credential.
 Only its SHA-256 hash is stored in the shared database. It grants Server Admin
@@ -746,7 +757,7 @@ not allow arbitrary MCP origins.
 | GET | `https://YOUR_SERVER/api/v1/server/swagger` | Generated OpenAPI JSON |
 | GET | `https://YOUR_SERVER/api/swagger` | Unversioned OpenAPI JSON alias |
 | GET | `https://YOUR_SERVER/server/docs/swagger` | Swagger UI |
-| GET, POST | `https://YOUR_SERVER/api/v1/server/graphql` | Public read-only GraphQL API for health, public security overview/policy/thanks, and visibility-filtered user profiles. Writes and non-public reads use REST |
+| GET, POST | `https://YOUR_SERVER/api/v1/server/graphql` | Public read-only GraphQL API for the REST-equivalent health payload (including maintenance and self-healing state, dynamic checks, and 64-bit stats), public security overview/policy/thanks, and visibility-filtered user profiles. Writes and non-public reads use REST |
 | GET, POST | `https://YOUR_SERVER/api/graphql` | Unversioned GraphQL alias |
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |

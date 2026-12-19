@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/tachyonci)](https://github.com/webappsgo/tachyonci/releases)
-[![Documentation](https://readthedocs.org/projects/webappsgo-tachyonci/badge/?version=latest)](https://webappsgo-tachyonci.readthedocs.io/en/latest/)
 [![License](https://img.shields.io/github/license/webappsgo/tachyonci)](LICENSE.md)
 
 ## About

@@ -202,12 +202,15 @@ entries, and an administrator page/API for add, remove, and check operations.
 Allowlisted requests bypass configured network blocklists, GeoIP, the
 implemented login throttling/account-lockout checks, and selected contact/report
 abuse limits; authentication and token validation still run. GeoIP is always
-active and deny-only. Its core downloads and validates ASN, country, and
-IPv4/IPv6 city MMDBs, refreshes them on startup when missing or stale and through
-the weekly scheduler, and applies configured country deny/allow lists after the
-allowlist check. Country filtering fails open when the country database or
-lookup is unavailable; the admin page edits country policy and presets and
-displays database status and can queue a refresh. IP and domain feeds use independent atomic downloads,
+active. Its core downloads and validates ASN, country, and IPv4/IPv6 city MMDBs,
+refreshes them on startup when missing or stale and through the weekly scheduler,
+and applies configured country deny/allow lists after the allowlist check. The
+allow list takes precedence when both country lists are set. Successful lookups
+without a country follow `geoip.unknown_behavior`; requests to the active onion
+hostname follow `geoip.tor_behavior`. Database or lookup errors fail open and
+are logged. The admin page edits country policy, unknown and Tor behavior,
+content restrictions, and presets, displays database status, and can queue a
+refresh. IP and domain feeds use independent atomic downloads,
 a built-in FireHOL IP source, and 72-hour freshness status. Domain matching
 examines Origin or Referer, submitted email addresses, and submitted URL fields;
 it does not use the server's own Host or perform reverse DNS. The administrator

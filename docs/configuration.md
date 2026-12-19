@@ -788,10 +788,10 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `geoip.deny_countries` | `[]` | Block these ISO country codes | No |
 | `geoip.allow_countries` | `[]` | Allow only these ISO country codes (wins over deny) | No |
-| `geoip.unknown_behavior` | `allow` | Keep these unrestricted even when an allowlist is set unless overridden | No |
-| `geoip.tor_behavior` | `allow` | `allow` or `block` Tor exit nodes | No |
-| `geoip.content_restrictions` | `{}` | Map of ISO country code to restricted content IDs | No |
-| `geoip.presets` | `{}` | Named country lists reused in allow and deny | No |
+| `geoip.unknown_behavior` | `allow` | `allow` or `block` a request whose successful lookup finds no country | No |
+| `geoip.tor_behavior` | `allow` | `allow` or `block` requests addressed to the active Tor onion hostname | No |
+| `geoip.content_restrictions` | `{}` | Map country codes or `UNKNOWN`/`TOR` to stable `resource_type:canonical_id` values | No |
+| `geoip.presets` | `{}` | Operator-authored country lists; preset names match `[a-z0-9_-]{1,64}`, with at most 250 codes each | No |
 
 #### `privacy.*`: Privacy
 
@@ -1087,12 +1087,18 @@ for trust checks and walks multi-hop chains from right to left.
 GeoIP lookups are always active; there is no `server.geoip.enabled` setting.
 The ASN, country, and IPv4/IPv6 city MMDB files download on first run and update
 weekly from ip-location-db. Older `server.geoip.enabled` values are removed at
-startup. Country
-policy is deny-only: `deny_countries` blocks listed ISO 3166-1 alpha-2 codes;
-when `allow_countries` is non-empty, it takes precedence and allows only those
-codes. Both lists default to empty, so no country is blocked by default. Named
-country presets are operator-authored and start empty. Missing or stale data
-fails open and does not replace authentication or authorization checks.
+startup. Country policy uses ISO 3166-1 alpha-2 codes: `deny_countries` blocks
+listed countries. A non-empty `allow_countries` list takes precedence and allows
+only those codes. Both lists default to empty, so no country is blocked by
+default. Named country presets are operator-authored and start empty.
+`unknown_behavior` and `tor_behavior` default to `allow`; country lookups that succeed without a
+country use the unknown behavior, while a database or lookup error fails open.
+Tor behavior applies only when the request Host matches the active onion
+address; a Tor exit-node address does not classify a clearnet request as Tor.
+Content restriction keys may be a country code, `UNKNOWN`, or `TOR`; their
+values use stable `resource_type:canonical_id` identifiers, never URLs or
+mutable slugs. Missing or stale data does not replace authentication or
+authorization checks.
 
 `security.blocklists` defaults to enabled with daily automatic updates.
 The built-in `firehol_level1` IP feed is always active while the feature is
