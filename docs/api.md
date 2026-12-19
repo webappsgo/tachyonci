@@ -380,7 +380,7 @@ Email settings use `{ "smtp": { "host", "port", "username", "tls", "password" },
 | GET, PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/settings` | Administrator | Read or partially update nested scheduled-backup settings, retention, and import limits. The encryption-enabled flag is derived and read-only; the password is never returned |
 | GET, DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/{id}` | Administrator | Read archive metadata or delete it when no retained incremental depends on it |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/{id}/download` | Administrator | Download a backup archive as an attachment |
-| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/test` | Administrator | Verify an existing backup archive using its filename and optional password |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/test` | Administrator | Optional `backup_file` tests only that archive and its base; when omitted, tests the newest full plus present daily/hourly incrementals and their bases. Encrypted sets use one `password`; `data.results` reports each archive, and failures return the results with the error |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/restore` | Administrator | Verify and restore an archive, then restart the server; all restores require `"confirm": "RESTORE"`, and encrypted archives require both the archive password and a separately entered scheduled-backup password |
 
 User management routes are under the configured admin path in a running

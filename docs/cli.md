@@ -102,6 +102,13 @@ The `tachyonci` binary starts the server. Its flags include `--help`, `--version
 healthy. When unhealthy or unreachable, it writes the reason to stderr and
 exits with code `1`.
 
+`tachyonci --maintenance backup test [file]` verifies the newest full backup
+and any present daily/hourly incrementals with their bases. Supplying `file`
+tests only that archive and its base. Encrypted sets use one password from
+`TACHYONCI_BACKUP_PASSWORD` or one interactive prompt; this command has no
+password flag. It reports each archive result and fails overall if any archive
+fails verification.
+
 The server prints one responsive startup banner after its listeners are ready.
 The same lines are used at every width; narrow terminals get a compact line,
 and the rounded box appears only when it fits. Piped or plain-output modes omit
