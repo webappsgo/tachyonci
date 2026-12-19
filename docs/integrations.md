@@ -83,7 +83,11 @@ subject, with cached groups and the last successful sync time. A local account
 can be linked through the server's onboarding flow and must select a local
 username. New external administrators also set and confirm a local fallback
 password during that browser-only step. An account cannot hold identities from
-multiple providers at once.
+multiple providers at once. The users and admins tables enforce uniqueness for
+each non-null `(source, external_id)` pair. During an upgrade, duplicate pairs
+are preserved, reported once per startup, and refused at sign-in until an
+administrator resolves them; migration retries the unique index on later
+starts.
 Administrators must configure explicit group/role mappings before relying on
 external group membership for administrator access. Provider deletion clears
 that provider identity from matching account rows while preserving the local
