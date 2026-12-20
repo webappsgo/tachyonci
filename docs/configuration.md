@@ -1327,9 +1327,14 @@ the SP certificate and private key and stores the private key encrypted. With
 `auto_generate_cert: false`, configure `sp_cert_path` and `sp_key_path` for the
 operator-managed PEM files. Generated certificates rotate when they enter the
 30-day expiry window (or the shorter 10% of configured validity window). The
-next private key is encrypted in `secrets.yml`; SP metadata publishes both
+active certificate is `sp_certificate_pem`; its private key is encrypted in
+`secrets.yml`. During rotation, `sp_private_key_pem_next` is encrypted in
+`secrets.yml`, while `sp_certificate_pem_next` and `sp_promote_at` are shared
+configuration fields managed by the server. SP metadata publishes both
 certificates during the seven-day overlap, while signing continues with the
-active key. Promotion is recovered at startup and runs once per cluster.
+active key. Promotion is recovered at startup and runs once per cluster; the
+daily `saml_cert_rotation` task defaults to 03:30 and is registered when a
+SAML provider exists.
 Relative paths resolve under `{config_dir}/ssl`; an
 absolute path is used as given. Symlinks and non-regular files are rejected.
 The private-key file is repaired to mode `0600` and owned by the service user

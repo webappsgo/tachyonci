@@ -756,6 +756,11 @@ for the current tool list and request format. Requests with an Origin must match
 the server's own-origin set or an explicit CORS origin; a `*` CORS setting does
 not allow arbitrary MCP origins.
 
+The public `GET /api/v1/server/help/mcp` response includes its OpenAPI response
+schema. The same public connection metadata, tool names and descriptions,
+endpoint paths, and project-authored help are available through the read-only
+GraphQL `mcpHelp` field.
+
 ## Documentation and compatibility routes
 
 | Method | Path | Behavior |
@@ -763,7 +768,7 @@ not allow arbitrary MCP origins.
 | GET | `https://YOUR_SERVER/api/v1/server/swagger` | Generated OpenAPI JSON |
 | GET | `https://YOUR_SERVER/api/swagger` | Unversioned OpenAPI JSON alias |
 | GET | `https://YOUR_SERVER/server/docs/swagger` | Swagger UI |
-| GET, POST | `https://YOUR_SERVER/api/v1/server/graphql` | Public read-only GraphQL API for the REST-equivalent health payload (including maintenance and self-healing state, dynamic checks, and 64-bit stats), public security overview/policy/thanks, and visibility-filtered user profiles. Writes and non-public reads use REST |
+| GET, POST | `https://YOUR_SERVER/api/v1/server/graphql` | Public read-only GraphQL API for the REST-equivalent health payload (including maintenance and self-healing state, dynamic checks, and 64-bit stats), MCP help, public security overview/policy/thanks, and visibility-filtered user profiles. Writes and non-public reads use REST |
 | GET, POST | `https://YOUR_SERVER/api/graphql` | Unversioned GraphQL alias |
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |
