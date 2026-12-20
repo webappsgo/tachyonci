@@ -684,12 +684,14 @@ additional project-specific server configuration keys.
 | `scheduler.backup_daily.schedule` | `"0 2 * * *"` | Cron expression or `@every {duration}` | No |
 | `scheduler.ssl_renewal.enabled` | `true` | Run the ssl renewal task | No |
 | `scheduler.ssl_renewal.schedule` | `"0 3 * * *"` | Cron expression or `@every {duration}` | No |
+| `scheduler.cookie_key_rotation.schedule` | `"20 3 * * *"` | Cron expression or `@every {duration}` | No |
 | `scheduler.healthcheck_self.enabled` | `true` | Run the healthcheck self task | No |
 | `scheduler.healthcheck_self.schedule` | `"@every 5m"` | Cron expression or `@every {duration}` | No |
 | `scheduler.tor_health.enabled` | `true` | Run the tor health task | No |
 | `scheduler.tor_health.schedule` | `"@every 10m"` | Cron expression or `@every {duration}` | No |
 | `scheduler.timezone` | `America/New_York` | Timezone of scheduled tasks | No |
 | `scheduler.catch_up_window` | `1h` | Catch-up window | No |
+| `scheduler.{task}.timeout` | `1h` | Maximum task run time; the cluster lock lease is twice this duration, with a 10-minute minimum | No |
 | `scheduler.update_check.schedule` | `"0 6 * * *"` | Cron expression or `@every {duration}` | No |
 | `scheduler.update_check.enabled` | `true` | Run the update check task | No |
 | `scheduler.public_ip_refresh.schedule` | `"@every 12h"` | Cron expression or `@every {duration}` | No |
@@ -727,7 +729,7 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `maintenance.self_healing.retry_interval` | `30s` | Time between recovery attempts | No |
 | `maintenance.self_healing.max_attempts` | `0` | Attempts before giving up; 0 = unlimited | No |
-| `maintenance.cleanup.disk_threshold` | `90` | Start cleanup above this used-disk percent | No |
+| `maintenance.cleanup.disk_threshold` | `90` | Start cleanup above this used-disk percent; scheduled backups also skip when usage exceeds it or free space is below twice the most recent backup size | No |
 | `maintenance.cleanup.log_retention_days` | `7` | Days of logs kept by cleanup | No |
 | `maintenance.notify.on_enter` | `true` | Email `contact.admin.email` with the `maintenance_entered` template when maintenance mode starts, when SMTP is configured | No |
 | `maintenance.notify.on_exit` | `true` | Email the configured operator contact with `maintenance_recovered` when maintenance ends; the cause identifies self-healing or an operator restart | No |
@@ -936,7 +938,7 @@ additional project-specific server configuration keys.
 
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
-| `cluster.prune_after` | `1h` | Remove a node with no heartbeat for this long; 0 = never | No |
+| `cluster.prune_after` | `1h` | The primary removes nodes with no heartbeat for this long; `0` disables automatic pruning | No |
 
 ### Legacy keys and upgrades
 
@@ -1133,6 +1135,10 @@ Disk cleanup runs only when the filesystem used by a cleanup target exceeds
 `log_retention_days`, stale regular files in TachyonCI-owned temporary paths after
 24 hours, and backups according to the configured `backup.retention`
 policy. Audit-ledger files and unrelated temporary paths are preserved.
+Scheduled backup runs also stop before creating an archive when free space is
+below twice the most recent backup size or disk usage exceeds the same
+threshold. Backup skips, daily incremental updates, and retention deletions are
+recorded in the audit log when audit logging is enabled.
 Maintenance entry and recovery are recorded in the append-only audit ledger
 when audit logging is enabled. Entry and recovery email notifications respect
 `notify.on_enter` and `notify.on_exit`; exhaustion also sends an operator
@@ -1319,7 +1325,12 @@ base DN, user filter, and explicit TLS settings. SAML needs IdP metadata and
 SP entity/ACS settings. With `auto_generate_cert: true`, the server generates
 the SP certificate and private key and stores the private key encrypted. With
 `auto_generate_cert: false`, configure `sp_cert_path` and `sp_key_path` for the
-operator-managed PEM files. Relative paths resolve under `{config_dir}/ssl`; an
+operator-managed PEM files. Generated certificates rotate when they enter the
+30-day expiry window (or the shorter 10% of configured validity window). The
+next private key is encrypted in `secrets.yml`; SP metadata publishes both
+certificates during the seven-day overlap, while signing continues with the
+active key. Promotion is recovered at startup and runs once per cluster.
+Relative paths resolve under `{config_dir}/ssl`; an
 absolute path is used as given. Symlinks and non-regular files are rejected.
 The private-key file is repaired to mode `0600` and owned by the service user
 at startup. Its key material is not copied into `secrets.yml`. If either file is
@@ -1719,7 +1730,8 @@ path.
 ## Built-in scheduler and retention
 
 The scheduler always runs while the server is running. Individual task
-schedules and enablement are configured under `scheduler.tasks`;
+settings are direct children of the `scheduler` section (for example,
+`scheduler.health_probe.schedule` and `scheduler.health_probe.timeout`).
 `scheduler.timezone` sets the IANA time zone and defaults to
 `America/New_York`.
 

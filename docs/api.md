@@ -380,8 +380,8 @@ Email settings use `{ "smtp": { "host", "port", "username", "tls", "password" },
 | GET, PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/settings` | Administrator | Read or partially update nested scheduled-backup settings, retention, and import limits. The encryption-enabled flag is derived and read-only; the password is never returned |
 | GET, DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/{id}` | Administrator | Read archive metadata or delete it when no retained incremental depends on it |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/{id}/download` | Administrator | Download a backup archive as an attachment |
-| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/test` | Administrator | Optional `backup_file` tests only that archive and its base; when omitted, tests the newest full plus present daily/hourly incrementals and their bases. Encrypted sets use one `password`; `data.results` reports each archive, and failures return the results with the error |
-| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/restore` | Administrator | Verify and restore an archive, then restart the server; all restores require `"confirm": "RESTORE"`, and encrypted archives require both the archive password and a separately entered scheduled-backup password |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/test` | Administrator | Optional `backup_file` tests only that archive and its base; when omitted, tests the newest full plus present daily/hourly incrementals and their bases. Encrypted sets use one `password`; `data.results` reports each archive, its `app_version`, and any version warnings. The response also includes `data.warnings`; failures return the results and warnings with the error. Newer backups are refused |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/backup/restore` | Administrator | Verify and restore an archive, then restart the server; all restores require `"confirm": "RESTORE"`. When verification returns version warnings, repeat the archive `app_version` in `acknowledge_version`; a mismatch returns 422. Encrypted archives also require the archive password and a separately entered scheduled-backup password |
 
 User management routes are under the configured admin path in a running
 instance. Regular users cannot use the admin API path or read another user's
@@ -484,16 +484,23 @@ The corresponding no-JavaScript pages are `https://YOUR_SERVER/users/infrastruct
 
 | Method | Path | Access |
 |--------|------|--------|
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; lists registered cluster nodes |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; returns `{ "nodes": [...] }` with public node identity, version, status, heartbeat, join time, and uptime fields; `last_heartbeat` is null before the first heartbeat and private IP addresses are omitted |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/tokens` | Server administrator; accepts a required RFC 1123 `hostname` and optional `label`, then returns the hostname-bound one-use join token once; only its SHA-256 hash is stored |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/join` | New node over HTTPS; accepts `{ "token", "version", "hostname" }`; consumes the hostname-bound token atomically and returns encrypted cluster bootstrap data |
-| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; copies and verifies shared data into local SQLite databases, archives remote-only tables in `db/remote-cluster-data.db`, materializes verified asset rows while skipping tombstones, and clears cluster-shared secrets before removing this node from the cluster and switching to standalone mode; fails closed if data cannot be represented or verified |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; reads one cluster node |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; copies and verifies shared data into local SQLite databases, re-encrypts stored credentials and ready privacy exports with a new standalone key, exports re-encrypted shared secrets to `secrets.yml`, archives remote-only tables in `db/remote-cluster-data.db`, materializes verified asset rows while skipping tombstones, and removes remote database credentials before switching to standalone mode; fails closed if data cannot be represented or verified |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; returns public node identity and latest-heartbeat `system`, `database`, and `tor` sections; missing or older-than-90-second heartbeat data is null and marked degraded/unavailable without probing the remote node |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/settings` | Server administrator; reads or updates local cluster identity settings |
 | PUT, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/api-key` | Server administrator; set/replace or remove the shared cluster API key; the secret is never returned |
-| GET | `https://YOUR_SERVER/api/v1/server/cluster/identity` | Cluster API key; returns this node's identity for automated join |
+| GET | `https://YOUR_SERVER/api/v1/server/cluster/identity` | Cluster API key; returns this node's identity, shared `cluster_id`, recorded `primary`/`member`/`standalone` role, primary URL, and join URL when this node is primary |
 | POST | `https://YOUR_SERVER/api/v1/nodes/register` | Worker registration token |
 | POST | `https://YOUR_SERVER/api/v1/nodes/{node_id}/heartbeat` | Registered worker node |
+
+Successful node list and detail responses use the standard `{ "ok": true,
+"data": ... }` envelope. The detail response's system section contains CPU
+percentage and memory/disk used and total bytes. Its database section contains
+`healthy`, `degraded`, or `unavailable` status and nullable query latency; its
+Tor section contains `enabled`, `disabled`, or `unavailable` status and a
+public onion address when enabled.
 
 The Add Node page accepts a CSRF-protected `POST` with a required joining-node
 `hostname` and optional `label`, then displays the hostname-bound token once
@@ -511,8 +518,7 @@ with a per-field nonce and associated data bound to the cluster, hostname, and
 field path. The joining node decrypts the response, writes its node-local
 configuration and secrets atomically, and restarts to apply the joined
 configuration. The `node_` token endpoint is distinct from the legacy worker
-registration route. Cluster heartbeat telemetry is not implemented yet, so
-the list/detail API does not yet report remote heartbeat metrics.
+registration route. Cluster heartbeats update the shared node record every 30 seconds. The authenticated node list returns public identity, status, version, heartbeat time, and uptime; node detail separates latest-heartbeat CPU, memory, disk, database, and Tor values into the documented sections. Missing or stale telemetry is nullable and degraded, and the GET does not probe remote nodes.
 Self-removal copies shared server and user data into staged local SQLite databases,
 verifies imported row counts and SQLite integrity, and archives remote-only tables
 with schema and typed row data in `db/remote-cluster-data.db`. It persists shared
@@ -762,7 +768,7 @@ not allow arbitrary MCP origins.
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |
 | GET | `https://YOUR_SERVER/crumbIssuer/api/json` | Authenticated Jenkins-shaped crumb response; full Jenkins CSRF compatibility is incomplete |
-| POST | `https://YOUR_SERVER/api/v1/webhooks/{provider}` | Provider-signature verified webhook; path provider must match provider headers |
+| POST | `https://YOUR_SERVER/api/v1/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json`, caps bodies at 1 MiB (`413` above the limit), rejects other media types with `415`, and returns an empty `401` for failed verification |
 
 The OpenAPI document is served as JSON; there is no YAML endpoint. Individual
 operations can declare other request media types, including multipart avatar

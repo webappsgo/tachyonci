@@ -305,13 +305,15 @@ WebSocket access to arbitrary origins.
 
 ## Webhooks
 
-The webhook route is `POST https://YOUR_SERVER/api/v1/webhooks/{provider}`; it caps request bodies at 1 MiB. GitHub
+The webhook route is `POST https://YOUR_SERVER/api/v1/webhooks/{provider}`; it
+requires `Content-Type: application/json`, returns `413 Payload Too Large` for
+bodies over 1 MiB, and returns `415 Unsupported Media Type` otherwise. GitHub
 uses `X-Hub-Signature-256`, GitLab uses `X-GitLab-Token`, Bitbucket uses
 `X-Hub-Signature` with a SHA-256 HMAC, and Gitea uses `X-Gitea-Signature` with
 a raw SHA-256 HMAC digest. Every provider fails closed when signature
 verification cannot be completed. Keep webhook credentials private. A
-`202 Accepted` response means a build was queued; it does not mean execution
-completed.
+failed signature receives an empty `401 Unauthorized` response. A `202
+Accepted` response means a build was queued; it does not mean execution completed.
 
 ## Public endpoints and data
 

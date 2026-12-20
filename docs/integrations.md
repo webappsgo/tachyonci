@@ -66,7 +66,12 @@ Browser entry routes are `https://YOUR_SERVER/server/auth/oidc/{provider}`,
 `https://YOUR_SERVER/server/auth/ldap/{provider}`, and `https://YOUR_SERVER/server/auth/saml/{provider}`.
 OIDC and SAML support API initiation plus one-time request-ID polling and
 exchange routes. LDAP API login is a JSON POST. SAML publishes SP metadata
-and supports SP-initiated logout where the IdP has configured SLO.
+and supports SP-initiated logout where the IdP has configured SLO. For
+auto-generated SP certificates, metadata publishes the current and staged
+certificates during rotation's seven-day overlap; signing remains on the
+current key until promotion. The daily rotation runs once per cluster, and
+startup recovers an interrupted stage or promotion. Operator-managed
+certificates remain under operator rotation.
 
 OIDC back-channel logout is disabled unless a provider sets
 `backchannel_logout: true`. When enabled, the IdP posts one
@@ -112,7 +117,10 @@ pull request deliveries require `X-Hub-Signature-256`; GitLab push and merge
 request events use `X-GitLab-Token`; Bitbucket push and pull request events use
 `X-Hub-Signature: sha256=<hex>`; Gitea push and pull request events use
 `X-Gitea-Signature` with the raw HMAC-SHA256 hex digest. Provider-signed events
-are required. Request bodies are capped at 1 MiB.
+are required. Requests must use `Content-Type: application/json`; bodies over
+1 MiB receive `413 Payload Too Large`, and other media types receive
+`415 Unsupported Media Type`.
+Missing or invalid signatures receive an empty `401 Unauthorized` response.
 
 Matching repository URLs trigger queued builds and receive `202 Accepted`.
 Ping, ignored action, branch deletion, and unsupported event deliveries receive
