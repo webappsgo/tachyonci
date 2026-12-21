@@ -98,6 +98,11 @@ The `tachyonci` binary starts the server. Its flags include `--help`, `--version
 `--service`, `--maintenance`, `--update`, and `--shell`. See
 [Configuration](configuration.md) for runtime paths and precedence.
 
+Each binary's top-level help ends with its exit-code list. The server's
+`--service help` and `--maintenance help` output also ends with the codes used
+by those command groups. Explicit `--help` and `--version` requests succeed
+with code `0`; invalid flags and command syntax return usage code `2`.
+
 `tachyonci --status` writes health details to stdout only when the server is
 healthy. When unhealthy or unreachable, it writes the reason to stderr and
 exits with code `1`.
@@ -108,6 +113,14 @@ tests only that archive and its base. Encrypted sets use one password from
 `TACHYONCI_BACKUP_PASSWORD` or one interactive prompt; this command has no
 password flag. It reports each archive result and fails overall if any archive
 fails verification.
+
+`tachyonci --maintenance security export TRACKING_ID [--output FILE]` exports
+the report's existing encrypted body without decrypting it. It requires root or
+the server operator token, entered at an interactive prompt or read from
+`--token-file PATH` (mode `0600`, caller-owned). The default output is
+`TRACKING_ID.asc` in the current directory; files are created exclusively with
+mode `0600`. Use `--output -` to write the encrypted bytes to standard output.
+The command records `security.report_exported` with the tracking ID only.
 
 The server prints one responsive startup banner after its listeners are ready.
 The same lines are used at every width; narrow terminals get a compact line,

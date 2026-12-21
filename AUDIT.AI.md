@@ -2,9 +2,17 @@
 
 Started: 2026-12-01
 Last reviewed: 2026-12-20
-Spec version: AI.md, 75,364 lines, SHA-256 `9080b3e17e060e65fd8c68aa51938216ddd1d8e6b31d5400b83639f65c670c04`
+Spec version: AI.md, 75,393 lines, SHA-256 `15ea55af05ceb0794a357654598cf59daeb11e675d809a53c8c789e35b23f93a`
 
 ## Issues Found
+
+Current-session verification on 2026-12-20: the wrapped full `make test
+DOCKER_TIMEOUT=7200` gate passed at 60.5% coverage; the wrapped full
+`golangci-lint run --timeout=15m ./...` passed with zero issues; `make build
+DOCKER_TIMEOUT=7200`, `make release DOCKER_TIMEOUT=7200`, and `make docker
+DOCKER_TIMEOUT=7200` passed. Release SBOM generation warned that license
+metadata was unavailable for `github.com/tinylib/msgp` and `std@go1.27.5`.
+These checks do not complete the open feature and parity findings below.
 
 - [x] OpenAPI generation derived its operations from AI.md and IDEA.md rather
   than code annotations implementing their route contract; it now generates

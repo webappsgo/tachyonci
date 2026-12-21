@@ -44,14 +44,61 @@ three.
 
 ## Missing, empty and invalid values
 
-Missing, `null`, and empty values use a lower layer or built-in default unless
-the setting defines an empty value with a specific meaning. Invalid values
-should log one warning naming the setting and use the next lower layer. For
-example, `web.cors: ""` disables configured origins, an empty security-key
-publication list publishes nowhere, an empty Let's Encrypt domain list uses
-the resolved domain names, and an empty CLI or agent minimum version disables
-that minimum. Validation and fallback behavior is still setting-specific in
-the current loader; consistent fallback for every key remains unfinished.
+Missing and `null` values do not set a layer, so the next lower layer applies.
+An empty string, list, or map does the same unless the key below defines an
+empty value. Those keys accept the empty value as a real setting:
+
+| Key | Meaning when empty |
+|-----|--------------------|
+| `server.port` | Choose and save an available port on first run. |
+| `server.public_origin` | Use the first valid `DOMAIN` entry. |
+| `server.baseurl` | Serve from the root path. |
+| `server.token` | Generate the operator token on first run. |
+| `db.driver` | Keep the SQLite default. |
+| `db.url` | Use SQLite at `{db_dir}/server.db`. |
+| `db.port` | Use the selected driver's default port. |
+| `db.sslmode` | Enable TLS only when requested by the connection URL. |
+| `log.level` | Follow the current application mode. |
+| `log.custom` | Fall back to `log.access.custom`, then the Apache access-log layout with one warning. |
+| `log.access.custom` | Fall back to `log.custom`, then the Apache access-log layout with one warning. |
+| `log.audit.compress` | Follow `log.compress`. |
+| `log.syslog.address` | Disable syslog forwarding. |
+| `log.audit.group` | Do not grant a separate group read access. |
+| `metrics.loki.url` | Disable Loki forwarding. |
+| `ssl.key` | Use the private key in `ssl.cert`. |
+| `ssl.letsencrypt.email` | Use `contact.admin.email`. |
+| `web.headers.dns_prefetch_control` | Omit the header and keep the browser default. |
+| `web.cors` | Send no CORS headers. |
+| `web.security.policy` | Use the built-in safe-harbor text. |
+| `web.ui.accent` | Use the built-in accent color. |
+| `security.encryption_key` | Generate the key on first run. |
+| `security.encryption_key_rotated_at` | Keep the value empty until the first rotation. |
+| `security.blocklists.reject_message` | Use the translated forbidden message. |
+| `user.preferences.use_tor_network` | Inherit `tor.use_network`. |
+| `user.registration.allowed_domains` | Allow all e-mail domains. |
+| `notify.email.smtp_host` | Auto-detect a local SMTP server. |
+| `notify.email.from_name` | Use the application title. |
+| `notify.email.from_email` | Use `no-reply@{fqdn}`. |
+| `contact.admin.email` | Treat it as unset. |
+| `contact.abuse.email` | Publish no abuse e-mail address; the standard role mailbox is opt-in. |
+| `contact.general.email` | Publish no general contact address; delivery to the general recipient still uses `contact.admin.email`. |
+| `backup.encryption.password` | Leave scheduled backup encryption disabled. |
+| `update.cli_min_version`, `update.agent_min_version` | Enforce no minimum version. |
+| `tor.contact_email` | Publish no contact e-mail. |
+| `tor.binary`, `i2p.binary` | Detect the executable automatically. |
+| `branding.content.{name}.body` | Add no custom content for that name; built-in content remains. |
+
+`ssl.letsencrypt.domains: []` uses the resolved domain names. An empty
+`security.mfa.methods` list is invalid because at least one method is required.
+For a non-empty invalid value (wrong type, range, validation, or a duplicate
+scalar key within one file), the server logs one warning naming the file, line,
+and key, then uses the next lower layer. A file value shadowed by an every-start
+environment variable or flag is not validated until that override is removed.
+A file that cannot be parsed is skipped at startup; on reload its last good
+copy remains active. The parse error is logged. Invalid values do not stop
+startup; an unusable `server.yml` or `secrets.yml` permissions state is the
+exception. A malformed `server.token` starts in degraded health with operator
+authentication failing closed.
 
 ## Where changes are saved
 
@@ -240,7 +287,7 @@ additional project-specific server configuration keys.
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
 | `data.dir` | `{data_dir}` | Data directory (`--data`, then `DATA_DIR`, then this key) | Yes |
-| `data.cve.source` | `"https://services.nvd.nist.gov/rest...` | NVD (NIST National Vulnerability Database) | No |
+| `data.cve.source` | `"https://services.nvd.nist.gov/rest/json/cves/2.0"` | NVD (NIST National Vulnerability Database) | No |
 | `data.cve.api_key` | `""` | Optional NVD API key (secret) | No |
 | `data.trivy.enabled` | `false` | Aqua Trivy vulnerability database (optional, for container scanning) | No |
 | `data.trivy.source` | `"ghcr.io/aquasecurity/trivy-db:2"` | Trivy database source (OCI layer, schema version 2) | No |
@@ -286,7 +333,7 @@ additional project-specific server configuration keys.
 | `db.cache.path` | `{data_dir}/db/cache.db` | Local SQLite mirror file kept beside a remote primary database | Yes |
 | `db.cache.sync_interval` | `30s` | How often the mirror pulls changes from the remote | Yes |
 | `db.cache.max_age` | `1h` | Mirror age after which a read goes to the remote while it is reachable | Yes |
-| `db.replicas` | `- name: mariadb-1 driver: mysql url...` | Downstream replicas (optional) | Yes |
+| `db.replicas` | `[]` | Downstream replicas (optional) | Yes |
 | `db.sync.enabled` | `true` | Auto-sync between all databases | Yes |
 | `db.sync.interval` | `5s` | Sync check interval | Yes |
 | `db.pool.max_open` | `25` | Max open connections | Yes |
@@ -364,8 +411,8 @@ additional project-specific server configuration keys.
 | `metrics.grafana.token` | `""` | Bearer token for Grafana scrapes (secret) | No |
 | `metrics.include_system` | `true` | Include system metrics (CPU, memory, disk) | No |
 | `metrics.include_runtime` | `true` | Include runtime metrics | No |
-| `metrics.duration_buckets` | `[0.001, 0.005, 0.01, 0.025, 0.05, 0...` | Histogram buckets for request duration (seconds) | No |
-| `metrics.size_buckets` | `[100, 1000, 10000, 100000, 1000000,...` | Histogram buckets for request size (bytes) | No |
+| `metrics.duration_buckets` | `[0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]` | Histogram buckets for request duration (seconds) | No |
+| `metrics.size_buckets` | `[100, 1000, 10000, 100000, 1000000, 10000000]` | Histogram buckets for request size (bytes) | No |
 
 #### `ssl.*`: TLS
 
@@ -414,7 +461,7 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `compression.enabled` | `true` | Compress responses (gzip, brotli) when the client accepts it | No |
 | `compression.level` | `5` | Compression level 1-9 | No |
-| `compression.types` | `- text/html - text/css - text/javas...` | MIME types to compress | No |
+| `compression.types` | `[text/html, text/css, text/javascript, application/json, application/xml]` | MIME types to compress | No |
 
 #### `web.*`: Web
 
@@ -451,7 +498,7 @@ additional project-specific server configuration keys.
 | `web.csp.reports_sample_rate` | `1.0` | Share of CSP violation reports that are stored, `0.0` to `1.0` | No |
 | `web.robots.allow` | `- / - /api` | `robots.txt` Allow lines | No |
 | `web.robots.deny` | `- /server/{admin_path}` | `robots.txt` Disallow lines | No |
-| `web.security.report_url` | `"https://github.com/{project_org}/{...` | Primary contact — GitHub private vulnerability reporting | No |
+| `web.security.report_url` | `"https://github.com/{project_org}/{project_name}/security/advisories/new"` | Primary contact — GitHub private vulnerability reporting | No |
 | `web.security.keyservers` | `- keys.openpgp.org` | PGP keyservers the security key is published to | No |
 | `web.security.expires` | `"{1year}"` | Auto-calculated 1 year from generation | No |
 | `web.security.policy` | `""` | Coordinated-disclosure policy Markdown; empty or whitespace uses the built-in safe-harbor text; at most 65,536 UTF-8 bytes | No |
@@ -508,7 +555,7 @@ additional project-specific server configuration keys.
 | `security.tokens.default_expiry` | `0` | Expiry given to a new token; `0` = never expires (allowed, and the default) | No |
 | `security.tokens.max_expiry` | `365d` | Longest expiry a token may be given when it has one; a token with no expiry (`0`) is not capped | No |
 | `security.tokens.rotation_reminder` | `90d` | Remind admin to rotate after 90 days | No |
-| `security.allowlist` | `# IPv4 - cidr: 10.0.0.0/8 descripti...` | IPs and CIDR ranges that bypass blocklists and country blocking | No |
+| `security.allowlist` | `[]` | IPs and CIDR ranges that bypass blocklists and country blocking | No |
 | `security.blocklists.auto_update` | `true` | Auto-update all enabled blocklists on schedule | No |
 | `security.blocklists.action` | `reject` | Action when a blocked IP connects reject = return 403 Forbidden drop = close connection silently (no response) | No |
 | `security.blocklists.log_blocked` | `true` | Log blocked requests | No |
@@ -520,7 +567,7 @@ additional project-specific server configuration keys.
 | `security.ip_block.history_retention_days` | `90` | Days released and expired blocks stay in the history (1-3650) | No |
 | `security.reports.retention_days` | `365` | Days closed security reports are kept | No |
 | `security.mfa.enabled` | `false` | Require two-factor authentication for administrators | No |
-| `security.mfa.methods` | `totp` | Allowed two-factor methods | No |
+| `security.mfa.methods` | `[totp, passkey]` | Allowed two-factor methods | No |
 
 #### `import.*`: Archive import
 
@@ -581,6 +628,7 @@ additional project-specific server configuration keys.
 | `user.auth.require_2fa` | `false` | Require 2FA for all users | No |
 | `user.auth.allow_2fa` | `true` | Allow 2FA (user choice) | No |
 | `user.roles.permissions_{role}` | `- read` | Permissions for the custom role named by `{role}`; only `read`, `write`, `delete` and `moderate` are accepted. Built-in permissions are fixed and ignore custom mappings | No |
+| `user.roles.permissions_readonly` | `- read` | Permissions assigned to the read-only role | No |
 | `user.username_blocklist_extra` | `[]` | Extra reserved user names (list) | No |
 | `user.auth.partial_session_ttl` | `5m` | Lifetime of the mid-login cookie before two-factor completes (1m-15m) | No |
 
@@ -589,11 +637,11 @@ additional project-specific server configuration keys.
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
 | `auth.oidc.enabled` | `false` | OIDC family switch; each provider also has `enabled` | No |
-| `auth.oidc.providers` | `- name: authentik display_name: "Lo...` | OIDC providers (list) | No |
+| `auth.oidc.providers` | `[]` | OIDC providers (list) | No |
 | `auth.ldap.enabled` | `false` | LDAP family switch; each provider also has `enabled` | No |
-| `auth.ldap.providers` | `- name: corp display_name: "Corpora...` | LDAP providers (list) | No |
+| `auth.ldap.providers` | `[]` | LDAP providers (list) | No |
 | `auth.saml.enabled` | `false` | SAML family switch; each provider also has `enabled` | No |
-| `auth.saml.providers` | `- name: okta display_name: "Login w...` | SAML providers (list) | No |
+| `auth.saml.providers` | `[]` | SAML providers (list) | No |
 
 #### `notify.*`: Notifications
 
@@ -805,13 +853,13 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `privacy.data.sold` | `false` | Declare that user data is sold (true selects the sale notice) | No |
 | `privacy.data.stored_on_server` | `true` | Where is user data stored? All data on this server (not third-party cloud) | No |
-| `privacy.data.sharing` | `- condition: "analytics" when: "Tra...` | When data MAY be shared with third parties | No |
-| `privacy.retention.period` | `"Account data is retained while you...` | How long user data is kept (shown on privacy page) | No |
+| `privacy.data.sharing` | `[{condition: analytics, when: "Tracking configured (tracking.type set) AND user consents", data: "Page views, browser type, country; the provider also receives the visitor's IP address, because the visitor's browser contacts it"}, {condition: email, when: "SMTP configured for sending emails", data: "Email address, message content"}, {condition: user_initiated, when: "User explicitly shares content (social buttons, exports)", data: "Whatever user chooses to share"}]` | When data MAY be shared with third parties | No |
+| `privacy.retention.period` | `"Account data is retained while your account is active. Upon account deletion, all personal data is permanently deleted within 30 days. Anonymized analytics data may be retained for up to 12 months."` | How long user data is kept (shown on privacy page) | No |
 | `privacy.retention.export_available` | `true` | Can users export their data? | No |
 | `privacy.retention.deletion_available` | `true` | Can users delete their account? | No |
 | `privacy.consent.show_until_acknowledged` | `true` | Show the banner until the visitor acts | No |
-| `privacy.consent.message` | `"In accordance with the EU GDPR law...` | Non-essential cookies and tracking are OPT-IN | No |
-| `privacy.consent.message_if_sold` | `"In accordance with the EU GDPR law...` | Banner message when `privacy.data.sold` is `true` (dynamic) | No |
+| `privacy.consent.message` | `"In accordance with the EU GDPR law this message is being displayed. We use cookies for essential site functionality and, with your consent, for preferences and analytics. Your data is stored on our servers and is never sold."` | Non-essential cookies and tracking are OPT-IN | No |
+| `privacy.consent.message_if_sold` | `"In accordance with the EU GDPR law this message is being displayed. We use cookies for essential site functionality and, with your consent, for preferences and analytics. Your data may be shared with or sold to third parties as described in our Privacy Policy."` | Banner message when `privacy.data.sold` is `true` (dynamic) | No |
 | `privacy.consent.policy_text` | `"Privacy Policy"` | Privacy policy link | No |
 | `privacy.consent.policy_url` | `"/server/privacy"` | Privacy policy URL | No |
 | `privacy.consent.policy_version` | `"1"` | Policy version recorded with every consent event | No |
@@ -853,7 +901,7 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `third_party.maps.enabled` | `false` | The project's source sets the default | No |
 | `third_party.maps.provider` | `openstreetmap` | openstreetmap or custom | No |
-| `third_party.maps.tile_url` | `"https://tile.openstreetmap.org/{z}...` | Map tile URL template | No |
+| `third_party.maps.tile_url` | `"https://tile.openstreetmap.org/{z}/{x}/{y}.png"` | Map tile URL template | No |
 | `third_party.maps.attribution` | `"© OpenStreetMap contributors"` | Map attribution text | No |
 | `third_party.maps.proxy` | `false` | `true`: the server fetches the tiles and no browser contacts the provider (required for Tor and I2P visitors) | No |
 | `third_party.maps.geocoder_url` | `"https://nominatim.openstreetmap.org"` | Geocoder URL | No |
@@ -862,7 +910,7 @@ additional project-specific server configuration keys.
 
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
-| `branding.title` | `"{project_name}"` | Display name (e.g., "Jokes API") | No |
+| `branding.title` | `{app_name}` | Display name (e.g., "Jokes API") | No |
 | `branding.tagline` | `""` | Short slogan: one string, or a map of language tag to string | No |
 | `branding.description` | `""` | Longer description for SEO/about | No |
 | `branding.favicon` | `""` | https URL, data | No |
@@ -908,7 +956,7 @@ additional project-specific server configuration keys.
 | `page.contact.captcha` | `simple` | Captcha type: `simple`, `recaptcha` or `hcaptcha` | No |
 | `page.contact.captcha_site_key` | `""` | Provider keys, required only for recaptcha and hcaptcha (ignored for simple) | No |
 | `page.contact.captcha_secret_key` | `""` | Captcha secret (secret) | No |
-| `page.contact.success_message` | `"Thank you for your message. We'll ...` | Success message after form submission | No |
+| `page.contact.success_message` | `"Thank you for your message. We'll respond soon."` | Success message after form submission | No |
 | `page.help.content` | `""` | Help page content (markdown supported) Project-specific - must be defined per application | No |
 | `page.help.mcp` | `""` | MCP help section (#project), appended after the base MCP help sections | No |
 
@@ -1512,14 +1560,17 @@ Server log files use ASCII output. Successful health checks and successful
 --status polls are omitted from request logs. Audit records are written to the
 authoritative audit.log; database rows are its best-effort query mirror.
 
-Regular-user accounts are disabled by default. Set `user.enabled` to
-`true` to enable them. `user.registration.mode` accepts `open` or
-`private` and defaults to `open`. In open mode, `https://YOUR_SERVER/server/auth/register` renders
-the public registration form and creates a signed-in account after successful
-submission. In private mode, public self-registration is unavailable;
-the admin can invite a username or directly create a pending record from the
-Users page, and existing users can still sign in. Both paths let the user set
-their own password from a single-use activation link. `invite_expiration`
+PART 34 Multi-User is active for this project. `user.registration.mode`
+accepts `open` or `private` and defaults to `open`; it controls public
+self-registration, not whether regular-user accounts are enabled. In open
+mode, `https://YOUR_SERVER/server/auth/register` renders the public
+registration form and creates a signed-in account after successful submission.
+In private mode, public self-registration is unavailable; the admin can invite
+a username or directly create a pending record from the Users page, and
+existing users can still sign in. Both paths let the user set their own
+password from a single-use activation link. The `user.enabled` moderation
+field belongs to each account and is not a global `server.yml` setting.
+`invite_expiration`
 accepts `1h`, `6h`, `24h`, `48h`, or `7d` and defaults to `7d`.
 `require_email_verification` defaults to true; it gates
 registration only when working SMTP is enabled and sends a one-time link before

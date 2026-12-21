@@ -189,7 +189,13 @@ the dynamic ACME challenge path while HTTP-01 is active. Unknown entries return
 is protocol-owned and cannot be replaced by an operator file.
 
 `GET https://YOUR_SERVER/manifest.json` publishes the PWA manifest and `GET https://YOUR_SERVER/sw.js` serves the
-versioned service worker. The worker caches same-origin static assets and
+versioned service worker. The server always serves the current `/sw.js` with
+HTTP 200 and `Cache-Control: no-cache`, including a cache-clearing worker when
+the application no longer ships one. Registration is limited to installed
+apps and features that require push or background sync. An ordinary tab removes
+any previous registration and this app's Cache API caches. Registered pages
+check for updates on load, when visible, when the connection returns, and
+hourly. The worker caches same-origin static assets and
 successful public pages explicitly marked eligible for offline use; it does
 not cache API responses. Public-page cache entries are keyed by the rendered
 theme, language, and consent choices, so offline navigation uses the matching

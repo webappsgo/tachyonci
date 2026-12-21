@@ -93,6 +93,17 @@ forms. API submissions may send one provider `captcha_response`, or the fallback
 `captcha_id` and `captcha_answer`; CAPTCHA validation errors include a fresh
 descriptor in `details.captcha`.
 
+## Public server information APIs
+
+The public information endpoints require no authentication:
+
+| Method | Path | Response |
+|--------|------|----------|
+| GET | `https://YOUR_SERVER/api/{api_version}/server/about` | `title`, `content`, and `format`; configured About content is returned as language-resolved source text, with built-in Markdown when no usable override exists |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/privacy` | The privacy policy data and the sanitized operator extension in `extension` |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/terms` | `title`, `content`, and `format`; configured Terms content is returned as language-resolved source text, with built-in Markdown when no usable override exists |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/dpo` | `name`, `email`, and `privacy_url`; the URL is absolute when an origin resolves and `null` otherwise |
+
 ## Public contact submissions
 
 `GET https://YOUR_SERVER/api/{api_version}/server/contact` returns the offered types, field
@@ -113,9 +124,14 @@ requires configured SMTP. With a valid `security_id`, this endpoint accepts
 the coordinated-disclosure fields and retains the review, CAPTCHA, form-token,
 rate-limit, and confirmation steps. Confirmation stores the encrypted report
 and returns a tracking ID. A researcher acknowledgment is attempted when email
-delivery is configured. Maintainer email or webhook notification is not
-implemented yet; reports remain available in the authenticated admin tracker,
-and the security event currently records `notified=false`.
+delivery is configured. Reports remain available in the authenticated admin
+tracker, and maintainer email delivery is attempted after encrypted storage.
+With SMTP configured, the security contact receives the stored encrypted report as an
+attachment; when the security contact is empty, the admin contact receives a
+summary-only email. The security event records `notified: true` when the encrypted security email,
+fallback admin summary email, or signed summary webhook was handed to its
+transport. A webhook contains only the tracking ID, severity, and sanitized
+component; it excludes report content and researcher contact. Connection failures, timeouts, 408, 429, and 5xx webhook responses are retried in the background with the documented backoff; longer `Retry-After` values delay the next attempt. Permanent failures are logged without response bodies.
 
 ## Health, help, preferences, and auth
 
@@ -359,7 +375,7 @@ without changing its value, scope, or expiry.
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles` | Administrator; create a custom role with a unique normalized lowercase slug and permissions drawn from `read`, `write`, `delete`, and `moderate`; duplicate names return `409`, invalid names or permissions return `422` |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; get role details (`422` for an unknown or stale role ID) |
 | PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; update a custom role; built-in roles are immutable (`403`), duplicate names return `409`, and invalid names, permissions, or stale IDs return `422` |
-| DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; delete a custom role after supplying `replacement_role_id`; reassigns users and deletes the role transactionally; built-in roles return `403`, stale IDs return `422` |
+| DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; delete a custom role with integer `replacement_role_id`; reassigns users and deletes the role transactionally; built-in roles return `403`, stale IDs return `422` |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invite` | Administrator; create an anonymous server-admin invite and return its one-time URL |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites` | Administrator; list only the caller's own admin invites (`id`, `status`: `active`, `used`, `revoked`, or `expired`, `use_count`, `max_uses`, `expires_at`, `created_at`), without URLs or hashes |
 | DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites/{id}` | Administrator; revoke only the caller's own admin invite (`404` for another admin's invite) |
@@ -787,9 +803,13 @@ uploads and the browser Reporting API.
 The served OpenAPI 3 document resolves `servers[0].url` from the validated
 request origin and configured base path on each request; it is not shared-cache
 eligible. MCP tool input schemas are derived from the same generated operation
-document. The current committed OpenAPI document has concrete schemas for every
-request body and contains no `x-schema-incomplete` markers; the generator still
-marks a request body if a future route is added without a concrete schema.
+document. The generated OpenAPI document contains no `x-schema-incomplete` markers, but
+that does not prove every request schema matches a complete field contract. AI.md
+does not specify the exact writable fields for `PATCH /api/v1/users`, so its
+request schema remains unresolved and the contract gap is recorded in the
+authorized server-template tracker. Fully specified route contracts should be
+represented by field-level request schemas; the generator marks a request body
+as incomplete when a route has no schema.
 
 ## Error and response formats
 

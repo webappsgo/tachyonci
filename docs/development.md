@@ -144,9 +144,10 @@ default, in disposable, resource-limited Incus containers. It verifies service
 installation, start, restart, stop, recovery after a container restart, public
 health, and the Tor and I2P health fields. The test runner requires Incus and
 Docker and retains its owner-only log under the project-scoped temporary
-directory. Run `tests/e2e.sh` separately
-for browser integration; `tests/api.sh` targets an already-running server. The
-primary Go unit suite runs through `make test`.
+directory. Run `tests/e2e.sh` separately for browser integration. Pass Go test
+flags through the runner to select tests, for example
+`tests/e2e.sh -run '^Test02PublicPages'`. `tests/api.sh` targets an already-
+running server. The primary Go unit suite runs through `make test`.
 
 The Docker runner accepts `TACHYONCI_TEST_NETWORK` to select its network, with
 `CASCI_TEST_NETWORK` and then `TEST_NETWORK` as fallback aliases. The Incus
@@ -157,8 +158,11 @@ unset.
 The browser suite builds the production image, starts the application and a
 pinned headless Chromium container on an isolated Docker network, and checks
 server-rendered pages, a JavaScript-disabled preferences submission, toast
-dismissal, modal keyboard behavior, and the administrator login, audit-page,
-settings, and logout flow. It requires Docker
+dismissal, modal keyboard behavior, administrator login, audit-page, settings,
+and logout, plus regular-user registration, login, logout, and protected profile
+pages. It checks themed 404 and operator-token-protected
+500 pages; the test reads the token directly from the isolated E2E secrets file.
+It requires Docker
 and OpenSSL. A temporary
 test CA enables HTTPS so the browser exercises the same `Secure` session-cookie
 rules as a deployed server. The runner uses the shared project Go caches and
