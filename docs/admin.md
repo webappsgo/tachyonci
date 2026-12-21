@@ -12,6 +12,7 @@ that segment. Registered admin routes include:
 | Personal notifications | `https://YOUR_SERVER/server/administration/{admin_username}/notifications` | Review, mark read, or clear the signed-in administrator's notifications |
 | Notification delivery | `https://YOUR_SERVER/server/administration/{admin_username}/notifications/preferences` | Configure per-event WebUI and email delivery; required security notices stay enabled |
 | Settings | `https://YOUR_SERVER/server/administration/settings` | Read the settings currently exposed by the server configuration model |
+| Database | `https://YOUR_SERVER/server/administration/database` | Review the active database driver and connection fields, test a connection, and save settings for activation at the next server start; secrets are write-only |
 | Announcements | `https://YOUR_SERVER/server/administration/announcements` | Enable or disable site-wide announcements, edit the complete scheduled message list, and delete messages; changes use CSRF-protected forms |
 | Footer | `https://YOUR_SERVER/server/administration/footer` | Edit custom footer HTML, inspect its sanitized preview, and see the rendered result; an empty submission restores configured default content |
 | Branding | `https://YOUR_SERVER/server/administration/branding` | Edit the application name, tagline, default theme, and accent color |
@@ -20,6 +21,7 @@ that segment. Registered admin routes include:
 | Email | `https://YOUR_SERVER/server/administration/email` | Configure SMTP sender/connection details, send a test message, and save credentials to encrypted secrets storage |
 | Email templates | `https://YOUR_SERVER/server/administration/email/templates`, `https://YOUR_SERVER/server/administration/email/templates/{name}` | Browse and edit embedded or custom templates; save and preview with CSRF-protected POST forms, send a test message, or reset by typing the exact template name |
 | Logs | `https://YOUR_SERVER/server/administration/logs` | Filter recent access, error, security, or audit logs; download or clear non-audit logs |
+| Fail2ban rules | `https://YOUR_SERVER/server/administration/logs/security/fail2ban` | When the security log format is `fail2ban`, view the generated filter and jail files with copy controls and download links; the page is read-only |
 | Audit log | `https://YOUR_SERVER/server/administration/logs/audit` | Review, filter, paginate, and export retained audit events as JSON or CSV |
 | Security overview | `https://YOUR_SERVER/server/administration/security` | Show the masked operator token and its audited regeneration form; link to authentication, API tokens, rate limits, firewall, allowlist, and the public disclosure policy |
 | Security Settings | `https://YOUR_SERVER/server/administration/security/settings` | Update all six `limit.*` classes, account lockout, IP blocking, CORS, CSP, and HSTS through a CSRF-protected form; administrator path changes take effect after reload |
@@ -38,10 +40,11 @@ that segment. Registered admin routes include:
 | Notifications | `https://YOUR_SERVER/server/administration/notifications` | Configure backup, SSL, security, and update event notifications; SMTP status is available from the Email page |
 | Administrators | `https://YOUR_SERVER/server/administration/admins` | Show the aggregate administrator count and link to invitations; no other-admin list or detail is exposed |
 | User moderation detail | `https://YOUR_SERVER/server/administration/moderation/users/{id}` | Show masked account details, status, active sessions, the 20 most recent login results, and daily API request counts for 30 days; CSRF-protected forms disable or enable the account, request soft deletion with the exact username and an audit reason, change its role, revoke all sessions, or disable TOTP and recovery keys after out-of-band identity verification (registered passkeys remain) |
+| User roles | `https://YOUR_SERVER/server/administration/users/roles`, `https://YOUR_SERVER/server/administration/users/roles/{id}` | List and create regular-user roles, edit custom role permission sets, and delete a custom role only after selecting a replacement role; built-in roles and permissions are immutable |
 | Network overview | `https://YOUR_SERVER/server/administration/network` | Review listener address, TLS state, and Tor/I2P runtime status |
 | Network features | `https://YOUR_SERVER/server/administration/network/{tor,i2p,geoip,blocklists}` | GeoIP country and location behavior, content restrictions, presets, database status, external blocklist settings, update controls, and IP checks |
 | Privacy settings | `https://YOUR_SERVER/server/administration/privacy` | Configure report IP hashing, data storage/sharing disclosures, retention, cookie categories, third-party services, and consent settings with a CSRF-protected form |
-| User operations | `https://YOUR_SERVER/server/administration/moderation/users`, `https://YOUR_SERVER/server/administration/users/invites` | Review moderation status and create/revoke username-bound user-registration invitations |
+| User operations | `https://YOUR_SERVER/server/administration/moderation/users`, `https://YOUR_SERVER/server/administration/users/invites` | Review moderation status and create/revoke username- and regular-user-role-bound invitations with fixed expiration choices from one hour to seven days |
 | Scheduler | `https://YOUR_SERVER/server/administration/scheduler` | View, edit, and trigger scheduled tasks |
 | Backup | `https://YOUR_SERVER/server/administration/backup` | Configure daily and hourly schedules, retention and restore-import limits; set or remove the encrypted backup password after administrator reauthentication; create, list, download, verify the newest full plus available incrementals or a selected archive, and review each verification result; older or incomparable backup versions show a warning that must be reviewed before submitting the typed `RESTORE` confirmation again, while newer backups are refused; encrypted archives also require the archive password and a separate new scheduled-backup password; the server restarts through its supervisor |
 | Maintenance | `https://YOUR_SERVER/server/administration/maintenance` | Current status and guidance for critical errors; a CSRF-protected action tests the configured database connection with a five-second timeout and reports the result without changing server settings; startup database failures keep health and maintenance guidance available while configured retries run; self-healing retry pacing is read-only here and changed in `server.yml` or a drop-in |
@@ -198,8 +201,8 @@ an administrator bearer token.
 SMTP settings are available at `https://YOUR_SERVER/server/{admin_path}/email` and the matching
 `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email` routes. Passwords are encrypted
 in `secrets.yml` and never returned. User-registration invitations are managed at
-`https://YOUR_SERVER/server/{admin_path}/users/invites`; create and revoke forms work without JavaScript, redirect with `303`, and show a new code only once through a short-lived, owner-bound view cookie. Anonymous server-admin invitations are managed separately at
-`https://YOUR_SERVER/server/{admin_path}/admins/invite`; each administrator sees and revokes only invites they created. Their API list never includes the URL or its hash.
+`https://YOUR_SERVER/server/{admin_path}/users/invites`; choose the regular-user role (`user`, `moderator`, or `admin`; `admin` does not grant Server Admin access), create and revoke forms without JavaScript, redirect with `303`, and show a new code only once through a short-lived, owner-bound view cookie. The selected role is applied when the invite is accepted. Anonymous server-admin invitations are managed separately at
+`https://YOUR_SERVER/server/{admin_path}/admins/invite`; each administrator sees and revokes only invites they created. Invite status is `active`, `used`, `revoked`, or `expired`; their API list never includes the URL or its hash.
 
 With multi-user mode enabled, `POST https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users`
 creates a pending user record from a username, required email, and optional
@@ -242,10 +245,21 @@ See [API Reference](api.md) for methods and route details. API behavior and
 authorization are still being completed; do not treat the presence of an admin
 page or route as proof that every server-management function is implemented.
 
-## Roles
+## Regular-user roles
 
-Server administrators and regular users are separate account types. The
-complete product design has additional tenant-isolation requirements that are
-not yet fully implemented. Administrators should not be assumed to have safe
-access boundaries over other users' projects, credentials, or build data until
-the relevant multi-user work is complete.
+Server administrators and regular users are separate account types. Regular-user
+roles never grant Server Admin access. The immutable built-in roles are
+`admin` (`read`, `write`, `delete`, `moderate`), `moderator` (`read`, `write`,
+`moderate`), and `user` (`read`). Custom role definitions may use only the
+canonical permission catalogue. Permissions do not bypass ownership, visibility,
+or other route checks; account self-service routes remain available to every
+active user regardless of role.
+
+The role pages are available only when multi-user mode is enabled. They show all
+catalogue roles, allow custom roles to be created and edited, and explain why
+built-in permissions cannot be changed. Deleting a custom role requires typing
+its name and selecting another role; reassignment and deletion happen in one
+transaction. The matching administrator API is
+`/api/{api_version}/server/{admin_path}/roles`. It returns `403` for attempts to
+modify built-in roles, `409` for a duplicate name, and `422` for invalid
+permissions, unknown roles, or stale role IDs.

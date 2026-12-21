@@ -1,8 +1,8 @@
 # Project Audit
 
 Started: 2026-12-01
-Last reviewed: 2026-12-06
-Spec version: AI.md, 73,129 lines, SHA-256 `b60e9bc6b9b80cacce7c5e63918869649703832880fbd3123b1498cfc786b50e`
+Last reviewed: 2026-12-20
+Spec version: AI.md, 75,364 lines, SHA-256 `9080b3e17e060e65fd8c68aa51938216ddd1d8e6b31d5400b83639f65c670c04`
 
 ## Issues Found
 
@@ -25,11 +25,11 @@ Spec version: AI.md, 73,129 lines, SHA-256 `b60e9bc6b9b80cacce7c5e63918869649703
 - [x] CLI, API, WebUI, and lifecycle restore flows consume the AI.md
   project-scoped backup password variables and carry the separately supplied
   scheduled password for encrypted restore.
-- [ ] `RouteRegistry` is not the live route source. `NewRouteRegistry` is only
-  called by its unit tests; production routes in `src/server/server.go` and
-  other server files mount directly on `s.router`. This violates AI.md PART 14
-  lines 23849-23850 and 29888-29926, which require one registered route value
-  to drive mounting, OpenAPI, llms.txt, text serialization, and route drift.
+- [ ] `RouteRegistry` is only partially adopted. Production initializes it
+  and selected route families call `addRegisteredRoute`, but most routes still
+  mount directly on `s.router`; production OpenAPI, llms.txt, MCP, and text
+  serialization do not consume the registry's metadata methods. This violates
+  AI.md PART 14's shared-route-source requirement and remains unfinished.
 - [x] Dynamic public user profiles are included in sitemap output with weekly
   frequency and priority 0.6. `ListPublicProfileUsernames` selects active,
   non-admin accounts whose visibility is public; sitemap generation path-escapes
@@ -39,12 +39,12 @@ Spec version: AI.md, 73,129 lines, SHA-256 `b60e9bc6b9b80cacce7c5e63918869649703
   production code that synchronizes or exposes the cluster version across
   nodes. Verify the implementation against the PART 34 cluster-version contract
   and add the missing behavior.
-- [ ] Cluster node lifecycle is incomplete against the IDEA.md route contract
-  and AI.md PART 34 lines 67784 onward. The API inventory requires secure join,
-  bootstrap, heartbeat/capacity reporting, drain and leave. The current
-  `src/server/cluster_nodes.go` and `src/node/handlers.go` provide worker-node
-  registration and management, but there is no cluster join/bootstrap payload
-  handler or leave handler for the lifecycle documented in IDEA.md.
+- [x] The previously reported missing cluster join/bootstrap and leave
+  handlers now exist in `src/server/cluster_nodes.go`; the bootstrap path
+  encrypts the payload, validates shared credentials and TLS files, applies
+  cluster configuration, records the node join, and schedules restart. Tests
+  cover join lifecycle and bootstrap cryptography; primary-session validation
+  remains required.
 - [ ] Configuration writes and cluster sync are documented as unfinished in
   `docs/configuration.md`, although AI.md PART 5 lines 8685 and 8759 and PART
   10 line 15856 require source-aware writes and database-backed shared-setting
@@ -120,9 +120,7 @@ Spec version: AI.md, 73,129 lines, SHA-256 `b60e9bc6b9b80cacce7c5e63918869649703
   client login success output now applies the configured TTY color and emoji
   preferences while JSON responses stay plain.
 
-- [ ] SQL Server is not integrated into application database initialization.
-  `src/database/mssql.go` registers the pure-Go driver and exposes a connector,
-  but `src/database/database.go` `New` and `Migrate` switches omit `mssql` and
-  `sqlserver`; the `sp_getapplock` helper in `src/database/mssql_lock.go` is
-  also not called during initialization. AI.md PART 5 line 8276 requires a
-  session-owned initialization lock and shared `srv_config` initialization.
+- [x] SQL Server is integrated into database creation and migrations. The
+  `New` and `Migrate` switches select `MSSQLConnector`, whose migration path
+  takes the session-owned `sp_getapplock`; remaining SQL Server conformance
+  needs the environment-backed integration checks listed in TODO.AI.md.

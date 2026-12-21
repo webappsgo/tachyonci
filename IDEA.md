@@ -196,72 +196,72 @@ TachyonCI must NOT:
 
 ### API routes
 
-These are TachyonCI product routes beyond the common server routes defined by AI.md. User-owned resources require the owning user's authentication; server-wide administration routes require a server administrator. Requests and responses use the canonical API envelopes defined by AI.md.
+These are TachyonCI product routes beyond the common server routes defined by AI.md. User-owned resources require the owning user's authentication; server-wide administration routes require a server administrator. Requests and responses use the canonical API envelopes defined by AI.md. The `Permission` column is `-` when the AI.md PART 34 method mapping applies; an explicit value names a route-specific permission exception.
 
-| Method | Path | Auth | Purpose and request/response summary | GraphQL field |
-|---|---|---|---|---|
-| GET, POST | `/api/{api_version}/projects` | User | List the caller's projects; create a project from repository/source and project settings. | - (Authenticated) |
-| GET, PATCH, DELETE | `/api/{api_version}/projects/{project_id}` | Owning user | Read, update, or delete one owned project, including its owner-scoped artifact storage connection. | - (Authenticated) |
-| GET | `/api/{api_version}/projects/{project_id}/pipelines` | Owning user | List detected or configured pipelines and their source format. | - (Authenticated) |
-| GET | `/api/{api_version}/projects/{project_id}/pipelines/{pipeline_id}` | Owning user | Read a pipeline definition and its validation/detection result. | - (Authenticated) |
-| GET, POST | `/api/{api_version}/projects/{project_id}/builds` | Owning user | List builds or trigger a build with revision, ref, and permitted inputs; return the build record. | - (Authenticated) |
-| GET | `/api/{api_version}/builds/{build_id}` | Owning user | Read build state, timing, status, and scan summary. | - (Authenticated) |
-| POST | `/api/{api_version}/builds/{build_id}/cancel` | Owning user | Cancel an active build and return its resulting state. | - |
-| GET | `/api/{api_version}/builds/{build_id}/logs` | Owning user | Read or stream the build's logs. | - (Authenticated) |
-| GET | `/api/{api_version}/builds/{build_id}/artifacts` | Owning user | List signed build artifacts and their metadata. | - (Authenticated) |
-| GET | `/api/{api_version}/builds/{build_id}/artifacts/{artifact_id}` | Owning user | Download an owned build artifact with safe content headers. | - (Authenticated) |
-| GET, POST | `/api/{api_version}/infrastructure/connections` | User | List or add the caller's cloud, private-server, or storage connection; secrets are write-only. | - (Authenticated) |
-| GET, PATCH, DELETE | `/api/{api_version}/infrastructure/connections/{connection_id}` | Owning user | Read safe connection metadata, update, or revoke one owned connection. | - (Authenticated) |
-| GET, PUT | `/api/{api_version}/budgets` | User | Read or set the caller's monthly and per-provider spending limits. | - (Authenticated) |
-| POST | `/api/{api_version}/infrastructure/hourly-instances/destroy-all` | User | Emergency destruction of the caller's hourly/burst instances; returns per-instance outcomes. | - |
-| GET | `/api/{api_version}/security/reports` | Owning user | List security scan reports for the caller's builds. | - (Authenticated) |
-| GET | `/api/{api_version}/security/reports/{report_id}` | Owning user | Read one scan report belonging to the caller's build. | - (Authenticated) |
-| POST | `/api/{api_version}/webhooks/{provider}` | Provider signature | Accept a provider-signed event and enqueue the associated user's build without exposing credentials. | - |
-| GET, PATCH | `/api/{api_version}/users/settings/privacy` | User | Read or partially update the caller's flat privacy settings: profile visibility and the email-on-public-profile opt-in. | - (Authenticated) |
-| GET, PATCH | `/api/{api_version}/users/settings/appearance` | User | Read or partially update the caller's flat appearance settings. | - (Authenticated) |
-| GET, PATCH | `/api/{api_version}/server/{admin_path}/web` | Server administrator | Read or update CORS, privacy-signal handling, and public report rate limits. | - (Authenticated) |
-| GET, PATCH | `/api/{api_version}/server/{admin_path}/web/robots` | Server administrator | Read or update crawler allow and deny paths; include the generated robots.txt preview. | - (Authenticated) |
-| GET | `/api/{api_version}/server/{admin_path}/web/robots/preview` | Server administrator | Read the generated robots.txt document. | - (Authenticated) |
-| GET, PATCH | `/api/{api_version}/server/{admin_path}/web/security` | Server administrator | Read or update the RFC 9116 contact projection and expiry for security.txt; generated report-form contacts are read-only. | - (Authenticated) |
-| GET | `/api/{api_version}/server/{admin_path}/web/security/preview` | Server administrator | Read the generated security.txt document. | - (Authenticated) |
-| GET | `/api/{api_version}/server/{admin_path}/nodes` | Server administrator | List registered server nodes and their health. | - (Authenticated) |
-| GET | `/api/{api_version}/server/{admin_path}/nodes/{node_id}` | Server administrator | Read one server node and its latest heartbeat data. | - (Authenticated) |
-| POST | `/api/{api_version}/server/{admin_path}/nodes/join` | One-use hostname-bound node token or cluster API key | Join a server node to its cluster. | - |
-| POST | `/api/{api_version}/server/{admin_path}/nodes/tokens` | Server administrator | Generate a hostname-bound one-use node registration token. | - |
-| POST | `/api/{api_version}/nodes/{node_id}/heartbeat` | Node credential | Submit node health and capacity. | - |
-| POST | `/api/{api_version}/server/{admin_path}/nodes/{node_id}/drain` | Server administrator | Drain a worker node from new work. | - |
-| POST | `/api/{api_version}/server/{admin_path}/nodes/leave` | Server administrator | Remove this server node from the cluster. | - |
-| GET, POST | `/api/{api_version}/server/{admin_path}/backup` | Server administrator | List safe archive metadata or create and verify a full backup; an optional password is write-only. | - (Authenticated) |
-| GET, PATCH | `/api/{api_version}/server/{admin_path}/backup/settings` | Server administrator | Read or partially update scheduled-backup enablement, hourly incremental enablement, retention policy, and import limits. | - (Authenticated) |
-| GET, DELETE | `/api/{api_version}/server/{admin_path}/backup/{id}` | Server administrator | Read metadata or delete an archive; deletion is refused when an incremental depends on it. | - (Authenticated) |
-| GET | `/api/{api_version}/server/{admin_path}/backup/{id}/download` | Server administrator | Download an archive as an attachment. | - (Authenticated) |
-| POST | `/api/{api_version}/server/{admin_path}/backup/test` | Server administrator | Verify an existing archive's checksum, manifest, and encryption using its filename and optional password. | - |
-| POST | `/api/{api_version}/server/{admin_path}/backup/restore` | Server administrator | Verify and restore an archive, then restart through the supervisor; requires the backup password when encrypted and typed filename confirmation. | - |
-| GET | `/api/{api_version}/security/reports` | Owning user | List the caller's security scan reports. | - (Authenticated) |
-| GET | `/api/{api_version}/security/reports/{report_id}` | Owning user | Read one owned security report. | - (Authenticated) |
-| GET, PUT | `/api/{api_version}/security/config` | Server administrator | Read or update scanning configuration. | - (Authenticated) |
-| GET | `/api/{api_version}/security/statistics` | Server administrator | Read aggregate scan statistics. | - (Authenticated) |
-| GET, POST | `/api/{api_version}/notifications` | User | List or create the caller's notification integrations. | - (Authenticated) |
-| GET, PUT, PATCH, DELETE | `/api/{api_version}/notifications/{notification_id}` | Owning user | Read, update, or remove one notification integration. | - (Authenticated) |
-| POST | `/api/{api_version}/notifications/{notification_id}/test` | Owning user | Send a test notification. | - |
-| GET | `/api/{api_version}/notifications/types` | User | List supported notification channels. | - (Authenticated) |
-| GET | `/api/{api_version}/notifications/events` | User | List supported notification event types. | - (Authenticated) |
-| GET, POST | `/api/{api_version}/credentials/user` | User | List or create the caller's encrypted credentials. | - (Authenticated) |
-| GET, PUT, PATCH, DELETE | `/api/{api_version}/credentials/user/{credential_id}` | Owning user | Read safe metadata, update, or remove one user credential. Secret values are write-only. | - (Authenticated) |
-| GET, PUT, PATCH, DELETE | `/api/{api_version}/credentials/project/{project_id}/{credential_id}` | Owning user | Read safe metadata, update, or remove one project credential. Secret values are write-only. | - (Authenticated) |
-| GET | `/api/{api_version}/audit/events` | User | Query the caller's audit events. | - (Authenticated) |
-| GET | `/api/{api_version}/audit/status` | Server administrator | Read audit subsystem status. | - (Authenticated) |
-| GET, PUT, PATCH | `/api/{api_version}/audit/config` | Server administrator | Read or update audit retention configuration. | - (Authenticated) |
-| POST | `/api/{api_version}/audit/cleanup` | Server administrator | Run audit retention cleanup. | - |
-| GET, POST | `/api/json` | Jenkins-compatible client authentication | Serve the Jenkins-compatible API discovery resource. | - (Authenticated) |
-| GET, PUT, PATCH | `/api/{api_version}/compliance/config` | Server administrator | Read or update compliance configuration. | - (Authenticated) |
-| GET | `/api/{api_version}/compliance/modes` | Server administrator | List available compliance modes. | - (Authenticated) |
-| POST, PUT | `/api/{api_version}/compliance/mode` | Server administrator | Set the active compliance mode. | - |
-| GET | `/api/{api_version}/compliance/preset` | Server administrator | Read the active compliance preset. | - (Authenticated) |
-| POST | `/api/{api_version}/compliance/check` | Server administrator | Run a compliance check. | - |
-| POST | `/users/settings` | User session + CSRF | Submit the account settings page as a standard HTML form when JavaScript is unavailable. | - |
-| GET, POST | `/users/security` | User session; POST requires CSRF | Review account security and change the password with a standard HTML form. | - (Authenticated) |
-| GET, POST | `/users/security/sessions` | User session; POST requires CSRF | Review API sessions and revoke one session from a standard HTML form. | - (Authenticated) |
+| Method | Path | Auth | Purpose and request/response summary | Permission | GraphQL field |
+|---|---|---|---|---|---|
+| GET, POST | `/api/{api_version}/projects` | User | List the caller's projects; create a project from repository/source and project settings. | - | - (Authenticated) |
+| GET, PATCH, DELETE | `/api/{api_version}/projects/{project_id}` | Owning user | Read, update, or delete one owned project, including its owner-scoped artifact storage connection. | - | - (Authenticated) |
+| GET | `/api/{api_version}/projects/{project_id}/pipelines` | Owning user | List detected or configured pipelines and their source format. | - | - (Authenticated) |
+| GET | `/api/{api_version}/projects/{project_id}/pipelines/{pipeline_id}` | Owning user | Read a pipeline definition and its validation/detection result. | - | - (Authenticated) |
+| GET, POST | `/api/{api_version}/projects/{project_id}/builds` | Owning user | List builds or trigger a build with revision, ref, and permitted inputs; return the build record. | - | - (Authenticated) |
+| GET | `/api/{api_version}/builds/{build_id}` | Owning user | Read build state, timing, status, and scan summary. | - | - (Authenticated) |
+| POST | `/api/{api_version}/builds/{build_id}/cancel` | Owning user | Cancel an active build and return its resulting state. | - | - |
+| GET | `/api/{api_version}/builds/{build_id}/logs` | Owning user | Read or stream the build's logs. | - | - (Authenticated) |
+| GET | `/api/{api_version}/builds/{build_id}/artifacts` | Owning user | List signed build artifacts and their metadata. | - | - (Authenticated) |
+| GET | `/api/{api_version}/builds/{build_id}/artifacts/{artifact_id}` | Owning user | Download an owned build artifact with safe content headers. | - | - (Authenticated) |
+| GET, POST | `/api/{api_version}/infrastructure/connections` | User | List or add the caller's cloud, private-server, or storage connection; secrets are write-only. | - | - (Authenticated) |
+| GET, PATCH, DELETE | `/api/{api_version}/infrastructure/connections/{connection_id}` | Owning user | Read safe connection metadata, update, or revoke one owned connection. | - | - (Authenticated) |
+| GET, PUT | `/api/{api_version}/budgets` | User | Read or set the caller's monthly and per-provider spending limits. | - | - (Authenticated) |
+| POST | `/api/{api_version}/infrastructure/hourly-instances/destroy-all` | User | Emergency destruction of the caller's hourly/burst instances; returns per-instance outcomes. | - | - |
+| GET | `/api/{api_version}/security/reports` | Owning user | List security scan reports for the caller's builds. | - | - (Authenticated) |
+| GET | `/api/{api_version}/security/reports/{report_id}` | Owning user | Read one scan report belonging to the caller's build. | - | - (Authenticated) |
+| POST | `/api/{api_version}/webhooks/{provider}` | Provider signature | Accept a provider-signed event and enqueue the associated user's build without exposing credentials. | - | - |
+| GET, PATCH | `/api/{api_version}/users/settings/privacy` | User | Read or partially update the caller's flat privacy settings: profile visibility and the email-on-public-profile opt-in. | - | - (Authenticated) |
+| GET, PATCH | `/api/{api_version}/users/settings/appearance` | User | Read or partially update the caller's flat appearance settings. | - | - (Authenticated) |
+| GET, PATCH | `/api/{api_version}/server/{admin_path}/web` | Server administrator | Read or update CORS, privacy-signal handling, and public report rate limits. | - | - (Authenticated) |
+| GET, PATCH | `/api/{api_version}/server/{admin_path}/web/robots` | Server administrator | Read or update crawler allow and deny paths; include the generated robots.txt preview. | - | - (Authenticated) |
+| GET | `/api/{api_version}/server/{admin_path}/web/robots/preview` | Server administrator | Read the generated robots.txt document. | - | - (Authenticated) |
+| GET, PATCH | `/api/{api_version}/server/{admin_path}/web/security` | Server administrator | Read or update the RFC 9116 contact projection and expiry for security.txt; generated report-form contacts are read-only. | - | - (Authenticated) |
+| GET | `/api/{api_version}/server/{admin_path}/web/security/preview` | Server administrator | Read the generated security.txt document. | - | - (Authenticated) |
+| GET | `/api/{api_version}/server/{admin_path}/nodes` | Server administrator | List registered server nodes and their health. | - | - (Authenticated) |
+| GET | `/api/{api_version}/server/{admin_path}/nodes/{node_id}` | Server administrator | Read one server node and its latest heartbeat data. | - | - (Authenticated) |
+| POST | `/api/{api_version}/server/{admin_path}/nodes/join` | One-use hostname-bound node token or cluster API key | Join a server node to its cluster. | - | - |
+| POST | `/api/{api_version}/server/{admin_path}/nodes/tokens` | Server administrator | Generate a hostname-bound one-use node registration token. | - | - |
+| POST | `/api/{api_version}/nodes/{node_id}/heartbeat` | Node credential | Submit node health and capacity. | - | - |
+| POST | `/api/{api_version}/server/{admin_path}/nodes/{node_id}/drain` | Server administrator | Drain a worker node from new work. | - | - |
+| POST | `/api/{api_version}/server/{admin_path}/nodes/leave` | Server administrator | Remove this server node from the cluster. | - | - |
+| GET, POST | `/api/{api_version}/server/{admin_path}/backup` | Server administrator | List safe archive metadata or create and verify a full backup; an optional password is write-only. | - | - (Authenticated) |
+| GET, PATCH | `/api/{api_version}/server/{admin_path}/backup/settings` | Server administrator | Read or partially update scheduled-backup enablement, hourly incremental enablement, retention policy, and import limits. | - | - (Authenticated) |
+| GET, DELETE | `/api/{api_version}/server/{admin_path}/backup/{id}` | Server administrator | Read metadata or delete an archive; deletion is refused when an incremental depends on it. | - | - (Authenticated) |
+| GET | `/api/{api_version}/server/{admin_path}/backup/{id}/download` | Server administrator | Download an archive as an attachment. | - | - (Authenticated) |
+| POST | `/api/{api_version}/server/{admin_path}/backup/test` | Server administrator | Verify an existing archive's checksum, manifest, and encryption using its filename and optional password. | - | - |
+| POST | `/api/{api_version}/server/{admin_path}/backup/restore` | Server administrator | Verify and restore an archive, then restart through the supervisor; requires the backup password when encrypted and typed filename confirmation. | - | - |
+| GET | `/api/{api_version}/security/reports` | Owning user | List the caller's security scan reports. | - | - (Authenticated) |
+| GET | `/api/{api_version}/security/reports/{report_id}` | Owning user | Read one owned security report. | - | - (Authenticated) |
+| GET, PUT | `/api/{api_version}/security/config` | Server administrator | Read or update scanning configuration. | - | - (Authenticated) |
+| GET | `/api/{api_version}/security/statistics` | Server administrator | Read aggregate scan statistics. | - | - (Authenticated) |
+| GET, POST | `/api/{api_version}/notifications` | User | List or create the caller's notification integrations. | - | - (Authenticated) |
+| GET, PUT, PATCH, DELETE | `/api/{api_version}/notifications/{notification_id}` | Owning user | Read, update, or remove one notification integration. | - | - (Authenticated) |
+| POST | `/api/{api_version}/notifications/{notification_id}/test` | Owning user | Send a test notification. | - | - |
+| GET | `/api/{api_version}/notifications/types` | User | List supported notification channels. | - | - (Authenticated) |
+| GET | `/api/{api_version}/notifications/events` | User | List supported notification event types. | - | - (Authenticated) |
+| GET, POST | `/api/{api_version}/credentials/user` | User | List or create the caller's encrypted credentials. | - | - (Authenticated) |
+| GET, PUT, PATCH, DELETE | `/api/{api_version}/credentials/user/{credential_id}` | Owning user | Read safe metadata, update, or remove one user credential. Secret values are write-only. | - | - (Authenticated) |
+| GET, PUT, PATCH, DELETE | `/api/{api_version}/credentials/project/{project_id}/{credential_id}` | Owning user | Read safe metadata, update, or remove one project credential. Secret values are write-only. | - | - (Authenticated) |
+| GET | `/api/{api_version}/audit/events` | User | Query the caller's audit events. | - | - (Authenticated) |
+| GET | `/api/{api_version}/audit/status` | Server administrator | Read audit subsystem status. | - | - (Authenticated) |
+| GET, PUT, PATCH | `/api/{api_version}/audit/config` | Server administrator | Read or update audit retention configuration. | - | - (Authenticated) |
+| POST | `/api/{api_version}/audit/cleanup` | Server administrator | Run audit retention cleanup. | - | - |
+| GET, POST | `/api/json` | Jenkins-compatible client authentication | Serve the Jenkins-compatible API discovery resource. | - | - (Authenticated) |
+| GET, PUT, PATCH | `/api/{api_version}/compliance/config` | Server administrator | Read or update compliance configuration. | - | - (Authenticated) |
+| GET | `/api/{api_version}/compliance/modes` | Server administrator | List available compliance modes. | - | - (Authenticated) |
+| POST, PUT | `/api/{api_version}/compliance/mode` | Server administrator | Set the active compliance mode. | - | - |
+| GET | `/api/{api_version}/compliance/preset` | Server administrator | Read the active compliance preset. | - | - (Authenticated) |
+| POST | `/api/{api_version}/compliance/check` | Server administrator | Run a compliance check. | - | - |
+| POST | `/users/settings` | User session + CSRF | Submit the account settings page as a standard HTML form when JavaScript is unavailable. | - | - |
+| GET, POST | `/users/security` | User session; POST requires CSRF | Review account security and change the password with a standard HTML form. | - | - (Authenticated) |
+| GET, POST | `/users/security/sessions` | User session; POST requires CSRF | Review API sessions and revoke one session from a standard HTML form. | - | - (Authenticated) |
 ### Page routes
 
 These are TachyonCI product pages and their HTML form actions beyond the common template routes in AI.md. Session-authenticated mutations use CSRF-protected `POST` forms; the deletion-status capability URL uses its scoped capability for status reads and refreshes. JavaScript-enhanced APIs are documented separately above.
@@ -367,7 +367,7 @@ Compatibility interfaces are additional to these native routes: Jenkins REST and
 | Contact review | `.contact-review-overlay`, `.contact-review-card`, `.contact-review-email` | Shows the submitted contact message for explicit review before delivery; content remains bounded and long addresses wrap. |
 | Copy feedback | `.copy-status` | Announces the result of copying a sensitive generated value without exposing it in the status message. |
 | Footer content groups | `.footer-links`, `.footer-branding`, `.footer-meta` | Organizes public navigation, site attribution, and server/build metadata within the shared footer. |
-| Input group | `.input-group` | Keeps a related field and its action together, wrapping on narrow screens. |
+| Input group | `.input-group`, `.input-group-input` | Keeps a related field and its action together, wrapping on narrow screens. |
 | Modal dialog | `.modal`, `.modal-header`, `.modal-title`, `.modal-body`, `.modal-footer` | Native `<dialog>` with form-based close, cancel, and confirm controls; JavaScript only opens the dialog and optionally closes it on backdrop activation. |
 | Reset popover | `.reset-popover` | Native popover containing a confirmed reset or token-rotation form, with a visible backdrop and bounded mobile width. |
 | Selectable value | `.selectable-value` | Allows a user to select the complete displayed value for copying. |

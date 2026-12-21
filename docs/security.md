@@ -14,8 +14,9 @@ administrators (30-day default) or `user_session` cookie for regular users
 (7-day default). API login returns opaque, revocable `adm_` or `usr_` bearer
 API tokens and sets no cookie. Administrator API routes use hashed `adm_` tokens; first-run setup displays the
 initial token once. Administrator accounts use the separate `admins` table
-and their own session issuer. The signing secret is
-loaded from configuration and must be at least 32 bytes. Administrator login
+and their own session issuer. The server generates a 32-byte cookie-signing
+key and stores it in the database `app_secrets` table; it is not a
+configuration-file setting. Administrator login
 locks the account for 15 minutes after five failed password attempts. Regular
 user login applies rolling account thresholds: five failures in 15 minutes
 locks for 15 minutes, ten in one hour locks for one hour, and fifteen in 24

@@ -266,21 +266,22 @@ Recovery, activation, and invite codes are stored as hashes, expire, and are red
 request logs. Email-dependent actions require a working SMTP configuration.
 
 Administrator API credentials can be managed from
-`https://YOUR_SERVER/server/{admin_path}/security/tokens`. The administrator's
-`profile` token is created or regenerated from the profile security page after
+`https://YOUR_SERVER/server/{admin_path}/security/tokens`. The list contains
+only the signed-in administrator's tokens; it supports revocation and rotation
+with CSRF-protected forms. It does not create tokens. The administrator's
+`profile` token is created or regenerated from the profile page after
 current-password and second-factor verification, and its value is shown once.
-The tokens page lists safe metadata and revokes credentials with a
-CSRF-protected form. The API supports listing, revocation, and one-time
-rotation:
+An existing active non-agent `adm_` token can be adopted as the profile token
+without changing its value, scope, or expiry.
 
 | Method | Path | Access | Behavior |
 |--------|------|--------|----------|
-| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens` | Administrator bearer token | List safe metadata for active administrator, user, and organization tokens; secret values are never returned |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens` | Administrator bearer token | List safe metadata for the authenticated administrator's API tokens; secret values are never returned |
 | DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens/{token_id}` | Administrator bearer token | Revoke one of the authenticated administrator's API tokens |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/tokens/{token_id}/rotate` | Administrator bearer token | Rotate one of the authenticated administrator's API tokens and return the replacement once |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Administrator bearer token | Read masked metadata for the signed-in administrator's `profile` token |
-| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Administrator bearer token | Create or regenerate the `profile` token after current-password verification and, when MFA is enabled, one enrolled TOTP code or passkey assertion; returns its value once and leaves other tokens unchanged |
-| POST | `https://YOUR_SERVER/server/{admin_path}/{admin_username}/profile/token` | Administrator session + CSRF + current password and required second factor | Create or regenerate the `profile` token; the page uses the passkey challenge endpoint for passkey-only accounts and displays the value once |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/profile/token` | Administrator bearer token | Create or regenerate the `profile` token after reauthentication; returns its value once and leaves other tokens unchanged |
+| POST | `https://YOUR_SERVER/server/{admin_path}/{admin_username}/profile/token` | Administrator session + CSRF + current password and required second factor | Create or regenerate the `profile` token; the page displays the value once |
 | POST | `https://YOUR_SERVER/server/{admin_path}/{admin_username}/profile/token/existing` | Administrator session + CSRF + current password and required second factor | Adopt an active non-agent `adm_` token owned by this administrator as the `profile` token without changing its value, scope, or expiry; the secret is never returned |
 
 ## Users
@@ -352,10 +353,15 @@ rotation:
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users` | Administrator; lists accounts |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users` | Administrator; creates a pending user record, emails or returns its single-use activation URL, and lets the user set their password (multi-user mode) |
 | GET, PUT, PATCH, DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/{id}` | Administrator; manages one account |
-| GET, POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/invites` | Administrator; list user-registration invites or create a username-bound, single-use invite (the raw code is returned once) |
+| GET, POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/invites` | Administrator; list user-registration invites with `active`, `used`, `revoked`, or `expired` status, or create a username- and role-bound, single-use invite. `role` is optional and defaults to `user`; it must name an existing regular-user role in the catalogue (`admin` is not a Server Admin). Invalid or unknown roles return `422`. `expires_at` is optional RFC 3339, defaults to `user.registration.invite_expiration`, and must be within seven days; the raw code is returned once |
 | GET, DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/invites/{id}` | Administrator; inspect safe user-invite metadata or revoke a user invite |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles` | Administrator; list built-in and custom regular-user roles with their permission sets |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles` | Administrator; create a custom role with a unique normalized lowercase slug and permissions drawn from `read`, `write`, `delete`, and `moderate`; duplicate names return `409`, invalid names or permissions return `422` |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; get role details (`422` for an unknown or stale role ID) |
+| PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; update a custom role; built-in roles are immutable (`403`), duplicate names return `409`, and invalid names, permissions, or stale IDs return `422` |
+| DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles/{id}` | Administrator; delete a custom role after supplying `replacement_role_id`; reassigns users and deletes the role transactionally; built-in roles return `403`, stale IDs return `422` |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invite` | Administrator; create an anonymous server-admin invite and return its one-time URL |
-| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites` | Administrator; list only the caller's own admin invites, without URLs or hashes |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites` | Administrator; list only the caller's own admin invites (`id`, `status`: `active`, `used`, `revoked`, or `expired`, `use_count`, `max_uses`, `expires_at`, `created_at`), without URLs or hashes |
 | DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites/{id}` | Administrator; revoke only the caller's own admin invite (`404` for another admin's invite) |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}` | Administrator; view masked details, the latest 20 login results, and 30 days of daily API request counts |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/disable` | Administrator; disable login and revoke active sessions |
@@ -363,7 +369,7 @@ rotation:
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/2fa/disable` | Administrator; after out-of-band identity verification, requires `confirm: true`, the exact username, and a 10–500 character reason; removes TOTP and recovery keys, preserves registered passkeys, revokes all sessions, sends a security email, and audits `user.mfa_disabled` |
 | DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}` | Administrator; body requires `confirm: true`, the exact username, and a 10–500 character reason; disables login, revokes sessions, and returns `202` with the 30-day `purge_after` time |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/sessions/revoke` | Administrator; revoke all active login sessions and return the number revoked |
-| PUT | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/role` | Administrator; assign an existing `user` or `moderator` role |
+| PUT | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/role` | Administrator; assign an existing regular-user role from the role catalogue |
 | GET, PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email` | Administrator; read safe SMTP settings or partially update nested `smtp` and `from` settings (password is write-only) |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email/test` | Administrator; queue a `[TEST]` message to the optional recipient (defaults to the authenticated administrator's email); returns `202` with a masked recipient, `422 RECIPIENT_REQUIRED`, or sanitized `502 EMAIL_DELIVERY_FAILED` |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email/templates` | Administrator; list template names, subjects, account classification, and default/custom status |

@@ -219,7 +219,7 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `server.port` | `{random}` | Listen port; empty picks a free port in the 64xxx range at first run, then keeps it | Yes |
 | `server.address` | `"[::]"` | Listen address; quote it, a bare `[::]` is a YAML list (default dual-stack) | Yes |
-| `server.mode` | `production` | `production`, `development` or `debug` (explicit opt-in) | No |
+| `server.mode` | `production` | `production`, `development` or `debug` (explicit opt-in; fixed at start) | Yes |
 | `server.fqdn` | `{hostname}` | Host name detected at first run, informational: `DOMAIN` fixes the public host | No |
 | `server.public_origin` | `""` | Fixed origin for links that must not follow the request host; empty uses the first `DOMAIN` host | No |
 | `server.admin_path` | `administration` | URL path of the admin panel | No |
@@ -274,28 +274,28 @@ additional project-specific server configuration keys.
 
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
-| `db.driver` | `sqlite` | `sqlite`, `libsql`, `postgres`, `mysql` (`mariadb`) or `mssql`; empty keeps the SQLite default (MongoDB is only a project-specific block, never `db.driver`) | No |
-| `db.url` | `""` | Full connection URL; empty uses SQLite at `{db_dir}/server.db`; when set it wins over host, port, name, username and password; `${DATABASE_URL}` ties it to the environment | No |
-| `db.token` | `""` | libSQL auth token (secret, kept in `secrets.yml`; "Secrets File") | No |
-| `db.host` | `localhost` | Database host (remote drivers) | No |
-| `db.port` | `""` | Database port; empty uses the driver default (PostgreSQL `5432`, MySQL and MariaDB `3306`, SQL Server `1433`) | No |
-| `db.name` | `{project_name}` | Database name | No |
-| `db.username` | `{project_name}` | Database user | No |
-| `db.password` | `""` | Database password (secret); `${DB_PASSWORD}` ties it to the environment | No |
-| `db.sslmode` | `""` | `disable`, `prefer`, `require`, `verify-ca` or `verify-full`; empty: TLS only when the connection string asks for it ("TLS") | No |
-| `db.cache.path` | `{data_dir}/db/cache.db` | Local SQLite mirror file kept beside a remote primary database | No |
-| `db.cache.sync_interval` | `30s` | How often the mirror pulls changes from the remote | No |
-| `db.cache.max_age` | `1h` | Mirror age after which a read goes to the remote while it is reachable | No |
-| `db.replicas` | `- name: mariadb-1 driver: mysql url...` | Downstream replicas (optional) | No |
-| `db.sync.enabled` | `true` | Auto-sync between all databases | No |
-| `db.sync.interval` | `5s` | Sync check interval | No |
-| `db.pool.max_open` | `25` | Max open connections | No |
-| `db.pool.max_idle` | `5` | Max idle connections | No |
-| `db.pool.max_lifetime` | `5m` | Max connection lifetime | No |
-| `db.pool.max_idle_time` | `1m` | Max idle time before close | No |
-| `db.ssl_ca` | `""` | Private CA and client certificate | No |
-| `db.ssl_cert` | `""` | Client certificate path (mutual TLS) | No |
-| `db.ssl_key` | `""` | Client key path (mutual TLS) | No |
+| `db.driver` | `sqlite` | `sqlite`, `libsql`, `postgres`, `mysql` (`mariadb`) or `mssql`; empty keeps the SQLite default (MongoDB is only a project-specific block, never `db.driver`) | Yes |
+| `db.url` | `""` | Full connection URL; empty uses SQLite at `{db_dir}/server.db`; when set it wins over host, port, name, username and password; `${DATABASE_URL}` ties it to the environment | Yes |
+| `db.token` | `""` | libSQL auth token (secret, kept in `secrets.yml`; "Secrets File") | Yes |
+| `db.host` | `localhost` | Database host (remote drivers) | Yes |
+| `db.port` | `""` | Database port; empty uses the driver default (PostgreSQL `5432`, MySQL and MariaDB `3306`, SQL Server `1433`) | Yes |
+| `db.name` | `{project_name}` | Database name | Yes |
+| `db.username` | `{project_name}` | Database user | Yes |
+| `db.password` | `""` | Database password (secret); `${DB_PASSWORD}` ties it to the environment | Yes |
+| `db.sslmode` | `""` | `disable`, `prefer`, `require`, `verify-ca` or `verify-full`; empty: TLS only when the connection string asks for it ("TLS") | Yes |
+| `db.cache.path` | `{data_dir}/db/cache.db` | Local SQLite mirror file kept beside a remote primary database | Yes |
+| `db.cache.sync_interval` | `30s` | How often the mirror pulls changes from the remote | Yes |
+| `db.cache.max_age` | `1h` | Mirror age after which a read goes to the remote while it is reachable | Yes |
+| `db.replicas` | `- name: mariadb-1 driver: mysql url...` | Downstream replicas (optional) | Yes |
+| `db.sync.enabled` | `true` | Auto-sync between all databases | Yes |
+| `db.sync.interval` | `5s` | Sync check interval | Yes |
+| `db.pool.max_open` | `25` | Max open connections | Yes |
+| `db.pool.max_idle` | `5` | Max idle connections | Yes |
+| `db.pool.max_lifetime` | `5m` | Max connection lifetime | Yes |
+| `db.pool.max_idle_time` | `1m` | Max idle time before close | Yes |
+| `db.ssl_ca` | `""` | Private CA bundle used to verify the remote database server certificate (not used by `libsql`) | Yes |
+| `db.ssl_cert` | `""` | Client certificate path for mutual TLS (not used by `libsql`) | Yes |
+| `db.ssl_key` | `""` | Client key path for mutual TLS (not used by `libsql`) | Yes |
 
 #### `log.*`: Logging
 
@@ -306,16 +306,18 @@ additional project-specific server configuration keys.
 | `log.access.type` | `apache` | Access log layout: `apache`, `nginx`, `json` or `custom` | No |
 | `log.access.file` | `access.log` | Access log file name inside `log.dir` | No |
 | `log.error.file` | `error.log` | Error log file name inside `log.dir` | No |
-| `log.custom` | `""` | Format string used when a kind's `type` is `custom` | No |
+| `log.custom` | `""` | Fallback format for the access log when `log.access.type` is `custom`; `log.access.custom` takes precedence | No |
+| `log.access.custom` | `""` | Access log format used when `log.access.type` is `custom`; falls back to `log.custom`, then to Apache format with one warning | No |
 | `log.rotate` | `weekly,50MB` | Rotation policy for every log: `{daily\|weekly\|monthly}[,{size}]` | No |
 | `log.keep` | `none` | Rotated files kept; `none` keeps what the rotation policy leaves | No |
+| `log.compress` | `false` | Compress rotated files of every log kind with gzip (only useful when `log.keep` is not `none`); `log.audit.compress` is the only per-kind override | No |
 | `log.access.rotate` | `monthly` | Rotation policy of the access log, overriding `log.rotate` | No |
 | `log.server.type` | `text` | Server log format | No |
 | `log.error.type` | `text` | Error log format | No |
 | `log.audit.enabled` | `true` | Write the audit log | No |
 | `log.audit.type` | `json` | Audit log format | No |
 | `log.audit.rotate` | `daily` | Rotation policy of the audit log | No |
-| `log.audit.compress` | `false` | Compress rotated logs (only useful if keep > 0) | No |
+| `log.audit.compress` | `""` | `true` or `false` for the audit log; empty follows `log.compress` (only useful when `log.audit.keep` is not `none`) | No |
 | `log.security.type` | `fail2ban` | Security log format | No |
 | `log.debug.enabled` | `false` | Debug log has an enabled flag since it's for troubleshooting only | No |
 | `log.debug.type` | `text` | Debug log format | No |
@@ -369,11 +371,11 @@ additional project-specific server configuration keys.
 
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
-| `ssl.enabled` | `false` | Serve HTTPS directly (false: plain HTTP behind a reverse proxy) | No |
+| `ssl.enabled` | `false` | Serve HTTPS directly (false: plain HTTP behind a reverse proxy) | Yes |
 | `ssl.letsencrypt.enabled` | `false` | Obtain and renew certificates from Let's Encrypt | No |
-| `ssl.cert` | `""` | Manual certificate path (PEM, full chain; user managed, no auto-renewal); when set and loadable the pair is used INSTEAD of auto-detection | No |
-| `ssl.key` | `""` | Manual private-key path (PEM); empty means the key is in the `ssl.cert` file; a key without `ssl.cert` is ignored with ONE warning; a pair that cannot be loaded is ONE warning and auto-detection applies ("Startup Never Fails") | No |
-| `ssl.min_version` | `"TLS1.2"` | TLS1.2, TLS1.3 | No |
+| `ssl.cert` | `""` | Manual certificate path (PEM, full chain; user managed, no auto-renewal); when set and loadable the pair is used INSTEAD of auto-detection | Yes |
+| `ssl.key` | `""` | Manual private-key path (PEM); empty means the key is in the `ssl.cert` file; a key without `ssl.cert` is ignored with ONE warning; a pair that cannot be loaded is ONE warning and auto-detection applies ("Startup Never Fails") | Yes |
+| `ssl.min_version` | `"TLS1.2"` | TLS1.2, TLS1.3 | Yes |
 | `ssl.letsencrypt.email` | `""` | ACME account e-mail; empty uses `contact.admin.email` | No |
 | `ssl.letsencrypt.challenge` | `http-01` | http-01, tls-alpn-01, dns-01 | No |
 | `ssl.letsencrypt.staging` | `false` | Use staging server for testing | No |
@@ -452,6 +454,7 @@ additional project-specific server configuration keys.
 | `web.security.report_url` | `"https://github.com/{project_org}/{...` | Primary contact — GitHub private vulnerability reporting | No |
 | `web.security.keyservers` | `- keys.openpgp.org` | PGP keyservers the security key is published to | No |
 | `web.security.expires` | `"{1year}"` | Auto-calculated 1 year from generation | No |
+| `web.security.policy` | `""` | Coordinated-disclosure policy Markdown; empty or whitespace uses the built-in safe-harbor text; at most 65,536 UTF-8 bytes | No |
 | `web.llms.include_endpoints` | `true` | Auto-generate endpoint list from routes | No |
 | `web.llms.include_schemas` | `false` | Include request/response schemas (verbose) | No |
 | `web.llms.custom_sections` | `[]` | Sections appended after the generated ones, in this order | No |
@@ -486,6 +489,7 @@ additional project-specific server configuration keys.
 | `security.blocklists.extra_sources` | `[]` | Blocklist sources the operator adds (the built-in firehol_level1 is always on) | No |
 | `security.encryption_key` | `""` | Base64 key (32 bytes) for data at rest; empty = generated at first run (secret) | No |
 | `security.encryption_key_version` | `1` | Version of the at-rest key, raised by each rotation; kept in `secrets.yml` next to the key (not a secret itself) | No |
+| `security.encryption_key_rotated_at` | `""` | RFC 3339 UTC time of the last key rotation, stored with the version in `secrets.yml`; empty until the first rotation | No |
 | `security.account_lockout.soft_lock_attempts` | `5` | Failed attempts that start a soft lock | No |
 | `security.account_lockout.soft_lock_window` | `15m` | Window in which failures count toward a soft lock | No |
 | `security.account_lockout.soft_lock_duration` | `15m` | Soft lock length | No |
@@ -566,7 +570,7 @@ additional project-specific server configuration keys.
 | `user.registration.blocked_domains` | `[]` | Block specific domains | No |
 | `user.registration.invite_expiration` | `7d` | Invitation link lifetime: 1h, 6h, 24h, 48h or 7d | No |
 | `user.password_reset_ttl` | `1h` | Lifetime of a password reset link | No |
-| `user.roles.available` | `- admin - moderator - user` | Roles offered to administrators | No |
+| `user.roles.available` | `- admin - moderator - user` | Lowercase role slugs offered for regular-user assignment; custom slugs require a matching `permissions_{role}` entry | No |
 | `user.roles.default` | `user` | Role of a new user | No |
 | `user.tokens.enabled` | `true` | Allow users to generate API tokens | No |
 | `user.tokens.max_per_user` | `5` | Maximum tokens per user | No |
@@ -576,7 +580,7 @@ additional project-specific server configuration keys.
 | `user.profile.allow_bio` | `true` | Allow users to set bio | No |
 | `user.auth.require_2fa` | `false` | Require 2FA for all users | No |
 | `user.auth.allow_2fa` | `true` | Allow 2FA (user choice) | No |
-| `user.roles.permissions_readonly` | `- read` | Permissions of a read-only role | No |
+| `user.roles.permissions_{role}` | `- read` | Permissions for the custom role named by `{role}`; only `read`, `write`, `delete` and `moderate` are accepted. Built-in permissions are fixed and ignore custom mappings | No |
 | `user.username_blocklist_extra` | `[]` | Extra reserved user names (list) | No |
 | `user.auth.partial_session_ttl` | `5m` | Lifetime of the mid-login cookie before two-factor completes (1m-15m) | No |
 
@@ -739,7 +743,7 @@ additional project-specific server configuration keys.
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
 | `backup.dir` | `{backup_dir}` | Backup directory (`--backup`, then `BACKUP_DIR`, then this key) | Yes |
-| `backup.encryption.enabled` | `true` | `true` exactly when a backup password is set (derived, read-only) | No |
+| `backup.encryption.enabled` | `false` | Derived and read-only: `true` exactly when a backup password is set, so it is `false` until the operator sets one | No |
 | `backup.retention.max_backups` | `1` | Most backups kept (1-365) | No |
 | `backup.retention.keep_weekly` | `0` | Weekly backups kept (0-52) | No |
 | `backup.retention.keep_monthly` | `0` | Monthly backups kept (0-12) | No |
@@ -751,7 +755,7 @@ additional project-specific server configuration keys.
 
 | Key | Default | Description | Restart required |
 |-----|---------|-------------|------------------|
-| `cli.binary_download.dir` | `{data_dir}/cli` | Directory holding the release files the server distributes (a directory: a change needs a restart) | No |
+| `cli.binary_download.dir` | `{data_dir}/cli` | Directory holding the release files the server distributes (a directory: a change needs a restart) | Yes |
 | `cli.binary_download.require_auth` | `false` | `true`: the CLI binary download needs an `Authorization: Bearer` token; `false`: it is public | No |
 
 #### `update.*`: Updates
@@ -1635,6 +1639,9 @@ are configured with `ssl.letsencrypt.enabled`, `email`, `challenge`, and
 values out of `server.yml`. The administrator SSL/TLS page supports certificate
 settings, write-only DNS credential updates, certificate status, and manual
 renewal. Automatic renewal runs through the configured daily scheduler task.
+The Go TLS listener and outbound Go clients retain Go's default hybrid
+`X25519MLKEM768` key exchange and do not set curve preferences or disable
+ML-KEM; clients offering only `X25519` continue to connect.
 When TLS terminates at a reverse proxy, leave direct server TLS disabled.
 
 ## Public URL resolution
