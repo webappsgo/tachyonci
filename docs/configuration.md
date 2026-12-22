@@ -33,9 +33,9 @@ symlink.
 Built-in defaults → `server.yml` → `server.d/` drop-ins in byte-wise filename
 order → `server.d/cluster.yml` in Cluster Mode → `secrets.yml` → every-start
 environment variables → command-line flags. Maps merge recursively; a scalar
-or list replaces the lower value. `server.d/cluster.yml` is specified as a
-generated final drop-in, but database-backed cluster configuration sync is
-not implemented yet.
+or list replaces the lower value. In Cluster Mode, the database is authoritative
+for shared settings and each node materializes them in the generated
+`server.d/cluster.yml`; local edits to shared keys have no effect.
 
 For example, if `server.yml` sets `server.port: 64580`, a later
 `server.d/ports.yml` sets `server.port: 64581`, and the process has
@@ -102,14 +102,21 @@ authentication failing closed.
 
 ## Where changes are saved
 
-The configuration contract requires a change to be written to the file that
-supplies the setting, preserving other values and comments; credentials go
-to `secrets.yml`, and Cluster Mode shared settings go to the database. A
-read-only source must reject the change instead of saving it elsewhere.
-Several current administrator/API settings still write to named
-`server.d/` files without identifying the supplying source or preserving
-comments. Source-aware writes remain unfinished. Setup writes first-run
-configuration to `server.yml` and credentials to `secrets.yml`.
+The administrator panel, CLI, and setup write each changed setting to its
+supplying source: `server.yml` when only the built-in default applies, the
+drop-in that currently supplies an override, or `secrets.yml` for a
+credential. They preserve other values and comments in that file. A read-only
+source rejects the change instead of saving it elsewhere. In Cluster Mode,
+shared settings are written to the database and nodes regenerate
+`server.d/cluster.yml`; node-local settings stay in their local files. The
+server does not move settings between files, except that credentials are
+stored in `secrets.yml`.
+
+Current implementation gap: source-aware persistence is wired for database
+and logging settings (`src/config/database_settings.go` and
+`src/config/logging.go`); other administrator/API save paths still need to be
+aligned with this contract. Database-backed shared-setting synchronization
+is also not implemented in the current configuration code.
 
 ## Environment Variables
 
@@ -992,6 +999,44 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `cluster.prune_after` | `1h` | The primary removes nodes with no heartbeat for this long; `0` disables automatic pruning | No |
 
+#### `org.*`: Organization policy (inactive; PART 35 is disabled)
+
+| Key | Default | Description | Restart required |
+|-----|---------|-------------|------------------|
+| `org.creation.mode` | `open` | Organization creation policy: `open`, `invite`, `admin_only`, or `disabled` | No |
+| `org.profile.default_visibility` | `public` | Default visibility for new organization profiles | No |
+| `org.members.default_role` | `member` | Default role assigned to new organization members | No |
+| `org.members.require_2fa` | `false` | Require two-factor authentication for organization members | No |
+| `org.members.allow_invites` | `true` | Allow organization members to invite others | No |
+| `org.tokens.max_expiry_days` | `365` | Maximum organization token lifetime in days | No |
+| `org.tokens.expiration_days` | `90` | Default organization token lifetime in days | No |
+| `org.invites.expiration_days` | `7` | Default organization invitation lifetime in days | No |
+
+#### `features.custom_domains.*`: Custom domains (inactive; PART 36 is disabled)
+
+| Key | Default | Description | Restart required |
+|-----|---------|-------------|------------------|
+| `features.custom_domains.max_domains_per_user` | `5` | Maximum custom domains per user; `0` means unlimited | No |
+| `features.custom_domains.max_domains_per_org` | `20` | Maximum custom domains per organization; `0` means unlimited | No |
+| `features.custom_domains.require_ssl` | `true` | Require TLS for every custom domain | No |
+| `features.custom_domains.allow_apex` | `true` | Allow apex domains | No |
+| `features.custom_domains.allow_subdomain` | `true` | Allow subdomains | No |
+| `features.custom_domains.allow_wildcard` | `false` | Allow wildcard domains | No |
+| `features.custom_domains.verification_ttl` | `24h` | Custom-domain verification token lifetime | No |
+| `features.custom_domains.reserved` | `["localhost", "*.local", "*.test", "*.example", "*.invalid"]` | Domain names that cannot be registered | No |
+| `features.custom_domains.blocked_patterns` | `[".*\\.(gov\\|mil\\|edu)$"]` | Regular expressions for domains that cannot be registered | No |
+
+#### `scheduler.*`: Custom-domain tasks (inactive; PART 36 is disabled)
+
+| Key | Default | Description | Restart required |
+|-----|---------|-------------|------------------|
+| `scheduler.custom_domain_verification.enabled` | `true` | Run custom-domain verification | No |
+| `scheduler.custom_domain_verification.schedule` | `"*/15 * * * *"` | Cron expression or `@every {duration}` | No |
+| `scheduler.custom_domain_ssl_renewal.enabled` | `true` | Run custom-domain TLS renewal | No |
+| `scheduler.custom_domain_ssl_renewal.schedule` | `"0 4 * * *"` | Cron expression or `@every {duration}` | No |
+| `scheduler.custom_domain_cleanup.enabled` | `true` | Run custom-domain cleanup | No |
+| `scheduler.custom_domain_cleanup.schedule` | `"0 5 * * *"` | Cron expression or `@every {duration}` | No |
+
 ### Legacy keys and upgrades
 
 
@@ -1055,8 +1100,9 @@ the admin UI or `--maintenance config show`.
 When a server-level secret is supplied in `server.yml` or a drop-in, startup
 moves it to `secrets.yml` after retaining a `.bak` copy. Plaintext DNS
 credentials are encrypted during that move. Generated secrets include
-`server.token`, `security.encryption_key`, metrics service tokens, and a
-webhook secret when its URL is configured. External credentials such as SMTP,
+`server.token`, `security.encryption_key`, metrics service tokens, outbound
+notification webhook secrets when their URLs are configured, and a separate
+inbound webhook secret for each supported provider. External credentials such as SMTP,
 database, cache, provider, and DNS credentials are not generated. Blank a
 supported generated secret and restart to request regeneration; only the
 rotation commands explicitly defined in AI.md are supported for manual
@@ -1255,9 +1301,10 @@ server:
           content: "123456789"
 ```
 
-The server rendered site verification editor is available at
-`/server/{admin_path}/seo`. It validates provider codes and custom tags before
-atomically writing `seo.verification` to `server.d/branding.yml`.
+The server rendered Branding page at `/server/{admin_path}/branding` edits site
+verification provider codes and custom tags alongside the other branding
+settings. It validates codes and custom tags before writing
+`seo.verification` to `server.d/branding.yml`.
 
 The Branding page also saves the default visitor theme (`dark`, `light`, or
 `auto`) and an optional six-digit `web.ui.accent` color to the same file. Enable
@@ -1758,7 +1805,7 @@ and `https://YOUR_SERVER/llms.txt` are also served. Other paths under `/.well-kn
 The server publishes only CLI binaries found in `{data_dir}/cli` whose hashes
 match the colocated `sha256.txt` file. `version.txt` supplies the release
 version. `https://YOUR_SERVER/api/autodiscover` includes the verified platform, version, and
-SHA-256 values; `https://YOUR_SERVER/cli/binaries/{project}-cli-{os}-{arch}` streams a matching
+SHA-256 values; `https://YOUR_SERVER/api/{api_version}/cli/binaries/{project}-cli-{os}-{arch}` streams a matching
 binary. The server does not build or modify release files.
 
 These settings belong in `{config_dir}/server.d/maintenance.yml`:

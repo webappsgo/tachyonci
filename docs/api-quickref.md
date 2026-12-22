@@ -5,6 +5,8 @@ placeholder for the deployed instance's origin; replace it before making a
 request. Read-only examples are shown to avoid accidentally changing a live
 instance. OpenAPI is generated from the route contract. See the
 [full API reference](api.md) for access notes and behavior.
+The examples use the default API version, `v1`. Replace it with the value of
+`server.api_version` when the server uses a different version prefix.
 
 ## Service endpoints
 
@@ -43,7 +45,7 @@ curl -q -LSsf https://YOUR_SERVER/api/v1/users \
 | Users | `https://YOUR_SERVER/api/v1/users`, `https://YOUR_SERVER/api/v1/users/tokens`, `https://YOUR_SERVER/api/v1/users/tokens/{token_id}`, `https://YOUR_SERVER/api/v1/users/tokens/{token_id}/rotate` |
 | Projects | `https://YOUR_SERVER/api/v1/projects`, `https://YOUR_SERVER/api/v1/projects/{id}`, `https://YOUR_SERVER/api/v1/projects/{id}/pipelines[/{pipeline_id}]` |
 | Builds | `https://YOUR_SERVER/api/v1/projects/{id}/builds`, `https://YOUR_SERVER/api/v1/builds/{id}` and subroutes, including `/artifacts` |
-| Webhooks | `https://YOUR_SERVER/api/v1/webhooks/{provider}` |
+| Webhooks | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` |
 | Cluster nodes | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` and its `/{node_id}`, `/tokens`, `/join`, `/leave`, `/settings`, and `/api-key` subroutes; joining nodes use the hostname-bound one-time token over HTTPS |
 | Credentials | `https://YOUR_SERVER/api/v1/credentials/user/**`, `https://YOUR_SERVER/api/v1/credentials/project/**` |
 | Notifications | `https://YOUR_SERVER/api/v1/notifications` and subroutes |

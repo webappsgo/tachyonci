@@ -1,17 +1,23 @@
 # Project Audit
 
 Started: 2026-12-01
-Last reviewed: 2026-12-20
-Spec version: AI.md, 75,393 lines, SHA-256 `15ea55af05ceb0794a357654598cf59daeb11e675d809a53c8c789e35b23f93a`
+Last reviewed: 2026-12-22
+Spec version: AI.md, 75,431 lines, SHA-256 `2650f79efb2914b146919e3c72e3e24a2628a89e9fb1ea516535ccc0c3872aa6`
 
 ## Issues Found
 
-Current-session verification on 2026-12-20: the wrapped full `make test
+Current-session verification on 2026-12-22: after adding provider-scoped
+encrypted inbound webhook secrets, Forgejo signature verification, and local
+`app_secrets` preservation during self-removal, the wrapped full `make test
 DOCKER_TIMEOUT=7200` gate passed at 60.5% coverage; the wrapped full
 `golangci-lint run --timeout=15m ./...` passed with zero issues; `make build
-DOCKER_TIMEOUT=7200`, `make release DOCKER_TIMEOUT=7200`, and `make docker
-DOCKER_TIMEOUT=7200` passed. Release SBOM generation warned that license
-metadata was unavailable for `github.com/tinylib/msgp` and `std@go1.27.5`.
+DOCKER_TIMEOUT=7200` passed all eight server targets and local server, CLI,
+and agent builds; the wrapped SSR, no-JavaScript and browser E2E suite passed;
+`make release DOCKER_TIMEOUT=7200` completed all release targets with SBOM and
+checksums; `make docker DOCKER_TIMEOUT=7200` completed production, development,
+and AIO image health checks; and the strict Python 3.14 MkDocs build passed.
+Release SBOM generation warned that license metadata
+was unavailable for `github.com/tinylib/msgp` and the Go standard library.
 These checks do not complete the open feature and parity findings below.
 
 - [x] OpenAPI generation derived its operations from AI.md and IDEA.md rather
@@ -42,22 +48,26 @@ These checks do not complete the open feature and parity findings below.
   frequency and priority 0.6. `ListPublicProfileUsernames` selects active,
   non-admin accounts whose visibility is public; sitemap generation path-escapes
   each username and applies the configured robots allow/deny rules.
-- [ ] Cluster-version propagation is incomplete. AI.md PART 34 requires
-  cluster-wide version state and propagation; the current audit has not found
-  production code that synchronizes or exposes the cluster version across
-  nodes. Verify the implementation against the PART 34 cluster-version contract
-  and add the missing behavior.
+- [x] Cluster-version propagation is implemented. `ClusterHeartbeat` reports
+  `config.Version()` and `config.CommitID()` every 30 seconds through
+  `UpdateClusterHeartbeat`, which persists both fields on the node row; the
+  admin node API/page expose the version, and the join handler rejects a
+  mismatched version with `409 CONFLICT`.
 - [x] The previously reported missing cluster join/bootstrap and leave
   handlers now exist in `src/server/cluster_nodes.go`; the bootstrap path
   encrypts the payload, validates shared credentials and TLS files, applies
   cluster configuration, records the node join, and schedules restart. Tests
   cover join lifecycle and bootstrap cryptography; primary-session validation
   remains required.
-- [ ] Configuration writes and cluster sync are documented as unfinished in
-  `docs/configuration.md`, although AI.md PART 5 lines 8685 and 8759 and PART
-  10 line 15856 require source-aware writes and database-backed shared-setting
-  synchronization. The docs also say admin/API writes target named drop-ins
-  without source selection, contrary to that contract.
+- [ ] Configuration writes and cluster sync remain incomplete in production.
+  `persistEffectiveConfigKeys` is called by `SaveDatabaseSettings` and
+  `SaveLogSettings`, but the other administrator/API settings save paths do
+  not call it; shared-setting database synchronization is also absent from
+  `src/config` (only cluster-leave generation writes `server.d/cluster.yml`).
+  `docs/configuration.md` now states the required source-aware and sync
+  contract and identifies this implementation gap. AI.md PART 5's
+  Configuration Storage and Config Sync sections and PART 30 require these
+  behaviors.
 - [x] The admin `/agents/{name}` route now renders an owner-scoped detail
   page with persisted peer IP, heartbeat uptime, interval-based sample health,
   connected duration, tag/token/removal controls, and ordered `/report`
@@ -75,12 +85,12 @@ These checks do not complete the open feature and parity findings below.
   paths, and an outdated coverage status.
 - [x] `README.md` documented a Makefile target forbidden by PART 26; it now
   lists only the supported build and test commands.
-- [ ] `docs/configuration.md` explicitly says its exhaustive key-by-key
-  reference is incomplete. AI.md PART 5 lines 8661-8685 and PART 30 line
-  54125 require every option, including type, default, restart behavior and
-  meaning, plus the documented source-aware write and cluster-sync behavior.
-  The current guide also describes those writes and synchronization as
-  implementation limits instead of documenting the required operator behavior.
+- [x] `docs/configuration.md` now includes the omitted PART 5 organization,
+  custom-domain and custom-domain scheduler keys, including type-inferable
+  defaults, meanings and restart requirements. The guide documents the
+  required source-aware write and Cluster Mode synchronization contract and
+  distinguishes the remaining implementation gap. AI.md PART 5's
+  Configuration Key Reference and PART 30's configuration-guide contract.
 - [x] `docs/agents.md` and `docs/index.md` now document the current agent
   setup/configuration and provide the required Quick Start and Features
   sections.

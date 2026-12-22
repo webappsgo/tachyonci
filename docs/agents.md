@@ -16,10 +16,12 @@ TachyonCI stores only its SHA-256 hash. Use the rotate action if the command or
 token is lost or exposed.
 
 The machine token is a regular `adm_` or `usr_` token with `scope: agent` and
-is limited to that agent's registration, heartbeat, report, and binary-download
-routes. This send-only agent cannot poll for server instructions or use account
-management routes. User management requires the
-owner's bearer API token; the agent token must not be used for management calls.
+is limited to that agent's registration, heartbeat, report, policy-poll, and
+binary-download routes. The agent can poll `GET /policy?after_seq={n}`, but
+the current project defines no instruction types, so the server returns an
+empty list and the agent does not receive or execute commands. Agent tokens
+cannot use account management routes. User management requires the owner's
+bearer API token; the agent token must not be used for management calls.
 
 ## Agent API
 
@@ -40,6 +42,7 @@ or owner account token respectively.
 | POST | `/register` | Register the machine using its agent token |
 | POST | `/heartbeat` | Report uptime, collection interval, version, and agent update status |
 | POST | `/report` | Submit up to `collection.batch_size` ordered metric samples using the agent token |
+| GET | `/policy?after_seq={n}` | Poll signed instructions; currently returns an empty list because IDEA.md defines no instruction types |
 
 Management `PATCH /{name}` accepts optional `name` and `tags` fields. Omitted
 fields stay unchanged. `labels` can be supplied at machine registration but is
@@ -82,10 +85,14 @@ sets how many samples the agent retains while offline; it drops the oldest
 first. Agents with no heartbeat or report for 90 seconds appear offline. The
 owner can read metric history; an agent token cannot.
 
-Downloads from `https://YOUR_SERVER/agent/binaries/{name}` require any valid agent-scoped bearer
-token. The server serves only published agent binaries with a matching
-SHA-256 entry in the release checksum file. The `https://YOUR_SERVER/api/autodiscover` response
-advertises available platform versions and checksums.
+Downloads use the agent's scoped API base:
+`https://YOUR_SERVER/api/{api_version}/server/{admin_path}/agents/agent/binaries/{project_name}-agent-{os}-{arch}`
+for an admin agent or `https://YOUR_SERVER/api/{api_version}/users/agents/agent/binaries/{project_name}-agent-{os}-{arch}`
+for a user agent. Replace `{api_version}` with `server.api_version` (default
+`v1`) in both paths. The request must use that agent's own bearer token. The server
+serves only published binaries with a matching SHA-256 entry in the release
+checksum file. The `https://YOUR_SERVER/api/autodiscover` response advertises
+available platform versions and checksums.
 
 ## Local configuration
 

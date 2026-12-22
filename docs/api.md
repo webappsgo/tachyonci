@@ -574,23 +574,27 @@ payload examples are in the [Agent guide](agents.md).
 | Method | Path | Access |
 |--------|------|--------|
 | GET, POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents` | Administrator |
-| GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}` | Administrator |
-| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}/token` | Administrator |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{id}/metrics` | Administrator |
+| GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{name}` | Administrator |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{name}/token` | Administrator |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{name}/metrics` | Administrator |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/{register,heartbeat,report}` | Admin-scoped agent token |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/agents/policy?after_seq={n}` | Admin-scoped agent token; currently returns an empty instruction list |
 | GET, POST | `https://YOUR_SERVER/api/v1/users/agents` | Authenticated user |
-| GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/users/agents/{id}` | Authenticated user; owner scoped |
-| POST | `https://YOUR_SERVER/api/v1/users/agents/{id}/token` | Authenticated user; owner scoped |
-| GET | `https://YOUR_SERVER/api/v1/users/agents/{id}/metrics` | Authenticated user; owner scoped |
+| GET, PATCH, DELETE | `https://YOUR_SERVER/api/v1/users/agents/{name}` | Authenticated user; owner scoped |
+| POST | `https://YOUR_SERVER/api/v1/users/agents/{name}/token` | Authenticated user; owner scoped |
+| GET | `https://YOUR_SERVER/api/v1/users/agents/{name}/metrics` | Authenticated user; owner scoped |
 | POST | `https://YOUR_SERVER/api/v1/users/agents/{register,heartbeat,report}` | User-scoped agent token |
-| GET, HEAD | `https://YOUR_SERVER/agent/binaries/{name}` | Any valid agent-scoped bearer token |
+| GET | `https://YOUR_SERVER/api/v1/users/agents/policy?after_seq={n}` | User-scoped agent token; currently returns an empty instruction list |
+| GET, HEAD | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/agents/agent/binaries/{project_name}-agent-{os}-{arch}` | Admin agent's own bearer token |
+| GET, HEAD | `https://YOUR_SERVER/api/{api_version}/users/agents/agent/binaries/{project_name}-agent-{os}-{arch}` | User agent's own bearer token |
 
 Agent management API paths return a JSON `ok`/`data` envelope. Agent tokens
 are stored as SHA-256 hashes and are shown only when created or rotated.
 Organization-scoped agent routes are not currently implemented.
 
-The TachyonCI agent is send-only: its API has no server-to-agent policy or
-instruction route.
+The agent policy route accepts a non-negative `after_seq` and returns an empty
+list in this project. IDEA.md defines no server-to-agent instruction types, so
+the send-only agent does not receive or execute instructions.
 
 ## Credentials and notifications
 
@@ -795,7 +799,7 @@ GraphQL `mcpHelp` field.
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |
 | GET | `https://YOUR_SERVER/crumbIssuer/api/json` | Authenticated Jenkins-shaped crumb response; full Jenkins CSRF compatibility is incomplete |
-| POST | `https://YOUR_SERVER/api/v1/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json`, caps bodies at 1 MiB (`413` above the limit), rejects other media types with `415`, and returns an empty `401` for failed verification |
+| POST | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json`, caps bodies at 1 MiB (`413` above the limit), rejects other media types with `415`, and returns an empty `401` for failed verification |
 
 The OpenAPI document is served as JSON; there is no YAML endpoint. Individual
 operations can declare other request media types, including multipart avatar

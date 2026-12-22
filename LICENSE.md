@@ -59,6 +59,9 @@ This software includes the following third-party libraries:
 | github.com/ProtonMail/go-crypto | v1.5.2 | BSD-3-Clause | See upstream copyright notices |
 | github.com/agnivade/levenshtein | v1.2.1 | MIT | See upstream copyright notices |
 | github.com/akamai/AkamaiOPEN-edgegrid-golang/v14 | v14.1.0 | Apache-2.0 | See upstream copyright notices |
+| charm.land/bubbles/v2 | v2.2.2 | MIT | See upstream copyright notices |
+| charm.land/bubbletea/v2 | v2.4.1 | MIT | See upstream copyright notices |
+| charm.land/lipgloss/v2 | v2.1.1 | MIT | See upstream copyright notices |
 | github.com/alibabacloud-go/alibabacloud-gateway-pop | v0.1.6 | Apache-2.0 | See upstream copyright notices |
 | github.com/alibabacloud-go/alibabacloud-gateway-spi | v0.0.5 | Apache-2.0 | See upstream copyright notices |
 | github.com/alibabacloud-go/darabonba-array | v0.1.0 | Apache-2.0 | See upstream copyright notices |
@@ -73,6 +76,7 @@ This software includes the following third-party libraries:
 | github.com/alibabacloud-go/tea-utils/v2 | v2.0.9 | Apache-2.0 | See upstream copyright notices |
 | github.com/aliyun/credentials-go | v1.4.7 | Apache-2.0 | See upstream copyright notices |
 | github.com/antlr4-go/antlr/v4 | v4.13.0 | BSD-3-Clause | See upstream copyright notices |
+| github.com/atotto/clipboard | v0.1.4 | BSD-3-Clause | See upstream copyright notices |
 | github.com/aws/aws-sdk-go-v2 | v1.49.0 | Apache-2.0 | See upstream copyright notices |
 | github.com/aws/aws-sdk-go-v2 | v1.49.0 | BSD-3-Clause | See upstream copyright notices |
 | github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream | v1.7.29 | Apache-2.0 | See upstream copyright notices |
@@ -99,6 +103,7 @@ This software includes the following third-party libraries:
 | github.com/aymanbagabas/go-osc52/v2 | v2.0.1 | MIT | See upstream copyright notices |
 | github.com/aziontech/azionapi-go-sdk | v0.148.0 | MIT | See upstream copyright notices |
 | github.com/baidubce/bce-sdk-go | v0.9.279 | Apache-2.0 | See upstream copyright notices |
+| github.com/bits-and-blooms/bitset | v1.24.6 | BSD-3-Clause | See upstream copyright notices |
 | github.com/beevik/etree | v1.8.1 | BSD-2-Clause | See upstream copyright notices |
 | github.com/benbjohnson/clock | v1.3.5 | MIT | See upstream copyright notices |
 | github.com/bodgit/gssapi | v0.0.4 | BSD-3-Clause | See upstream copyright notices |
@@ -107,11 +112,16 @@ This software includes the following third-party libraries:
 | github.com/cenkalti/backoff/v4 | v4.3.0 | MIT | See upstream copyright notices |
 | github.com/cenkalti/backoff/v5 | v5.0.3 | MIT | See upstream copyright notices |
 | github.com/cespare/xxhash/v2 | v2.3.0 | MIT | See upstream copyright notices |
-| github.com/charmbracelet/colorprofile | v0.2.3-0.20250311203215-f60798e515dc | MIT | See upstream copyright notices |
+| github.com/charmbracelet/colorprofile | v0.4.3 | MIT | See upstream copyright notices |
 | github.com/charmbracelet/lipgloss | v1.1.1 | MIT | See upstream copyright notices |
-| github.com/charmbracelet/x/ansi | v0.8.0 | MIT | See upstream copyright notices |
+| github.com/charmbracelet/ultraviolet | v0.0.0-20261204153200-39a299002c94 | MIT | See upstream copyright notices |
+| github.com/charmbracelet/x/ansi | v0.12.0 | MIT | See upstream copyright notices |
 | github.com/charmbracelet/x/cellbuf | v0.0.13-0.20250311204145-2c3ea96c31dd | MIT | See upstream copyright notices |
-| github.com/charmbracelet/x/term | v0.2.1 | MIT | See upstream copyright notices |
+| github.com/charmbracelet/x/term | v0.2.2 | MIT | See upstream copyright notices |
+| github.com/charmbracelet/x/termios | v0.1.1 | MIT | See upstream copyright notices |
+| github.com/charmbracelet/x/windows | v0.2.2 | MIT | See upstream copyright notices |
+| github.com/clipperhouse/displaywidth | v0.11.0 | MIT | See upstream copyright notices |
+| github.com/clipperhouse/uax29/v2 | v2.7.0 | MIT | See upstream copyright notices |
 | github.com/clbanning/mxj/v2 | v2.7.0 | MIT | See upstream copyright notices |
 | github.com/cloudflare/circl | v1.6.5 | BSD-3-Clause | See upstream copyright notices |
 | github.com/cncf/xds/go | v0.0.0-20260202195803-dba9d589def2 | Apache-2.0 | See upstream copyright notices |
@@ -125,7 +135,7 @@ This software includes the following third-party libraries:
 | github.com/dnsimple/dnsimple-go/v10 | v10.0.0 | MIT | See upstream copyright notices |
 | github.com/docker/go-connections | v0.8.2 | Apache-2.0 | See upstream copyright notices |
 | github.com/docker/go-units | v0.5.0 | Apache-2.0 | See upstream copyright notices |
-| github.com/dustin/go-humanize | v1.0.1 | MIT | See upstream copyright notices |
+| github.com/dustin/go-humanize | v1.1.0 | MIT | See upstream copyright notices |
 | github.com/emirpasic/gods | v1.18.1 | BSD-2-Clause | See upstream copyright notices |
 | github.com/envoyproxy/go-control-plane/envoy | v1.39.1-0.20260819172001-e6e3fd93e4be | Apache-2.0 | See upstream copyright notices |
 | github.com/envoyproxy/protoc-gen-validate | v1.3.3 | Apache-2.0 | See upstream copyright notices |
@@ -227,11 +237,11 @@ This software includes the following third-party libraries:
 | github.com/linode/linodego/v2 | v2.11.0 | MIT | See upstream copyright notices |
 | github.com/liquidweb/liquidweb-cli | v0.6.10 | Apache-2.0 | See upstream copyright notices |
 | github.com/liquidweb/liquidweb-go | v1.6.4 | Apache-2.0 | See upstream copyright notices |
-| github.com/lucasb-eyer/go-colorful | v1.2.0 | MIT | See upstream copyright notices |
+| github.com/lucasb-eyer/go-colorful | v1.4.1 | MIT | See upstream copyright notices |
 | github.com/magiconair/properties | v1.18.12 | BSD-2-Clause | See upstream copyright notices |
-| github.com/mattn/go-isatty | v0.0.24 | MIT | See upstream copyright notices |
-| github.com/mattn/go-runewidth | v0.0.16 | MIT | See upstream copyright notices |
+| github.com/mattn/go-runewidth | v0.0.31 | MIT | See upstream copyright notices |
 | github.com/mattermost/xml-roundtrip-validator | v0.1.0 | Apache-2.0 | See upstream copyright notices |
+| github.com/muesli/cancelreader | v0.2.2 | MIT | See upstream copyright notices |
 | github.com/microcosm-cc/bluemonday | v1.0.27 | BSD-3-Clause | See upstream copyright notices |
 | github.com/miekg/dns | v1.1.73 | BSD-3-Clause | See upstream copyright notices |
 | github.com/mimuret/golang-iij-dpf | v0.9.1 | MIT | See upstream copyright notices |
@@ -275,10 +285,11 @@ This software includes the following third-party libraries:
 | github.com/regfish/regfish-dnsapi-go | v0.2.0 | MIT | See upstream copyright notices |
 | github.com/redis/go-redis/v9 | v9.24.1 | BSD-2-Clause | See upstream copyright notices |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause | See upstream copyright notices |
-| github.com/rivo/uniseg | v0.4.7 | MIT | See upstream copyright notices |
+| github.com/rivo/uniseg | v0.4.8-0.20261110175422-3a370411ca06 | MIT | See upstream copyright notices |
 | github.com/russellhaering/goxmldsig | v1.6.1 | Apache-2.0 | See upstream copyright notices |
 | github.com/sacloud/sacloud-sdk-go | v0.7.0 | Apache-2.0 | See upstream copyright notices |
 | github.com/sagikazarmark/slog-shim | v0.1.0 | BSD-3-Clause | See upstream copyright notices |
+| github.com/sahilm/fuzzy | v0.1.3 | MIT | See upstream copyright notices |
 | github.com/scaleway/scaleway-sdk-go | v1.39.0 | Apache-2.0 | See upstream copyright notices |
 | github.com/selectel/domains-go | v1.1.0 | Apache-2.0 | See upstream copyright notices |
 | github.com/selectel/go-selvpcclient/v5 | v5.0.0 | Apache-2.0 | See upstream copyright notices |
@@ -319,7 +330,7 @@ This software includes the following third-party libraries:
 | github.com/webappsgo/tachyonci |  | MIT | See upstream copyright notices |
 | github.com/x448/float16 | v0.8.4 | MIT | See upstream copyright notices |
 | github.com/xanzy/ssh-agent | v0.3.3 | Apache-2.0 | See upstream copyright notices |
-| github.com/xo/terminfo | v0.0.0-20220910002029-abceb7e1c41e | MIT | See upstream copyright notices |
+| github.com/xo/terminfo | v1.0.0 | MIT | See upstream copyright notices |
 | github.com/yandex-cloud/go-genproto | v0.139.0 | MIT | See upstream copyright notices |
 | github.com/yandex-cloud/go-sdk/services/dns | v0.0.112 | MIT | See upstream copyright notices |
 | github.com/yandex-cloud/go-sdk/v2 | v2.191.0 | MIT | See upstream copyright notices |
@@ -348,7 +359,7 @@ This software includes the following third-party libraries:
 | golang.org/x/net | v0.64.0 | BSD-3-Clause | See upstream copyright notices |
 | golang.org/x/oauth2 | v0.38.0 | BSD-3-Clause | See upstream copyright notices |
 | golang.org/x/sync | v0.25.0 | BSD-3-Clause | See upstream copyright notices |
-| golang.org/x/sys | v0.50.0 | BSD-3-Clause | See upstream copyright notices |
+| golang.org/x/sys | v0.51.0 | BSD-3-Clause | See upstream copyright notices |
 | golang.org/x/term | v0.48.0 | BSD-3-Clause | See upstream copyright notices |
 | golang.org/x/text | v0.44.0 | BSD-3-Clause | See upstream copyright notices |
 | golang.org/x/time | v0.16.0 | BSD-3-Clause | See upstream copyright notices |

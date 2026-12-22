@@ -80,8 +80,9 @@ before relying on them.
   requires configured SMTP and sends one message to the selected contact role.
 - Security reports are encrypted at rest and use the security report workflow;
   maintainer notification with per-admin PGP encryption remains incomplete.
-- MCP tool routing covers only a subset of the API. Shared request rate limits
-  apply to MCP; full token-scope and audit integration remain incomplete.
+- MCP tool routing covers only a subset of the API. Named token scopes filter
+  tools and authorize operations; the complete shared API limiter and audit
+  pipeline remain incomplete.
 - Build isolation, multi-user isolation, workload fairness, provider
   provisioning, and several security controls remain incomplete.
 - Shell completion, native service lifecycle commands, and backup and restore

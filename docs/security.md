@@ -294,7 +294,10 @@ The MCP endpoint requires a bearer API token on every request, ignores browser
 cookies, accepts POST only, checks the request Origin, and enforces a 1 MiB
 request-body limit. It currently exposes only a subset of API operations. MCP
 requests do not yet pass through a complete shared API limiter/audit pipeline,
-and named token scopes are not implemented. See
+but named token scopes do apply to MCP tools and operations: `read` permits
+read-only tools, `read-write` excludes server administration and deletion, and
+`global` permits the full API scope. Tool discovery and invocation both enforce
+those scopes. See
 [MCP help](https://YOUR_SERVER/server/help/mcp).
 
 MCP and browser WebSocket Origin checks compare against the server's own-origin
@@ -306,7 +309,7 @@ WebSocket access to arbitrary origins.
 
 ## Webhooks
 
-The webhook route is `POST https://YOUR_SERVER/api/v1/webhooks/{provider}`; it
+The webhook route is `POST https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` (default `v1`); it
 requires `Content-Type: application/json`, returns `413 Payload Too Large` for
 bodies over 1 MiB, and returns `415 Unsupported Media Type` otherwise. GitHub
 uses `X-Hub-Signature-256`, GitLab uses `X-GitLab-Token`, Bitbucket uses

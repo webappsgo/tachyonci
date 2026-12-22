@@ -53,6 +53,20 @@ Each remote artifact is pinned to the connection used when it was stored.
 Connections referenced by a project or retained artifact cannot be updated or
 revoked until the project is unbound and its artifacts are deleted or expire.
 
+## Inbound provider webhooks
+
+GitHub, GitLab, Bitbucket, Gitea, and Forgejo use the versioned
+`POST /api/{api_version}/webhooks/{provider}` route. Each provider has its own
+32-byte signing secret at `webhooks.{provider}.secret` in `secrets.yml`.
+TachyonCI creates missing secrets at startup and stores them encrypted; they
+are never returned by an API or written to logs. Configure each Git provider
+with the matching secret read from `secrets.yml`. A provider's secret does not
+authenticate another provider. To rotate a secret, blank only that provider's
+key and restart the server, then update the provider's webhook configuration.
+Requests must be JSON, no larger than 1 MiB, and use the provider's documented
+signature header. Unsigned, invalid, or provider-mismatched deliveries fail
+closed.
+
 ## External identity providers
 
 Administrators configure OIDC, LDAP, and SAML providers under
@@ -111,8 +125,10 @@ account. Federation between TachyonCI instances is not implemented.
 
 ## Source-control webhooks
 
-The receiver is `POST https://YOUR_SERVER/api/v1/webhooks/{provider}`. The provider path must
-match the provider headers. GitHub push and opened/synchronized
+The receiver is `POST https://YOUR_SERVER/api/{api_version}/webhooks/{provider}`.
+The API version comes from `server.api_version` (default `v1`). The provider
+path must match the provider headers; a mismatch or unsupported provider
+returns `404 Not Found`. GitHub push and opened/synchronized
 pull request deliveries require `X-Hub-Signature-256`; GitLab push and merge
 request events use `X-GitLab-Token`; Bitbucket push and pull request events use
 `X-Hub-Signature: sha256=<hex>`; Gitea push and pull request events use
@@ -121,6 +137,9 @@ are required. Requests must use `Content-Type: application/json`; bodies over
 1 MiB receive `413 Payload Too Large`, and other media types receive
 `415 Unsupported Media Type`.
 Missing or invalid signatures receive an empty `401 Unauthorized` response.
+Rejected signatures, provider mismatches, and unsupported providers create a
+`webhook.inbound_rejected` audit event containing only the provider and a
+fixed reason code.
 
 Matching repository URLs trigger queued builds and receive `202 Accepted`.
 Ping, ignored action, branch deletion, and unsupported event deliveries receive
@@ -156,10 +175,14 @@ with `POST https://YOUR_SERVER/api/v1/notifications/{notification_id}/test`.
 | `https://YOUR_SERVER/api/v1/server/swagger` | Generated OpenAPI JSON route |
 | `https://YOUR_SERVER/server/docs/swagger` | Swagger UI |
 | `https://YOUR_SERVER/api/v1/server/graphql` | Public, read-only GraphQL endpoint with REST-equivalent `health` data (maintenance and self-healing state, dynamic checks, and 64-bit stats), visibility-filtered `user`, public `security`, `securityPolicy`, and `securityThanks` queries; it has no mutations |
-| `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
+| `https://YOUR_SERVER/server/docs/graphql` | GraphiQL interactive query explorer |
 | `https://YOUR_SERVER/api/v1/server/mcp` | Authenticated MCP Streamable HTTP endpoint; tool coverage is partial |
 | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; not the Jenkins REST API |
 | `https://YOUR_SERVER/crumbIssuer/api/json` | Authenticated Jenkins-shaped crumb handler; not full Jenkins CSRF compatibility |
+
+Swagger UI and GraphiQL use the server's visitor theme cookie, falling back to
+the configured default theme. Their generated stylesheets use the shared
+semantic palette and follow the operating system when the theme is automatic.
 
 TachyonCI does not currently load Jenkins plugins or implement the full Jenkins
 REST, Blue Ocean, CLI, or plugin API. Users can manage encrypted cloud, private-server, and storage connection metadata, and set best-effort monthly budgets. TachyonCI does not yet synchronize provider billing data or provision cloud capacity. The hourly-instance destroy-all endpoint returns `503` until a provider cleanup backend is available. External OIDC, LDAP, and SAML identity providers are supported for browser and API sign-in; see the provider setup and limitations in [Security](security.md) and [Configuration](configuration.md). Instance federation is not provided.
@@ -216,4 +239,4 @@ resolve.
 Ordinary browser tabs activate a waiting worker without an install-app update
 prompt and reload only when the build-stamp safety check allows it.
 
-Tor and I2P addresses are included in autodiscovery only when the corresponding `tor.expose` or `i2p.expose` setting is enabled and that provider is running. Tor hosting is available when the Tor binary is found; I2P requires the feature to be enabled and a usable managed i2pd binary or external SAM bridge. Overlay requests use the overlay hostname and HTTP semantics. Unimplemented paths under `/.well-known/` return `404`. WebFinger and mobile app associations are not enabled. OIDC provider discovery is fetched from the configured identity provider and is not published by this server.
+Tor starts only when `tor.enabled` is true and the Tor binary is available. I2P starts only when `i2p.enabled` is true and a usable managed i2pd binary or external SAM bridge is available. Tor and I2P addresses are included in autodiscovery only when the corresponding `tor.expose` or `i2p.expose` setting is enabled and that provider is running. Overlay requests use the overlay hostname and HTTP semantics. Unimplemented paths under `/.well-known/` return `404`. WebFinger and mobile app associations are not enabled. OIDC provider discovery is fetched from the configured identity provider and is not published by this server.

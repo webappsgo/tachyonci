@@ -15,8 +15,7 @@ that segment. Registered admin routes include:
 | Database | `https://YOUR_SERVER/server/administration/database` | Review the active database driver and connection fields, test a connection, and save settings for activation at the next server start; secrets are write-only |
 | Announcements | `https://YOUR_SERVER/server/administration/announcements` | Enable or disable site-wide announcements, edit the complete scheduled message list, and delete messages; changes use CSRF-protected forms |
 | Footer | `https://YOUR_SERVER/server/administration/footer` | Edit custom footer HTML, inspect its sanitized preview, and see the rendered result; an empty submission restores configured default content |
-| Branding | `https://YOUR_SERVER/server/administration/branding` | Edit the application name, tagline, default theme, and accent color |
-| Site verification | `https://YOUR_SERVER/server/administration/seo` | Set validated search engine, service, and custom verification meta tags |
+| Branding | `https://YOUR_SERVER/server/administration/branding` | Edit the application name, tagline, default theme, accent color, images, and validated search engine and custom verification meta tags |
 | SSL/TLS | `https://YOUR_SERVER/server/administration/ssl` | Configure HTTPS and Let's Encrypt, update encrypted DNS credentials, inspect certificate status, and request renewal |
 | Email | `https://YOUR_SERVER/server/administration/email` | Configure SMTP sender/connection details, send a test message, and save credentials to encrypted secrets storage |
 | Email templates | `https://YOUR_SERVER/server/administration/email/templates`, `https://YOUR_SERVER/server/administration/email/templates/{name}` | Browse and edit embedded or custom templates; save and preview with CSRF-protected POST forms, send a test message, or reset by typing the exact template name |
@@ -202,7 +201,7 @@ SMTP settings are available at `https://YOUR_SERVER/server/{admin_path}/email` a
 `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email` routes. Passwords are encrypted
 in `secrets.yml` and never returned. User-registration invitations are managed at
 `https://YOUR_SERVER/server/{admin_path}/users/invites`; choose the regular-user role (`user`, `moderator`, or `admin`; `admin` does not grant Server Admin access), create and revoke forms without JavaScript, redirect with `303`, and show a new code only once through a short-lived, owner-bound view cookie. The selected role is applied when the invite is accepted. Anonymous server-admin invitations are managed separately at
-`https://YOUR_SERVER/server/{admin_path}/admins/invite`; each administrator sees and revokes only invites they created. Invite status is `active`, `used`, `revoked`, or `expired`; their API list never includes the URL or its hash.
+`https://YOUR_SERVER/server/{admin_path}/admins`, which lists only invitations created by the signed-in administrator. The create form posts to `POST /server/{admin_path}/admins/invite`; that action is POST-only and a GET receives `405 Method Not Allowed`. Each administrator can revoke only their own invitations. Invite status is `active`, `used`, `revoked`, or `expired`; the API list never includes the URL or its hash.
 
 With multi-user mode enabled, `POST https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users`
 creates a pending user record from a username, required email, and optional
