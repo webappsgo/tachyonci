@@ -121,6 +121,12 @@ use configurable token-prefix and global budgets, defaulting to 20 per token
 prefix and 1,000 globally per 15-minute window. Rate-limit rejections are
 recorded as security events.
 
+Changing an administrator password updates `admins` in `users.db` and the
+session record in `server.db`. The signed-in session is refreshed to the
+password-change timestamp; other sessions are revoked. If session cleanup is
+interrupted after the password commit, older sessions fail authentication and
+the administrator signs in again with the new password.
+
 ## Sign in
 
 The browser sign-in page is `https://YOUR_SERVER/server/auth/login`. It authenticates server

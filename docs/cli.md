@@ -163,6 +163,10 @@ stdout fails while writing the requested output.
 healthy. When unhealthy or unreachable, it writes the reason to stderr and
 exits with code `1`.
 
+`tachyonci --maintenance mode MODE` prints the canonical mode after updating
+`server.mode`. If stdout fails while writing the result, the command exits
+with code `74`.
+
 `tachyonci --maintenance backup test [file]` verifies the newest full backup
 and any present daily/hourly incrementals with their bases. Supplying `file`
 tests only that archive and its base. Encrypted sets use one password from
