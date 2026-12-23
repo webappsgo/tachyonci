@@ -1108,6 +1108,13 @@ supported generated secret and restart to request regeneration; only the
 rotation commands explicitly defined in AI.md are supported for manual
 rotation.
 
+On startup, the legacy shared `server.security.webhook_secret` is copied to
+each provider's `webhooks.{provider}.secret` only when that provider has no
+secret already. A provider-specific value wins. The shared key is then removed
+from its source after a `.bak` copy; an empty shared value is discarded so
+missing provider secrets are generated normally. The migration audit event
+records key names only.
+
 Within a configuration string, `${NAME}` and `${NAME:-default}` are expanded
 from the environment after files are merged. An unset name without a default
 becomes an empty string. These references are evaluated at configuration load

@@ -320,7 +320,7 @@ without changing its value, scope, or expiry.
 | POST | `https://YOUR_SERVER/api/v1/users/security/2fa/disable` | Authenticated user; provide `current_password` and exactly one of `totp_code` or `recovery_key` to disable TOTP; both proofs are checked before the recovery key is consumed |
 | POST | `https://YOUR_SERVER/api/v1/users/security/recovery-keys/ack` | Authenticated user; submit `{ "acknowledgement_id": "…", "acknowledged": true }` once to activate the exact pending TOTP or passkey credential |
 | GET | `https://YOUR_SERVER/api/v1/users/security/recovery` | Authenticated user; read remaining recovery-code status |
-| POST | `https://YOUR_SERVER/api/v1/users/security/recovery/regenerate` | Authenticated user; replace recovery codes and return them once |
+| POST | `https://YOUR_SERVER/api/v1/users/security/recovery/regenerate` | Authenticated user; `current_password` plus TOTP `totp_code` when TOTP is enabled, passkey `challenge_id` and `credential` for a passkey-only account, or password alone with no second factor; returns replacement recovery codes once |
 | GET | `https://YOUR_SERVER/api/v1/users/security/passkeys` | Authenticated user; list passkeys |
 | POST | `https://YOUR_SERVER/api/v1/users/security/passkeys/registration/start` | Authenticated user; verify the password and receive WebAuthn creation options plus a five-minute `challenge_id` |
 | POST | `https://YOUR_SERVER/api/v1/users/security/passkeys/registration/complete` | Authenticated user; submit `{ "challenge_id", "credential": {…}, "name" }`; receive one-time recovery keys and an acknowledgment ID while the passkey remains pending |
@@ -700,7 +700,10 @@ permanent conversion, batch unblock, export, and expired-entry purge at
 accepts `{"extend":"24h"}` for durations from one minute through 365 days;
 permanent conversion accepts `{"permanent":true}`. Batch unblock accepts
 1–500 addresses or CIDRs and reports unknown entries in `not_found`. The
-`/export` route downloads CSV by default or JSON with `?format=json`.
+create action accepts a required `ip`, optional `reason` (default `manual`),
+and optional `duration` from one minute through 365 days (`m`, `h`, or `d`);
+omitting duration creates a permanent block. An active duplicate returns 409.
+The `/export` route downloads CSV by default or JSON with `?format=json`.
 
 The project keypair is managed through the authenticated server-rendered admin
 page at `/server/{admin_path}/security/keypair`. CSRF-protected POST forms
@@ -799,7 +802,7 @@ GraphQL `mcpHelp` field.
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |
 | GET | `https://YOUR_SERVER/crumbIssuer/api/json` | Authenticated Jenkins-shaped crumb response; full Jenkins CSRF compatibility is incomplete |
-| POST | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json`, caps bodies at 1 MiB (`413` above the limit), rejects other media types with `415`, and returns an empty `401` for failed verification |
+| POST | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json` and a provider delivery id, caps bodies at 1 MiB (`413`), returns `400` for a missing id, `200` for a duplicate, `503` with `Retry-After` when storage or queueing fails, `415` for other media types, and an empty `401` for failed verification |
 
 The OpenAPI document is served as JSON; there is no YAML endpoint. Individual
 operations can declare other request media types, including multipart avatar

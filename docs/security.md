@@ -318,6 +318,12 @@ a raw SHA-256 HMAC digest. Every provider fails closed when signature
 verification cannot be completed. Keep webhook credentials private. A
 failed signature receives an empty `401 Unauthorized` response. A `202
 Accepted` response means a build was queued; it does not mean execution completed.
+Each provider request must include its delivery id (`X-GitHub-Delivery`,
+`X-Gitlab-Event-UUID`, `X-Gitea-Delivery`, `X-Forgejo-Delivery`, or Bitbucket's
+`X-Request-UUID`). Missing ids receive `400`; duplicate ids are acknowledged
+with `200` and are not processed again. The server records ids before queueing,
+keeps them for 24 hours, and returns `503` with `Retry-After` when storage or
+queueing fails.
 
 ## Public endpoints and data
 
