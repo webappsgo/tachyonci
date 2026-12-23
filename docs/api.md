@@ -509,7 +509,7 @@ The corresponding no-JavaScript pages are `https://YOUR_SERVER/users/infrastruct
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; returns `{ "nodes": [...] }` with public node identity, version, status, heartbeat, join time, and uptime fields; `last_heartbeat` is null before the first heartbeat and private IP addresses are omitted |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/tokens` | Server administrator; accepts a required RFC 1123 `hostname` and optional `label`, then returns the hostname-bound one-use join token once; only its SHA-256 hash is stored |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/join` | New node over HTTPS; accepts `{ "token", "version", "hostname" }`; consumes the hostname-bound token atomically and returns encrypted cluster bootstrap data |
-| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; copies and verifies shared data into local SQLite databases, re-encrypts stored credentials and ready privacy exports with a new standalone key, exports re-encrypted shared secrets to `secrets.yml`, archives remote-only tables in `db/remote-cluster-data.db`, materializes verified asset rows while skipping tombstones, and removes remote database credentials before switching to standalone mode; fails closed if data cannot be represented or verified |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; requires `{ "confirm": "LEAVE" }`; copies and verifies shared data into local SQLite databases, re-encrypts stored credentials and ready privacy exports with a new standalone key, exports re-encrypted shared secrets to `secrets.yml`, archives remote-only tables in `db/remote-cluster-data.db`, materializes verified asset rows while skipping tombstones, and removes remote database credentials before switching to standalone mode; success returns the node ID, `mode: standalone`, per-table exported row counts, and excluded-table destinations; `409 NOT_CLUSTERED` if already standalone or `409 LEAVE_IN_PROGRESS` during removal; fails closed if data cannot be represented or verified |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; returns public node identity and latest-heartbeat `system`, `database`, and `tor` sections; missing or older-than-90-second heartbeat data is null and marked degraded/unavailable without probing the remote node |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/settings` | Server administrator; reads or updates local cluster identity settings |
 | PUT, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/api-key` | Server administrator; set/replace or remove the shared cluster API key; the secret is never returned |
@@ -547,6 +547,10 @@ with schema and typed row data in `db/remote-cluster-data.db`. It persists share
 settings locally, verifies and installs mirrored assets while skipping tombstones,
 clears cluster-shared secrets, then removes this node from the shared cluster and
 switches to standalone mode. The local active `app_secrets` table remains empty.
+The successful leave response uses the standard JSON envelope. Its `data` object
+contains `node_id`, `mode: "standalone"`, `exported` entries with each SQLite
+table name and verified row count, and `excluded` entries with each non-row
+destination (`file` or `none`). It contains no row contents or secrets.
 
 The cluster API key is a 64–512 character printable ASCII bearer credential.
 Only its SHA-256 hash is stored in the shared database. It grants Server Admin
