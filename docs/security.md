@@ -280,8 +280,8 @@ Builds run in per-build Docker containers with no network by default. When an up
 Every build runs vulnerability, secret, license, and SBOM checks in the
 pinned local build-helper image. Trivy, Gitleaks, Syft, and the Go license
 checker versions and image digests are specified in `SPEC.md`; scanner database
-updates use the pinned Trivy database source and are validated before atomic
-installation. The server starts one restricted helper container for checkout,
+updates refresh the pinned Trivy vulnerability and Java database sources;
+both are validated before atomic installation. The server starts one restricted helper container for checkout,
 build, scans, and report generation. Missing tools, malformed output, scan
 failures, or report storage failures fail the build. Secret matches are not
 persisted in scanner results, and Gitleaks output is redacted. Manual scans

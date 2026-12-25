@@ -262,10 +262,10 @@ PART 5. Data types are apparent from the default value. “Restart required” i
 “Yes” only for settings listed by PART 5 “Smart Config Reload”; all other
 settings apply through live reload when the runtime supports that setting.
 Credential keys are marked “secret” and belong in `secrets.yml`. The database
-and cache key tables apply when those backends are configured. Organization
-and custom-domain settings are defined by the template but inactive here:
-SPEC.md enables PART 34 and disables PARTS 35 and 36. IDEA.md defines no
-additional project-specific server configuration keys.
+and cache key tables apply when those backends are configured. SPEC.md enables
+PART 34 and disables PARTS 35 and 36, so this reference lists no organization
+or custom-domain settings. IDEA.md defines no additional project-specific
+server configuration keys.
 
 #### `server.*`: Server identity
 
@@ -999,44 +999,6 @@ additional project-specific server configuration keys.
 |-----|---------|-------------|------------------|
 | `cluster.prune_after` | `1h` | The primary removes nodes with no heartbeat for this long; `0` disables automatic pruning | No |
 
-#### `org.*`: Organization policy (inactive; PART 35 is disabled)
-
-| Key | Default | Description | Restart required |
-|-----|---------|-------------|------------------|
-| `org.creation.mode` | `open` | Organization creation policy: `open`, `invite`, `admin_only`, or `disabled` | No |
-| `org.profile.default_visibility` | `public` | Default visibility for new organization profiles | No |
-| `org.members.default_role` | `member` | Default role assigned to new organization members | No |
-| `org.members.require_2fa` | `false` | Require two-factor authentication for organization members | No |
-| `org.members.allow_invites` | `true` | Allow organization members to invite others | No |
-| `org.tokens.max_expiry_days` | `365` | Maximum organization token lifetime in days | No |
-| `org.tokens.expiration_days` | `90` | Default organization token lifetime in days | No |
-| `org.invites.expiration_days` | `7` | Default organization invitation lifetime in days | No |
-
-#### `features.custom_domains.*`: Custom domains (inactive; PART 36 is disabled)
-
-| Key | Default | Description | Restart required |
-|-----|---------|-------------|------------------|
-| `features.custom_domains.max_domains_per_user` | `5` | Maximum custom domains per user; `0` means unlimited | No |
-| `features.custom_domains.max_domains_per_org` | `20` | Maximum custom domains per organization; `0` means unlimited | No |
-| `features.custom_domains.require_ssl` | `true` | Require TLS for every custom domain | No |
-| `features.custom_domains.allow_apex` | `true` | Allow apex domains | No |
-| `features.custom_domains.allow_subdomain` | `true` | Allow subdomains | No |
-| `features.custom_domains.allow_wildcard` | `false` | Allow wildcard domains | No |
-| `features.custom_domains.verification_ttl` | `24h` | Custom-domain verification token lifetime | No |
-| `features.custom_domains.reserved` | `["localhost", "*.local", "*.test", "*.example", "*.invalid"]` | Domain names that cannot be registered | No |
-| `features.custom_domains.blocked_patterns` | `[".*\\.(gov\\|mil\\|edu)$"]` | Regular expressions for domains that cannot be registered | No |
-
-#### `scheduler.*`: Custom-domain tasks (inactive; PART 36 is disabled)
-
-| Key | Default | Description | Restart required |
-|-----|---------|-------------|------------------|
-| `scheduler.custom_domain_verification.enabled` | `true` | Run custom-domain verification | No |
-| `scheduler.custom_domain_verification.schedule` | `"*/15 * * * *"` | Cron expression or `@every {duration}` | No |
-| `scheduler.custom_domain_ssl_renewal.enabled` | `true` | Run custom-domain TLS renewal | No |
-| `scheduler.custom_domain_ssl_renewal.schedule` | `"0 4 * * *"` | Cron expression or `@every {duration}` | No |
-| `scheduler.custom_domain_cleanup.enabled` | `true` | Run custom-domain cleanup | No |
-| `scheduler.custom_domain_cleanup.schedule` | `"0 5 * * *"` | Cron expression or `@every {duration}` | No |
-
 ### Legacy keys and upgrades
 
 
@@ -1421,6 +1383,20 @@ Provider definitions live in `server.auth.oidc.providers`,
 in `secrets.yml` and merged at startup; do not put secret values in source
 control.
 
+For OIDC, LDAP, and SAML providers, `auto_register` defaults to `false`, so a
+regular-user account must be pre-created and linked by stable `external_id` or
+explicitly provisioned by an administrator. When registration is enabled, every
+new external account still requires first-login username confirmation.
+`username_resolution.mode` defaults to `prompt_on_first_login`; the alternate
+`reject_if_conflict` mode asks for another username without suggesting one when
+the candidate is blocked or taken. `username_resolution.allow_custom_on_first_login`
+defaults to `true` and controls whether the user can edit the proposed username.
+`role_mapping` defaults to `{}` and maps provider groups to regular-user roles;
+`admin_groups` independently grants Server Admin access. Both mappings are
+re-evaluated at each external login. If multiple regular-user roles match, the
+precedence is `admin`, `moderator`, then `user`; no role match resolves to
+`user`.
+
 An OIDC provider needs an issuer, client ID, and client secret. It uses
 authorization code flow with PKCE and the configured `openid`, `profile`,
 and `email` scopes by default. `rp_initiated_logout` and
@@ -1560,8 +1536,8 @@ suffixes such as `GB`. CPU accepts `0.1` through `64`, process count accepts
 `1` through `65536`, and timeout accepts `1s` through `24h`. The timeout covers
 repository checkout, image pulling, container execution, and security scanning.
 
-The disk limit is enforced on the build container's writable layer. The host
-must use Docker Engine with `overlay2` on XFS mounted with `pquota`; TachyonCI
+The disk limit is enforced on the build container's writable layer. The build
+machine must use Docker Engine with `overlay2` on XFS mounted with `pquota`; TachyonCI
 probes this at startup and refuses builds if writes are not limited. Checkout
 response bytes and the resulting workspace are each capped at the configured
 disk size. The executor still clones into a server workspace before copying
@@ -1695,7 +1671,7 @@ are moved to `secrets.yml` during configuration loading, and the driver rejects
 token and `tls` query parameters. Plain HTTP is accepted only for loopback or
 private-network hosts, and hostnames must resolve exclusively to those
 addresses. `libsql://` and `https://` use normal certificate verification.
-Private CA certificates must be installed in the host's system trust store;
+Private CA certificates must be installed in the machine's system trust store;
 `db.ssl_ca` is ignored for libSQL and produces one warning.
 
 Local SQLite uses `{db_dir}/server.db` for server state and `{db_dir}/users.db`

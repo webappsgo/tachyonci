@@ -40,7 +40,7 @@ when the runner has no outbound network and `REQUIRE_OVERLAY=1` is unset.
 ## CI providers and local gates
 
 The repository includes native CI workflows for all five providers required
-by `AI.md` PART 28. The repository host runs its matching workflow:
+by `AI.md` PART 28. The repository's provider runs its matching workflow:
 
 | Provider | Workflow files |
 |----------|----------------|
@@ -49,6 +49,25 @@ by `AI.md` PART 28. The repository host runs its matching workflow:
 | Gitea Actions | `.gitea/workflows/` |
 | Forgejo Actions | `.forgejo/workflows/` |
 | Jenkins | `Jenkinsfile` |
+
+### Optional third-party container registry
+
+Each image publishing workflow can copy its published tags to another
+container registry. Set `DOCKER_USERNAME` to enable the copy. `DOCKER_REGISTRY`
+defaults to `docker.io`, and `DOCKER_ORG` defaults to `DOCKER_USERNAME`. The
+destination uses the repository name and the source image's tag.
+
+Configure `DOCKER_USERNAME`, `DOCKER_REGISTRY`, and `DOCKER_ORG` as repository
+or organization variables in GitHub, Gitea, and Forgejo, and configure the
+`DOCKER_TOKEN` secret in the same scope. In GitLab, configure them as CI/CD
+variables and mark `DOCKER_TOKEN` as masked and protected where appropriate.
+In Jenkins, provide the three non-secret values as environment values and add
+a Secret text credential whose ID is exactly `DOCKER_TOKEN`; the pipeline
+binds it only during registry login. The publishing workflow skips the copy
+when `DOCKER_USERNAME` is unset.
+
+The token must have write access to the destination registry. Do not print,
+commit, or pass it as a command-line argument.
 
 The GitHub, Gitea, and Forgejo `ci.yml`, `devel.yml`, `docker.yml`, and
 `docker-aio.yml` branch workflows ignore changes limited to Markdown files,
@@ -149,11 +168,11 @@ flags through the runner to select tests, for example
 `tests/e2e.sh -run '^Test02PublicPages'`. `tests/api.sh` targets an already-
 running server. The primary Go unit suite runs through `make test`.
 
-The Docker runner accepts `TACHYONCI_TEST_NETWORK` to select its network, with
-`CASCI_TEST_NETWORK` and then `TEST_NETWORK` as fallback aliases. The Incus
-runner accepts `TACHYONCI_INCUS_BOOT_WAIT` to set the boot wait; the legacy
-`CASCI_INCUS_BOOT_WAIT` variable is used only when the canonical variable is
-unset.
+The Docker runner creates a fresh project-prefixed network with an 8-character
+lowercase hexadecimal suffix for each run and removes it during cleanup. The
+Incus runner accepts `TACHYONCI_INCUS_BOOT_WAIT` to set the boot wait; the
+legacy `CASCI_INCUS_BOOT_WAIT` variable is used only when the canonical
+variable is unset.
 
 The browser suite builds the production image, starts the application and a
 pinned headless Chromium container on an isolated Docker network, and checks

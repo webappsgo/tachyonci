@@ -229,7 +229,7 @@ These are TachyonCI product routes beyond the common server routes defined by AI
 | POST | `/api/{api_version}/server/{admin_path}/nodes/join` | One-use hostname-bound node token or cluster API key | Join a server node to its cluster. | - | - |
 | POST | `/api/{api_version}/server/{admin_path}/nodes/tokens` | Server administrator | Generate a hostname-bound one-use node registration token. | - | - |
 | POST | `/api/{api_version}/nodes/{node_id}/heartbeat` | Node credential | Submit node health and capacity. | - | - |
-| POST | `/api/{api_version}/server/{admin_path}/nodes/{node_id}/drain` | Server administrator | Drain a worker node from new work. | - | - |
+| POST | `/api/{api_version}/server/{admin_path}/nodes/{node_id}/drain` | Server administrator | Drain the cluster node identified by `srv_nodes.id` from new work. | - | - |
 | POST | `/api/{api_version}/server/{admin_path}/nodes/leave` | Server administrator | Remove this server node from the cluster. | - | - |
 | GET, POST | `/api/{api_version}/server/{admin_path}/backup` | Server administrator | List safe archive metadata or create and verify a full backup; an optional password is write-only. | - | - (Authenticated) |
 | GET, PATCH | `/api/{api_version}/server/{admin_path}/backup/settings` | Server administrator | Read or partially update scheduled-backup enablement, hourly incremental enablement, retention policy, and import limits. | - | - (Authenticated) |

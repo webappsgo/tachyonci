@@ -101,11 +101,14 @@ use browser cookies or CSRF tokens. Its body is limited to 8 KiB and the token
 to 4 KiB; invalid tokens receive an OIDC `invalid_request` response.
 
 Each account stores one external identity using the provider source and stable
-subject, with cached groups and the last successful sync time. A local account
-can be linked through the server's onboarding flow and must select a local
-username. New external administrators also set and confirm a local fallback
-password during that browser-only step. An account cannot hold identities from
-multiple providers at once. The users and admins tables enforce uniqueness for
+subject, with cached groups and the last successful sync time. Every new
+external account completes first-login username confirmation before creation.
+With `auto_register: false` (the default), the local account must already exist
+and be linked by `external_id`, or an administrator must provision it; enabling
+registration allows the browser confirmation flow to create the account. New
+external administrators also set and confirm a local fallback password during
+that browser-only step. An account cannot hold identities from multiple
+providers at once. The users and admins tables enforce uniqueness for
 each non-null `(source, external_id)` pair. During an upgrade, duplicate pairs
 are preserved, reported once per startup, and refused at sign-in until an
 administrator resolves them; migration retries the unique index on later
@@ -188,7 +191,6 @@ with `POST https://YOUR_SERVER/api/v1/notifications/{notification_id}/test`.
 | `https://YOUR_SERVER/server/docs/graphql` | GraphiQL interactive query explorer |
 | `https://YOUR_SERVER/api/v1/server/mcp` | Authenticated MCP Streamable HTTP endpoint; tool coverage is partial |
 | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; not the Jenkins REST API |
-| `https://YOUR_SERVER/crumbIssuer/api/json` | Authenticated Jenkins-shaped crumb handler; not full Jenkins CSRF compatibility |
 
 Swagger UI and GraphiQL use the server's visitor theme cookie, falling back to
 the configured default theme. Their generated stylesheets use the shared

@@ -194,6 +194,10 @@ shows localized labels. Configuration keys and values are not included.
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/account` | Setup-token Bearer | Create the primary administrator; the API token is issued separately by the next setup step |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/token` | Setup-token Bearer | Generate or replace the one-time `adm_` API token. The token is returned only in this response; retrying before setup advances revokes the previous value and returns a replacement |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/config` | Setup-token Bearer | Save server configuration |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/settings` | Server administrator bearer token | Read the editable general server settings under `data.settings.server` |
+| PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/settings` | Server administrator bearer token | Partially update general server settings; listener, mode, daemonization, and PID-file changes require restart |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/status` | Server administrator bearer token | Read version, start time, uptime, health, and sanitized check status codes |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/stats` | Server administrator bearer token | Read aggregate process, request, database, and capability-gated resource counts; unsupported metrics are null |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/security` | Setup-token Bearer | Save backup-encryption settings and choose optional TOTP enrollment |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/totp/setup` | Setup-token Bearer | Begin setup-scoped TOTP enrollment without a current-password check |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/setup/totp/verify` | Setup-token Bearer | Verify the TOTP code and return one-time recovery keys plus an acknowledgment ID |
@@ -366,9 +370,8 @@ without changing its value, scope, or expiry.
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/notifications/{notification_id}/read` | Administrator bearer token; mark one of the caller's notifications read |
 | GET, PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/notifications/preferences` | Administrator bearer token; read or update event-level delivery preferences |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/{admin_username}/notifications/ws` | Administrator bearer token; upgrade to the owner-scoped notification WebSocket |
-| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users` | Administrator; lists accounts |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users` | Administrator; lists regular users with optional `status` and `role` filters; items include only `id`, `username`, masked `email`, `status`, `role`, `two_factor_enabled`, `created_at`, and `last_login_at` |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users` | Administrator; creates a pending user record, emails or returns its single-use activation URL, and lets the user set their password (multi-user mode) |
-| GET, PUT, PATCH, DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/{id}` | Administrator; manages one account |
 | GET, POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/invites` | Administrator; list user-registration invites with `active`, `used`, `revoked`, or `expired` status, or create a username- and role-bound, single-use invite. `role` is optional and defaults to `user`; it must name an existing regular-user role in the catalogue (`admin` is not a Server Admin). Invalid or unknown roles return `422`. `expires_at` is optional RFC 3339, defaults to `user.registration.invite_expiration`, and must be within seven days; the raw code is returned once |
 | GET, DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/users/invites/{id}` | Administrator; inspect safe user-invite metadata or revoke a user invite |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/roles` | Administrator; list built-in and custom regular-user roles with their permission sets |
@@ -379,6 +382,11 @@ without changing its value, scope, or expiry.
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invite` | Administrator; create an anonymous server-admin invite and return its one-time URL |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites` | Administrator; list only the caller's own admin invites (`id`, `status`: `active`, `used`, `revoked`, or `expired`, `use_count`, `max_uses`, `expires_at`, `created_at`), without URLs or hashes |
 | DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/invites/{id}` | Administrator; revoke only the caller's own admin invite (`404` for another admin's invite) |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/count` | Administrator; return only the aggregate administrator count |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/{username}/disable` | Administrator; require a 10–500 character reason, disable the named account, and revoke its sessions |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/{username}/enable` | Administrator; require a 10–500 character reason and enable the named account |
+| DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/admins/{username}` | Administrator; require `{ "confirm": "{username}" }`; delete a non-primary administrator after exact-name confirmation |
+| GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users` | Administrator; list regular users with masked emails, status, role, two-factor state, creation time, and last login time; never exposes addresses or session details |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}` | Administrator; view masked details, the latest 20 login results, and 30 days of daily API request counts |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/disable` | Administrator; disable login and revoke active sessions |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/enable` | Administrator; enable the account, leaving it `pending_verification` when email verification is required but incomplete |
@@ -386,7 +394,9 @@ without changing its value, scope, or expiry.
 | DELETE | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}` | Administrator; body requires `confirm: true`, the exact username, and a 10–500 character reason; disables login, revokes sessions, and returns `202` with the 30-day `purge_after` time |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/sessions/revoke` | Administrator; revoke all active login sessions and return the number revoked |
 | PUT | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/role` | Administrator; assign an existing regular-user role from the role catalogue |
+| POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/moderation/users/{id}/password-reset` | Administrator; send a password-reset link without returning the link or a password |
 | GET, PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email` | Administrator; read safe SMTP settings or partially update nested `smtp` and `from` settings (password is write-only) |
+| GET, PATCH | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/security/auth` | Administrator; read or update the shared session, MFA, password-policy, and identity-provider availability settings |
 | POST | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email/test` | Administrator; queue a `[TEST]` message to the optional recipient (defaults to the authenticated administrator's email); returns `202` with a masked recipient, `422 RECIPIENT_REQUIRED`, or sanitized `502 EMAIL_DELIVERY_FAILED` |
 | GET | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email/templates` | Administrator; list template names, subjects, account classification, and default/custom status |
 | GET, PUT | `https://YOUR_SERVER/api/{api_version}/server/{admin_path}/email/templates/{name}` | Administrator; read or save a template's plain-text subject and body |
@@ -509,13 +519,14 @@ The corresponding no-JavaScript pages are `https://YOUR_SERVER/users/infrastruct
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes` | Server administrator; returns `{ "nodes": [...] }` with public node identity, version, status, heartbeat, join time, and uptime fields; `last_heartbeat` is null before the first heartbeat and private IP addresses are omitted |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/tokens` | Server administrator; accepts a required RFC 1123 `hostname` and optional `label`, then returns the hostname-bound one-use join token once; only its SHA-256 hash is stored |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/join` | New node over HTTPS; accepts `{ "token", "version", "hostname" }`; consumes the hostname-bound token atomically and returns encrypted cluster bootstrap data |
-| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; requires `{ "confirm": "LEAVE" }`; copies and verifies shared data into local SQLite databases, re-encrypts stored credentials and ready privacy exports with a new standalone key, exports re-encrypted shared secrets to `secrets.yml`, archives remote-only tables in `db/remote-cluster-data.db`, materializes verified asset rows while skipping tombstones, and removes remote database credentials before switching to standalone mode; success returns the node ID, `mode: standalone`, per-table exported row counts, and excluded-table destinations; `409 NOT_CLUSTERED` if already standalone or `409 LEAVE_IN_PROGRESS` during removal; fails closed if data cannot be represented or verified |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/leave` | Server administrator; requires `{ "confirm": "LEAVE" }`; copies and verifies registered shared tables, including `app_secrets`, into local SQLite databases, re-encrypts stored credentials and ready privacy exports with a new standalone key, exports re-encrypted shared `srv_secrets` values to `secrets.yml`, writes shared settings and verified asset rows to files while skipping tombstones, and removes remote database credentials before switching to standalone mode; success returns the node ID, `mode: standalone`, per-table exported row counts, and excluded-table destinations; `409 NOT_CLUSTERED` if already standalone or `409 LEAVE_IN_PROGRESS` during removal; fails closed if data cannot be represented or verified |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}` | Server administrator; returns public node identity and latest-heartbeat `system`, `database`, and `tor` sections; missing or older-than-90-second heartbeat data is null and marked degraded/unavailable without probing the remote node |
+| POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/{node_id}/drain` | Server administrator; `{node_id}` is the cluster node's `srv_nodes.id`; marks that node as draining from new work without changing heartbeat health; returns `data.status: draining`; `404` for an unknown node and `409` when shared remote cluster storage is unavailable |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/settings` | Server administrator; reads or updates local cluster identity settings |
 | PUT, DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/nodes/api-key` | Server administrator; set/replace or remove the shared cluster API key; the secret is never returned |
 | GET | `https://YOUR_SERVER/api/v1/server/cluster/identity` | Cluster API key; returns this node's identity, shared `cluster_id`, recorded `primary`/`member`/`standalone` role, primary URL, and join URL when this node is primary |
 | POST | `https://YOUR_SERVER/api/v1/nodes/register` | Worker registration token |
-| POST | `https://YOUR_SERVER/api/v1/nodes/{node_id}/heartbeat` | Registered worker node |
+| POST | `https://YOUR_SERVER/api/v1/nodes/{node_id}/heartbeat` | Registered cluster node (`srv_nodes.id`) |
 
 Successful node list and detail responses use the standard `{ "ok": true,
 "data": ... }` envelope. The detail response's system section contains CPU
@@ -541,12 +552,12 @@ field path. The joining node decrypts the response, writes its node-local
 configuration and secrets atomically, and restarts to apply the joined
 configuration. The `node_` token endpoint is distinct from the legacy worker
 registration route. Cluster heartbeats update the shared node record every 30 seconds. The authenticated node list returns public identity, status, version, heartbeat time, and uptime; node detail separates latest-heartbeat CPU, memory, disk, database, and Tor values into the documented sections. Missing or stale telemetry is nullable and degraded, and the GET does not probe remote nodes.
-Self-removal copies shared server and user data into staged local SQLite databases,
-verifies imported row counts and SQLite integrity, and archives remote-only tables
-with schema and typed row data in `db/remote-cluster-data.db`. It persists shared
-settings locally, verifies and installs mirrored assets while skipping tombstones,
-clears cluster-shared secrets, then removes this node from the shared cluster and
-switches to standalone mode. The local active `app_secrets` table remains empty.
+Self-removal copies every registered `usr_` and `srv_` table, including
+`app_secrets`, into staged local SQLite databases and verifies imported row counts.
+Cluster-only tables with no standalone table are excluded; shared settings, assets,
+and `srv_secrets` become local files. Secret values are re-encrypted under the new
+standalone key. After writing and verifying these local copies, the node removes
+itself from the shared cluster and switches to standalone mode.
 The successful leave response uses the standard JSON envelope. Its `data` object
 contains `node_id`, `mode: "standalone"`, `exported` entries with each SQLite
 table name and verified row count, and `excluded` entries with each non-row
@@ -641,6 +652,36 @@ counters and reports `checks.cache: error` and `features.cache.fallback: true`.
 Password-reset and registration counters use the same shared backend and local
 fallback.
 
+### Administrator Server Settings
+
+The general Server Settings API reads and partially updates the six fields on
+the Server Settings page. JSON uses the YAML tree under `server`; `port` is a
+string and accepts one listener port or an HTTP,HTTPS pair. `mode` accepts
+`production`, `development`, or `debug`. `address` accepts an IP address or
+host name, and `fqdn` accepts a host name or an empty string. `daemonize` and
+`pid` are booleans. Unknown fields return `400`; invalid values return `422`.
+Changing `fqdn` applies immediately. A changed port, address, mode,
+daemonization, or PID-file setting returns `restart_required: true` and takes
+effect after restart.
+
+```json
+{
+  "server": {
+    "port": "64580",
+    "mode": "production",
+    "fqdn": "ci.example.test",
+    "address": "[::]",
+    "daemonize": false,
+    "pid": true
+  }
+}
+```
+
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/api/{api_version}/server/{admin_path}/settings` | Server administrator |
+| PATCH | `/api/{api_version}/server/{admin_path}/settings` | Server administrator |
+
 ### Administrator Security Settings
 
 The server administrator Security Settings API uses the standard response
@@ -700,7 +741,9 @@ standard response envelope.
 
 The blocked-IP API supports list, create, detail, unblock, extension or
 permanent conversion, batch unblock, export, and expired-entry purge at
-`/api/{api_version}/server/{admin_path}/security/blocked-ips`. Extension
+`/api/{api_version}/server/{admin_path}/security/blocked-ips`. `GET
+/api/{api_version}/server/{admin_path}/security/blocked-ips/{ip}` returns one
+block; a CIDR path replaces `/` with `_`. Extension
 accepts `{"extend":"24h"}` for durations from one minute through 365 days;
 permanent conversion accepts `{"permanent":true}`. Batch unblock accepts
 1–500 addresses or CIDRs and reports unknown entries in `not_found`. The
@@ -755,7 +798,7 @@ endpoint returns `404` when no public key is present.
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance` | Server administrator; returns enabled-standard control assessments. Supported controls currently report `not_assessed`; this is not a certification result |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/standards` | Server administrator; list the 11 supported standards or enable/disable one with `{"standard":"gdpr","enabled":true}`; changes persist in `server.d/privacy.yml` and are audited |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/report` | Server administrator; queue an immutable assessment snapshot, optionally limited to one enabled `standard`; returns `202` with a report ID |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/report/{report_id}` | Server administrator; returns `202` while queued, `200` with the completed JSON snapshot, or `404` for an unknown ID; queued reports are recovered after restart |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/report/{report_id}` | Server administrator; returns `202` with `Retry-After` and no body while queued, then downloads the completed JSON snapshot as an attachment; unknown IDs return `404` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches` | Server administrator; list breach records with `limit` from 1 to 100 |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches` | Server administrator; create a breach with UTC timestamps, severity, type, summary, description, `affected_data`, detection method, optional `affected_count` (defaults to 0), and optional containment notes |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}` | Server administrator; read one breach record |
@@ -766,7 +809,7 @@ endpoint returns `404` when no public key is present.
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/resolve` | Server administrator; resolve the breach and optionally submit `root_cause` and `remediation` notes |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/affected` | Server administrator; read the estimated count, affected categories, and queued/sent/failed notification aggregates without user identities |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/timeline` | Server administrator; read persisted lifecycle events |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/report` | Server administrator; read the breach report |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/breaches/{breach_id}/report?authority=gdpr&format=json` | Server administrator; downloads an audited JSON or Markdown authority report for an enabled standard; `format` defaults to `json`, unsupported or disabled standards return `422 AUTHORITY_NOT_ENABLED` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/audit` | Server administrator; read compliance audit events with `limit`, numeric offset-style `cursor`, `event_type`, `from`, and `to` filters |
 | GET | `https://YOUR_SERVER/server/metrics/{prometheus,grafana,loki}` | Per-service bearer token; internal Prometheus, Grafana-compatible dashboard, or Loki delivery status |
 | GET | `https://YOUR_SERVER/api/v1/server/metrics/{prometheus,grafana,loki}` | Per-service bearer token; versioned alias |
@@ -805,7 +848,6 @@ GraphQL `mcpHelp` field.
 | GET, POST | `https://YOUR_SERVER/api/graphql` | Unversioned GraphQL alias |
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |
-| GET | `https://YOUR_SERVER/crumbIssuer/api/json` | Authenticated Jenkins-shaped crumb response; full Jenkins CSRF compatibility is incomplete |
 | POST | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json` and a provider delivery id, caps bodies at 1 MiB (`413`), returns `400` for a missing id, `200` for a duplicate, `503` with `Retry-After` when storage or queueing fails, `415` for other media types, and an empty `401` for failed verification |
 
 The OpenAPI document is served as JSON; there is no YAML endpoint. Individual
