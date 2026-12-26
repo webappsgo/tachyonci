@@ -3,7 +3,7 @@
 [![CI](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/tachyonci)](https://github.com/webappsgo/tachyonci/releases)
 [![License](https://img.shields.io/github/license/webappsgo/tachyonci)](LICENSE.md)
-[![Docs](https://img.shields.io/badge/docs-repository-blue)](docs/)
+[![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/webappsgo/tachyonci/tree/main/docs)
 
 ## About
 

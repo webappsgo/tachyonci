@@ -437,6 +437,8 @@ opens the same password form.
 `https://YOUR_SERVER/server/{admin_path}/admins/invite`; that page lists and revokes only the signed-in administrator's invites. SMTP settings and template editing are
 available at `https://YOUR_SERVER/server/{admin_path}/email` and
 `https://YOUR_SERVER/server/{admin_path}/email/templates` with CSRF-protected forms.
+Data exports are JSON with `format: 1`. They include the account profile, consent history, preferences, uploaded profile assets, and owned resource rows discoverable through the ownership registry. They exclude password hashes, token values and hashes, other subjects' data, internal security or abuse reports not authored by the account, and audit-log contents. Export files are encrypted at rest with mode `0600`, expire seven days after readiness, and leave request metadata for 30 days after terminal state.
+The server-admin-only `https://YOUR_SERVER/server/{admin_path}/compliance/data-requests` page lists retained export and deletion request metadata. It shows completed deletion outcomes and persistent `cleanup_failed` requests by opaque subject reference; account identifiers and request payloads are not shown.
 The user notification center is `https://YOUR_SERVER/users/notifications`; its read and clear
 actions use CSRF-protected no-JavaScript forms. Event-level preferences are managed at
 `https://YOUR_SERVER/users/settings/notifications`. The user WebSocket accepts a session cookie
@@ -795,7 +797,7 @@ endpoint returns `404` when no public key is present.
 | GET | `https://YOUR_SERVER/api/v1/compliance/preset` | Administrator |
 | POST, PUT | `https://YOUR_SERVER/api/v1/compliance/mode` | Administrator |
 | POST | `https://YOUR_SERVER/api/v1/compliance/check` | Administrator |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance` | Server administrator; returns enabled-standard control assessments. Supported controls currently report `not_assessed`; this is not a certification result |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance` | Server administrator; returns enabled-standard control assessments. Server-enforced controls use `pass`, `partial`, or `fail`; operator-owned controls use `operator` and are excluded from scores. Assessments are not certification results |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/standards` | Server administrator; list the 11 supported standards or enable/disable one with `{"standard":"gdpr","enabled":true}`; changes persist in `server.d/privacy.yml` and are audited |
 | POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/report` | Server administrator; queue an immutable assessment snapshot, optionally limited to one enabled `standard`; returns `202` with a report ID |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/compliance/report/{report_id}` | Server administrator; returns `202` with `Retry-After` and no body while queued, then downloads the completed JSON snapshot as an attachment; unknown IDs return `404` |
