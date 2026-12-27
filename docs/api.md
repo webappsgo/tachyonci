@@ -14,8 +14,8 @@ same precedence and trust rules described in
 `GET https://YOUR_SERVER/api/{api_version}` returns the public discovery
 envelope, with the same schema and data as
 `GET https://YOUR_SERVER/api/autodiscover`. The canonical API root has no
-trailing slash; `GET` and `HEAD` requests to `/api/{api_version}/` receive
-`301`, and other methods receive `308` when redirected to the slash-free path.
+trailing slash; requests to `/api/{api_version}/` receive `301` to the
+slash-free path.
 Some machine routes have unversioned aliases.
 
 ## Frontend response formats
@@ -281,7 +281,7 @@ code. Passkey ceremonies use short-lived, one-use server-side challenges. The
 disabled unless `server.healthz.root.enabled` is true.
 Password recovery and invitation acceptance also have no-JavaScript browser
 pages at `https://YOUR_SERVER/server/auth/password/forgot`, `https://YOUR_SERVER/server/auth/password/reset/{token}`,
-`https://YOUR_SERVER/server/auth/activate/{token}`, `https://YOUR_SERVER/server/auth/invite/user/{code}`, and `https://YOUR_SERVER/server/auth/invite/server/{code}`.
+`https://YOUR_SERVER/server/auth/activate/{token}`, `https://YOUR_SERVER/server/auth/invite/user/{token}`, and `https://YOUR_SERVER/server/auth/invite/server/{token}`.
 Recovery, activation, and invite codes are stored as hashes, expire, and are redacted from
 request logs. Email-dependent actions require a working SMTP configuration.
 
@@ -308,7 +308,7 @@ without changing its value, scope, or expiry.
 
 | Method | Path | Access |
 |--------|------|--------|
-| GET, PATCH | `https://YOUR_SERVER/api/v1/users` | Authenticated user; reads or updates the caller's own profile |
+| GET, PATCH | `https://YOUR_SERVER/api/v1/users` | Authenticated user; reads or updates the caller's own profile. PATCH accepts `display_name`, `bio`, `location`, `website`, and `timezone`; unknown fields return `400`, invalid values return `422`, and `email` returns `422` because email changes require the verification flow |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/users/settings` | Authenticated user; read or partially update the flat account resource (`display_name`, `bio`, `location`, `website`, `timezone`) |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/users/settings/privacy` | Authenticated user; read or partially update profile visibility and the email-on-public-profile opt-in |
 | GET, PATCH | `https://YOUR_SERVER/api/v1/users/settings/appearance` | Authenticated user; read or partially update theme, font size, date/time formats, and reduced motion |
@@ -316,7 +316,7 @@ without changing its value, scope, or expiry.
 | GET, DELETE | `https://YOUR_SERVER/api/v1/users/tokens/{token_id}` | Authenticated owner; inspect metadata or immediately revoke a token |
 | POST | `https://YOUR_SERVER/api/v1/users/tokens/{token_id}/rotate` | Authenticated owner; replace the token value while preserving its ID, name, scope, and expiry; the new value is returned once and the old value stops working |
 | POST | `https://YOUR_SERVER/api/v1/users/security/password` | Authenticated user; verify the current password and change the caller's password |
-| GET | `https://YOUR_SERVER/api/v1/users/security/sessions` | Authenticated user; list the caller's active browser/API login sessions with IP, user agent, creation, activity, and expiry metadata |
+| GET | `https://YOUR_SERVER/api/v1/users/security/sessions` | Authenticated user; list the caller's active browser login sessions with IP, user agent, creation, activity, source, current-session marker, and pagination |
 | DELETE | `https://YOUR_SERVER/api/v1/users/security/sessions/{session_id}` | Authenticated owner; revoke one login session |
 | GET | `https://YOUR_SERVER/api/v1/users/security/2fa` | Authenticated user; read TOTP, passkey, and recovery-code status |
 | POST | `https://YOUR_SERVER/api/v1/users/security/2fa/start` | Authenticated user; begin TOTP enrollment |
@@ -428,7 +428,8 @@ posts to `https://YOUR_SERVER/users/tokens/{token_id}/delete` with CSRF protecti
 use `DELETE https://YOUR_SERVER/api/{api_version}/users/tokens/{token_id}`.
 The `https://YOUR_SERVER/users/security` page supports password changes, TOTP enrollment,
 passkey management, and recovery-code acknowledgment. `https://YOUR_SERVER/users/security/sessions`
-lists API-token sessions and provides CSRF-protected revoke forms. Both pages
+lists active browser login sessions and provides CSRF-protected revoke forms. Revoking the current
+session signs the user out. Both pages
 use no-store/noindex headers. The `/.well-known/change-password` redirect sends
 authenticated users to `https://YOUR_SERVER/users/security/password`, which
 opens the same password form.
@@ -858,17 +859,41 @@ uploads and the browser Reporting API.
 The served OpenAPI 3 document resolves `servers[0].url` from the validated
 request origin and configured base path on each request; it is not shared-cache
 eligible. MCP tool input schemas are derived from the same generated operation
-document. The generated OpenAPI document contains no `x-schema-incomplete` markers, but
-that does not prove every request schema matches a complete field contract. AI.md
-does not specify the exact writable fields for `PATCH /api/v1/users`, so its
-request schema remains unresolved and the contract gap is recorded in the
-authorized server-template tracker. Fully specified route contracts should be
-represented by field-level request schemas; the generator marks a request body
-as incomplete when a route has no schema.
+document. The generated OpenAPI document contains no `x-schema-incomplete`
+markers, but that does not prove every request schema matches a complete field
+contract. The profile update accepts `display_name`, `bio`, `location`,
+`website`, and `timezone`; an unknown field returns `400`, an invalid value
+returns `422`, and `email` returns `422` because email changes use the
+verification flow. Fully specified route contracts are represented by
+field-level request schemas; the generator marks a request body as incomplete
+when a route has no schema.
 
 ## Error and response formats
 
-Response envelopes vary by package. Some handlers return `ok`, `error`, and
-`message`; others use package-specific JSON or `http.Error`. Do not assume a
-single error schema across the API. Validation, pagination, compatibility,
-and generated-schema behavior are still being standardized.
+Native API success responses use `{ "ok": true, "data": ... }`. A response
+described below as a payload is the `data` value inside that envelope. A `204`
+response has no body or envelope. Health endpoints return the bare health
+object; third-party compatibility endpoints return the target protocol's
+native response; binary routes return their bytes and `Content-Type`; MCP
+uses JSON-RPC 2.0; GraphQL uses its standard `{ "data": ... }` response map.
+
+Native API errors use the canonical shape:
+
+```json
+{
+  "ok": false,
+  "error": "VALIDATION_FAILED",
+  "message": "Validation failed",
+  "details": { "field": "email", "rule": "format" }
+}
+```
+
+`error` is a machine-readable `UPPER_SNAKE_CASE` code, and the HTTP status is
+not repeated in the body. `message` is safe for end users and never contains
+internal details. `details` is optional structured context; input values for
+sensitive fields are redacted. GraphQL execution errors use the GraphQL
+`errors` array with an `extensions.code` and HTTP `200`; errors before
+execution retain the canonical error shape and their HTTP status. MCP uses its
+JSON-RPC error object for parsed requests and the canonical error shape only
+when a request cannot be parsed. Compatibility and binary responses follow
+their route contracts.

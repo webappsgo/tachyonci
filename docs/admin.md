@@ -185,13 +185,16 @@ setup displays the initial administrator token once. The administrator cookie is
 
 ## Current settings page
 
-The settings page is read-only and reflects only fields currently carried by
-the server config model. It is not a full editor for application configuration.
-Settings do not generally hot-reload. Metrics settings take effect immediately,
-including endpoint access and system or Go runtime metric selection. The metrics
-and server information pages display live collector values and process metadata. Consult
-[Configuration](configuration.md) for the current configuration source and
-supported keys.
+The Settings page has a CSRF-protected Save All form for the server port, mode,
+FQDN, listen address, daemonization, and PID-file settings. It shows when a
+saved change requires a restart. It is not a full editor for application
+configuration: application name, tagline, admin path, API version, TLS,
+database, and web summaries remain read-only there. Other settings do not
+generally hot-reload. Metrics settings take effect immediately, including
+endpoint access and system or Go runtime metric selection. The metrics and
+server information pages display live collector values and process metadata.
+Consult [Configuration](configuration.md) for the current configuration source
+and supported keys.
 
 The five standard page editors are About, Privacy, Terms, Contact, and Help;
 Footer has its own editor at `/server/{admin_path}/footer`. About, Privacy,

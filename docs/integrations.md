@@ -80,10 +80,25 @@ authentication. Provider settings can also be managed under
 secret fields are write-only and stored encrypted in `secrets.yml`.
 
 Browser entry routes are `https://YOUR_SERVER/server/auth/oidc/{provider}`,
-`https://YOUR_SERVER/server/auth/ldap/{provider}`, and `https://YOUR_SERVER/server/auth/saml/{provider}`.
-OIDC and SAML support API initiation plus one-time request-ID polling and
-exchange routes. LDAP API login is a JSON POST. SAML publishes SP metadata
-and supports SP-initiated logout where the IdP has configured SLO. For
+`https://YOUR_SERVER/server/auth/ldap/{provider}`, and
+`https://YOUR_SERVER/server/auth/saml/{provider}`. The public provider chooser
+pages are `/server/auth/ldap` and `/server/auth/saml`. Browser OIDC returns to
+`GET /server/auth/oidc/{provider}/callback`; browser SAML assertions are
+received by `POST /server/auth/saml/{provider}/acs`. The LDAP browser form
+submits to `POST /server/auth/ldap/{provider}`.
+
+Native-client routes use the configured API version:
+
+| Provider | Start or list | One-time exchange |
+|----------|---------------|-------------------|
+| OIDC | `GET /api/{api_version}/server/auth/oidc/{provider}` | `POST /api/{api_version}/server/auth/oidc/{provider}/callback` |
+| LDAP | `GET /api/{api_version}/server/auth/ldap` lists enabled providers; `POST /api/{api_version}/server/auth/ldap/{provider}` authenticates | `POST /api/{api_version}/server/auth/ldap/{provider}/exchange` |
+| SAML | `GET /api/{api_version}/server/auth/saml` lists enabled providers; `GET /api/{api_version}/server/auth/saml/{provider}` starts login | `POST /api/{api_version}/server/auth/saml/{provider}/exchange` |
+
+The API exchange requests consume the short-lived request ID created during
+initiation; the ID cannot be reused. SAML publishes SP metadata at
+`GET /server/auth/saml/{provider}/metadata` and the API mirror, and supports
+SP-initiated logout when the IdP has configured SLO. For
 auto-generated SP certificates, metadata publishes the current and staged
 certificates during rotation's seven-day overlap; signing remains on the
 current key until promotion. The daily rotation runs once per cluster, and

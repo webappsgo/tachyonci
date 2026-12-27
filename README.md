@@ -145,13 +145,13 @@ metrics, server health/help/preferences, browser reports, and MCP. The
 machine-readable OpenAPI document is generated from the route contract; see
 the [API Reference](docs/api.md) for authentication and behavior details.
 
-- Health: `GET https://YOUR_SERVER/api/v1/server/healthz` (JSON) or
-  `GET https://YOUR_SERVER/api/v1/server/healthz.txt` (plain text)
-- Help: `GET https://YOUR_SERVER/api/v1/server/help`
-- MCP: `POST https://YOUR_SERVER/api/v1/server/mcp`
-- OpenAPI JSON: `GET https://YOUR_SERVER/api/v1/server/swagger`
-- Swagger UI: `GET https://YOUR_SERVER/server/docs/swagger`
-- GraphQL: `https://YOUR_SERVER/api/v1/server/graphql` (resolver coverage
+- Health: `GET /api/v1/server/healthz` (JSON) or
+  `GET /api/v1/server/healthz.txt` (plain text)
+- Help: `GET /api/v1/server/help`
+- MCP: `POST /api/v1/server/mcp`
+- OpenAPI JSON: `GET /api/v1/server/swagger`
+- Swagger UI: `GET /server/docs/swagger`
+- GraphQL: `/api/v1/server/graphql` (resolver coverage
   is incomplete)
 
 ## Other

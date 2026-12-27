@@ -1190,8 +1190,8 @@ database recovery attempts and defaults to `30s`; values shorter than one
 second are rejected. `max_attempts: 0` retries without a limit. A positive
 value limits failed retries, after which the server remains in maintenance
 mode until an operator restarts it. During database startup failures, the
-server keeps its listener available for `https://YOUR_SERVER/server/healthz` and the configured
-`https://YOUR_SERVER/server/{admin_path}` guidance page; other routes receive a canonical 503
+server keeps its listener available for `/server/healthz` and the configured
+`/server/{admin_path}` guidance page; other routes receive a canonical 503
 maintenance response. Health responses report the current retry state without
 exposing database connection details. A successful `database.New` retry has
 already pinged the database and applied startup migrations before the server
@@ -1440,7 +1440,7 @@ sender address when a public FQDN is configured. At startup, the server tests
 configured SMTP or autodetects a local SMTP endpoint with an eight-second total
 bound. Email-dependent features remain disabled unless the connection check
 succeeds. Admins can update and test SMTP settings at
-`https://YOUR_SERVER/server/{admin_path}/email`.
+`/server/{admin_path}/email`.
 
 The canonical `limit` section defines the read, write, health, strict,
 failed-authentication, file-upload, and global budgets. Each class has
@@ -1593,7 +1593,7 @@ authoritative audit.log; database rows are its best-effort query mirror.
 PART 34 Multi-User is active for this project. `user.registration.mode`
 accepts `open` or `private` and defaults to `open`; it controls public
 self-registration, not whether regular-user accounts are enabled. In open
-mode, `https://YOUR_SERVER/server/auth/register` renders the public
+mode, `/server/auth/register` renders the public
 registration form and creates a signed-in account after successful submission.
 In private mode, public self-registration is unavailable; the admin can invite
 a username or directly create a pending record from the Users page, and
@@ -1749,7 +1749,7 @@ hosts stop being used when they age past the sample window. The URL Detection
 page exposes learning, threshold, window, change logging, live reload, and
 `server.public_origin`; the origin is used for direct activation links.
 
-`https://YOUR_SERVER/robots.txt`, `https://YOUR_SERVER/sitemap.xml`, `https://YOUR_SERVER/feed.xml`, and `https://YOUR_SERVER/rss.xml` are always served under the configured base URL prefix; `https://YOUR_SERVER/favicon.ico` serves the embedded site icon. Robots allow and deny values are application paths without a host. When a base URL prefix is configured, the generated `Allow` and `Disallow` paths and the sitemap URLs include that prefix.
+`/robots.txt`, `/sitemap.xml`, `/feed.xml`, and `/rss.xml` are always served under the configured base URL prefix; `/favicon.ico` serves the embedded site icon. Robots allow and deny values are application paths without a host. When a base URL prefix is configured, the generated `Allow` and `Disallow` paths and the sitemap URLs include that prefix.
 Robots rules come from `web.robots.allow` and `web.robots.deny`; the defaults
 allow `/` and `/api` and disallow the configured admin path. Administrators can
 edit these lists and preview the generated document on the Web settings page. The sitemap lists
@@ -1760,7 +1760,7 @@ GET and HEAD, conditional requests, and five-minute public caching.
 
 ## Well-known files
 
-`https://YOUR_SERVER/.well-known/security.txt` is generated from
+`/.well-known/security.txt` is generated from
 `web.security.report_url`, `web.security.expires`, and the canonical
 `contact.security.email`. Administrators can edit the email and expiry
 date from the Security.txt page. The Well-known Endpoints page shows supported
@@ -1779,16 +1779,16 @@ to 65,536 UTF-8 bytes. In single-instance SQLite mode, the authenticated policy
 editor stores the value in the `server.yml` drop-in. With a remote database,
 the value is shared through the database and written to the local `server.yml`
 drop-in. Public HTML strips raw HTML and renders external links as text.
-`https://YOUR_SERVER/.well-known/llms.txt`
-and `https://YOUR_SERVER/llms.txt` are also served. Other paths under `/.well-known/` return
+`/.well-known/llms.txt`
+and `/llms.txt` are also served. Other paths under `/.well-known/` return
 `404` unless implemented by a handler.
 
 ## CLI binary downloads
 
 The server publishes only CLI binaries found in `{data_dir}/cli` whose hashes
 match the colocated `sha256.txt` file. `version.txt` supplies the release
-version. `https://YOUR_SERVER/api/autodiscover` includes the verified platform, version, and
-SHA-256 values; `https://YOUR_SERVER/api/{api_version}/cli/binaries/{project}-cli-{os}-{arch}` streams a matching
+version. `/api/autodiscover` includes the verified platform, version, and
+SHA-256 values; `/api/{api_version}/cli/binaries/{project}-cli-{os}-{arch}` streams a matching
 binary. The server does not build or modify release files.
 
 These settings belong in `{config_dir}/server.d/maintenance.yml`:
@@ -1841,7 +1841,7 @@ moderation actions and [API reference](api.md) for their paired API routes.
 
 ## Admin settings
 
-The admin settings page is mounted at `https://YOUR_SERVER/server/{admin_path}/settings` and is
+The admin settings page is mounted at `/server/{admin_path}/settings` and is
 read-only. It displays only fields currently carried by the server config
 model; it is not a complete configuration editor.
 
@@ -1859,7 +1859,7 @@ response returns the settings under `settings.update`, and `GET` also reports
 the current version, active channel, staged version, and whether an update is
 pending.
 
-The admin Pages form is mounted at `https://YOUR_SERVER/server/{admin_path}/pages/help`. It edits
+The admin Pages form is mounted at `/server/{admin_path}/pages/help`. It edits
 `page.help.mcp`, the Markdown project guidance shown on the public MCP
 help page and in its API response. The key belongs in
 `{config_dir}/server.d/pages.yml`:

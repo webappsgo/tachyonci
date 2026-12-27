@@ -75,9 +75,8 @@ container port is `80`.
 curl -q -LSsf https://YOUR_SERVER/server/healthz
 ```
 
-The JSON API health endpoint is
-`https://YOUR_SERVER/api/v1/server/healthz`; the plain-text endpoint is
-`https://YOUR_SERVER/api/v1/server/healthz.txt`. `tachyonci --status` checks the
+The JSON API health endpoint is `GET /api/v1/server/healthz`; the plain-text
+endpoint is `GET /api/v1/server/healthz.txt`. `tachyonci --status` checks the
 configured local server address and port; it exits `0` when the health check
 succeeds and non-zero when it fails. It reads configuration without applying
 startup migrations or changing file ownership and permissions.

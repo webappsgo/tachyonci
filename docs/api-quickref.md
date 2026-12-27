@@ -10,19 +10,27 @@ The examples use the default API version, `v1`. Replace it with the value of
 
 ## Service endpoints
 
-| Purpose | URL |
-|---------|-----|
-| HTML health | `https://YOUR_SERVER/server/healthz` |
-| JSON health | `https://YOUR_SERVER/api/v1/server/healthz` |
-| Plain-text health | `https://YOUR_SERVER/api/v1/server/healthz.txt` |
-| Readiness | `https://YOUR_SERVER/readyz` |
-| Liveness | `https://YOUR_SERVER/livez` |
-| Help JSON | `https://YOUR_SERVER/api/v1/server/help` |
-| MCP help JSON | `https://YOUR_SERVER/api/v1/server/help/mcp` |
-| OpenAPI JSON | `https://YOUR_SERVER/api/v1/server/swagger` |
-| Swagger UI | `https://YOUR_SERVER/server/docs/swagger` |
-| GraphQL | `https://YOUR_SERVER/api/v1/server/graphql` |
-| MCP | `https://YOUR_SERVER/api/v1/server/mcp` |
+| Method | Purpose | URL |
+|--------|---------|-----|
+| GET | HTML health page | `https://YOUR_SERVER/server/healthz` |
+| GET | JSON health | `https://YOUR_SERVER/api/v1/server/healthz` |
+| GET | Plain-text health | `https://YOUR_SERVER/api/v1/server/healthz.txt` |
+| GET | Readiness | `https://YOUR_SERVER/readyz` |
+| GET | Liveness | `https://YOUR_SERVER/livez` |
+| GET | API discovery | `https://YOUR_SERVER/api/v1` |
+| GET | Version-independent API discovery | `https://YOUR_SERVER/api/autodiscover` |
+| GET | Help JSON | `https://YOUR_SERVER/api/v1/server/help` |
+| GET | MCP help JSON | `https://YOUR_SERVER/api/v1/server/help/mcp` |
+| GET | OpenAPI JSON | `https://YOUR_SERVER/api/v1/server/swagger` |
+| GET | Swagger UI | `https://YOUR_SERVER/server/docs/swagger` |
+| GET, POST | GraphQL | `https://YOUR_SERVER/api/v1/server/graphql` |
+| POST | MCP | `https://YOUR_SERVER/api/v1/server/mcp` |
+
+The API root without a trailing slash is canonical. The trailing-slash form
+`/api/v1/` redirects with `301`. Direct aliases include `/api/healthz`,
+`/api/swagger`, `/api/graphql`, `/api/mcp`, and `/mcp`; each uses the same
+handler as its canonical route. Metrics aliases are INTERNAL and are listed
+with the metrics contract in the full [API reference](api.md).
 
 ## Authentication
 
@@ -52,7 +60,7 @@ curl -q -LSsf https://YOUR_SERVER/api/v1/users \
 | Security | `https://YOUR_SERVER/api/v1/security/**`, `https://YOUR_SERVER/api/v1/builds/{id}/security/**` |
 | Audit | `https://YOUR_SERVER/api/v1/audit/**` |
 | Compliance | `https://YOUR_SERVER/api/v1/compliance/**` |
-| Metrics | `https://YOUR_SERVER/metrics[/{prometheus,grafana,loki}]`, `https://YOUR_SERVER/server/metrics[/{prometheus,grafana,loki}]`, `https://YOUR_SERVER/api/v1/server/metrics/**` |
+| Metrics | See the INTERNAL metrics endpoints in the [full API reference](api.md#security-audit-compliance-and-metrics) |
 | Preferences/help | `https://YOUR_SERVER/api/v1/server/preferences/**`, `https://YOUR_SERVER/api/v1/server/help/**` |
 
 For the full method and access matrix, use [API Reference](api.md).

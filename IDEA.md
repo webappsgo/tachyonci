@@ -261,7 +261,8 @@ These are TachyonCI product routes beyond the common server routes defined by AI
 | POST | `/api/{api_version}/compliance/check` | Server administrator | Run a compliance check. | - | - |
 | POST | `/users/settings` | User session + CSRF | Submit the account settings page as a standard HTML form when JavaScript is unavailable. | - | - |
 | GET, POST | `/users/security` | User session; POST requires CSRF | Review account security and change the password with a standard HTML form. | - | - (Authenticated) |
-| GET, POST | `/users/security/sessions` | User session; POST requires CSRF | Review API sessions and revoke one session from a standard HTML form. | - | - (Authenticated) |
+| GET | `/users/security/sessions` | User session | Review the signed-in user's active sessions. | - | - (Authenticated) |
+| POST | `/users/security/sessions/{session_id}/revoke` | User session + CSRF | Revoke one eligible session from a standard HTML form. | - | - |
 ### Page routes
 
 These are TachyonCI product pages and their HTML form actions beyond the common template routes in AI.md. Session-authenticated mutations use CSRF-protected `POST` forms; the deletion-status capability URL uses its scoped capability for status reads and refreshes. JavaScript-enhanced APIs are documented separately above.
@@ -291,7 +292,7 @@ These are TachyonCI product pages and their HTML form actions beyond the common 
 | `/users/security/recovery/regenerate` | POST | Regenerate recovery keys and display them once. | `POST /api/{api_version}/users/security/recovery/regenerate` |
 | `/users/security/recovery-keys/ack` | POST | Acknowledge saving pending recovery keys. | `POST /api/{api_version}/users/security/recovery-keys/ack` |
 | `/users/security/sessions` | GET | List the signed-in user's active sessions. | N/A |
-| `/users/security/sessions` | POST | Revoke an eligible session. | `DELETE /api/{api_version}/users/security/sessions/{session_id}` |
+| `/users/security/sessions/{session_id}/revoke` | POST | Revoke an eligible session. | `DELETE /api/{api_version}/users/security/sessions/{session_id}` |
 | `/users/security/passkeys` | GET | List passkeys and show registration controls. | N/A |
 | `/users/security/passkeys` | POST | Revoke a passkey through a CSRF-protected HTML form. | `DELETE /api/{api_version}/users/security/passkeys/{passkey_id}` |
 | `/users/security/passkeys/registration/start` | POST | Start the browser's WebAuthn registration ceremony through the session-authenticated, CSRF-protected web route. | `POST /api/{api_version}/users/security/passkeys/registration/start` |

@@ -54,7 +54,8 @@ single-use challenges, and an acknowledgment ID tied to the pending credential
 must be consumed once before that factor becomes active. The ID expires after
 15 minutes and is stored only as a hash. User login completes a pending TOTP challenge before
 issuing the session token. `https://YOUR_SERVER/users/security/sessions` lists and revokes the
-caller's API-token sessions. `https://YOUR_SERVER/users/security/recovery` shows the remaining
+caller's active browser login sessions, including the current session. Revoking the current session
+signs the user out. `https://YOUR_SERVER/users/security/recovery` shows the remaining
 recovery-key count. Regeneration requires the current password and, when TOTP is enabled, a current
 authenticator code; replacement keys are displayed once. Native API tokens are not JWTs.
 
