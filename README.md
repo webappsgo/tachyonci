@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml/badge.svg)](https://github.com/webappsgo/tachyonci/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/webappsgo/tachyonci)](https://github.com/webappsgo/tachyonci/releases)
-[![License](https://img.shields.io/github/license/webappsgo/tachyonci)](LICENSE.md)
+[![License](https://img.shields.io/badge/license-MIT%20source%20%7C%20GPL--3.0%20binaries-blue.svg)](LICENSE.md)
 [![Docs](https://img.shields.io/badge/docs-repository-blue)](https://github.com/webappsgo/tachyonci/tree/main/docs)
 
 ## About
@@ -47,8 +47,9 @@ TachyonCI aims to support.
   handlers, audit logging, compliance configuration, and metrics packages
 - Versioned REST endpoints, Swagger UI, a generated OpenAPI endpoint, GraphQL
   endpoint, and authenticated Streamable HTTP MCP endpoint
-- Companion `tachyonci-cli` for health checks, owner-scoped project list/create,
-  login, and authenticated versioned API requests
+- Companion `tachyonci-cli` commands for health, projects, builds,
+  infrastructure, budgets, security, notifications, credentials, audit,
+  compliance, account settings, and authenticated versioned API requests
 - Docker image and Compose configurations, plus service installer scripts
 
 ## Production
@@ -109,12 +110,15 @@ system-level actions; uninstall removes application data after confirmation.
 
 ## Client
 
-The companion `tachyonci-cli` supports health checks, owner-scoped project listing
-and creation, user login, and authenticated versioned API requests. Build it
-with `make build` for debug binaries or `make release` for production targets.
-For example, `tachyonci-cli --server https://YOUR_SERVER status` checks a
-configured server. See the [CLI reference](docs/cli.md) for authentication,
-configuration, and command details.
+The companion `tachyonci-cli` provides command-line and interactive TUI access
+to health, project and build workflows, infrastructure connections and budgets,
+security, notifications, credentials, audit, compliance, account settings, and
+other versioned API routes. An interactive first run offers a TUI setup flow;
+GUI-tagged builds on Linux, macOS, and Windows also provide a native setup flow.
+Build it with `make build` for debug binaries or `make release` for production
+targets. For example, `tachyonci-cli --server https://YOUR_SERVER status`
+checks a configured server. See the [CLI reference](docs/cli.md) for
+authentication, configuration, and command details.
 
 ## Configuration
 

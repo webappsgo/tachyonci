@@ -216,9 +216,10 @@ stop and restart. Automatic recovery after an unhealthy Windows service start
 still requires an elevated recovery component; until that is available, do not
 rely on automatic Windows rollback.
 
-The client currently provides command-line API access and shell completions.
-Its interactive TUI/GUI setup wizard, full command tree, localized local
-messages, and automatic version compatibility check are not implemented.
+The client provides an interactive TUI setup wizard. Builds compiled with the
+`gui` build tag on Linux, macOS, or Windows also provide a native GUI setup
+flow. The full command tree, localized local messages, and automatic version
+compatibility check are not implemented.
 Both the server and client binaries provide shell completion scripts.
 The client and agent are documented separately in [Agent management](agents.md);
 their `--version` output also includes the commit ID and build timestamp.
