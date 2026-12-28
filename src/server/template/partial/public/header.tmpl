@@ -1,0 +1,54 @@
+{{define "header"}}
+{{/* MANDATORY PARTIAL - header.tmpl - Site header */}}
+{{if .MultiUser}}<input type="checkbox" id="nav-toggle" class="nav-checkbox" aria-label="{{t .Lang "public_nav.toggle_navigation"}}">{{end}}
+<header class="site-header">
+    <a href="{{ path "/" }}" class="site-brand" aria-label="{{.SiteName}} {{t .Lang "public_nav.home"}}">
+        {{if .BrandingLogo}}<img class="logo-img" src="{{.BrandingLogo}}" alt="{{.SiteName}}">{{else}}{{.SiteName}}{{end}}
+    </a>
+    {{template "nav" .}}
+    {{if .MultiUser}}<label for="nav-toggle" class="nav-toggle">☰</label>{{end}}
+    <div class="site-header-actions">
+        {{if and .MultiUser .User}}
+        {{$userHeader := headerData .User.ID false}}
+        <details class="admin-notification-menu notification-menu" data-websocket-url="{{ path "/users/notifications/ws" }}" data-history-url="{{ path "/users/notifications" }}" data-read-prefix="{{ path "/users/notifications/" }}" data-read-all-url="{{ path "/users/notifications/read-all" }}" data-notifications-label="{{t .Lang "public_nav.notifications"}}" data-mark-read-label="{{t .Lang "admin_notifications_page.mark_read"}}" data-mark-all-read-label="{{t .Lang "admin_notifications_page.mark_all_read"}}" data-empty-label="{{t .Lang "admin_notifications_page.empty"}}" data-unread-count="{{$userHeader.UnreadCount}}" data-unread-zero="{{t .Lang "plurals.notifications_unread.zero"}}" data-unread-one="{{t .Lang "plurals.notifications_unread.one"}}" data-unread-two="{{t .Lang "plurals.notifications_unread.two"}}" data-unread-few="{{t .Lang "plurals.notifications_unread.few"}}" data-unread-many="{{t .Lang "plurals.notifications_unread.many"}}" data-unread-other="{{t .Lang "plurals.notifications_unread.other"}}">
+            <summary class="admin-notification-button" aria-label="{{if and (not $userHeader.LoadFailed) (gt $userHeader.UnreadCount 0)}}{{plural .Lang "plurals.notifications_unread" $userHeader.UnreadCount}}{{else}}{{t .Lang "public_nav.notifications"}}{{end}}" title="{{t .Lang "public_nav.notifications"}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{if and (not $userHeader.LoadFailed) (gt $userHeader.UnreadCount 0)}}<span class="admin-notification-badge">{{if gt $userHeader.UnreadCount 9}}9+{{else}}{{$userHeader.UnreadCount}}{{end}}</span>{{end}}</summary>
+            <div class="admin-notification-dropdown"><div class="admin-notification-heading"><span>{{t .Lang "public_nav.notifications"}}</span>{{if and (not $userHeader.LoadFailed) (gt $userHeader.UnreadCount 0)}}<form class="admin-notification-read-all-form" action="{{ path "/users/notifications/read-all" }}" method="post"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button type="submit" class="admin-notification-action">{{t .Lang "admin_notifications_page.mark_all_read"}}</button></form>{{end}}</div>
+                {{if $userHeader.LoadFailed}}<p class="admin-dropdown-state" role="status">{{t .Lang "errors.notifications_unavailable"}}</p>{{else if $userHeader.Notifications}}<ul class="admin-notification-list">{{range $userHeader.Notifications}}<li class="admin-notification-item{{if not .Read}} unread{{end}}" data-notification-id="{{.ID}}"><div class="admin-notification-copy"><span class="admin-notification-type" aria-hidden="true">{{if eq .Type "success"}}✓{{else if eq .Type "warning"}}!{{else if eq .Type "error"}}×{{else}}i{{end}}</span><strong>{{.Title}}</strong>{{if .Message}}<p>{{.Message}}</p>{{end}}<time datetime="{{.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{relativeTime .CreatedAt $.Lang}}</time></div><div class="admin-notification-item-actions">{{if .URL}}<a href="{{.URL}}">{{t $.Lang "admin_notifications_page.view_details"}}</a>{{end}}{{if not .Read}}<form class="admin-notification-read-form" data-notification-id="{{.ID}}" action="{{ path "/users/notifications/" .ID "/read" }}" method="post"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button type="submit" class="admin-notification-action">{{t $.Lang "admin_notifications_page.mark_read"}}</button></form>{{end}}</div></li>{{end}}</ul>{{else}}<p class="admin-dropdown-state">{{t .Lang "admin_notifications_page.empty"}}</p>{{end}}
+                <a class="admin-notification-view-all" href="{{ path "/users/notifications" }}">{{t .Lang "admin_notifications_page.view_all"}}</a></div>
+        </details>
+        <details class="profile-menu">
+            <summary class="profile-button"><img src="{{if .User.AvatarURL}}{{.User.AvatarURL}}{{else}}{{path "/static/icons/icon-72.png"}}{{end}}" alt="{{.User.Username}}" class="avatar" width="32" height="32"><span>{{.User.Username}}</span><svg class="dropdown-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+            <div class="profile-dropdown">
+                <span class="profile-dropdown-heading">{{.User.Username}}</span>
+                <a href="{{ path "/users" }}" class="dropdown-item">{{t .Lang "public_nav.profile"}}</a>
+                <a href="{{ path "/users/settings" }}" class="dropdown-item">{{t .Lang "public_nav.settings"}}</a>
+                <a href="{{ path "/users/security" }}" class="dropdown-item">{{t .Lang "public_nav.security"}}</a>
+                <a href="{{ path "/users/tokens" }}" class="dropdown-item">{{t .Lang "public_nav.api_tokens"}}</a>
+                <a href="{{ path "/server/preferences" }}" class="dropdown-item">{{t .Lang "public_nav.preferences"}}</a>
+                <a href="{{ path "/server/help" }}" class="dropdown-item">{{t .Lang "public_nav.help"}}</a>
+                <form action="{{ path "/server/auth/logout" }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                    <button class="dropdown-item btn-danger" type="submit">{{t .Lang "public_nav.sign_out"}}</button>
+                </form>
+            </div>
+        </details>
+        {{if ne .CurrentPath (path "/server/preferences")}}{{template "theme-toggle" .}}{{end}}
+        {{else}}
+        <a href="{{ path "/server/preferences" }}" class="site-header-link" aria-label="{{t .Lang "public_nav.preferences"}}" title="{{t .Lang "public_nav.preferences"}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-6v2m0 15v2m9-9h-2m-14 0H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        {{if ne .CurrentPath (path "/server/preferences")}}{{template "theme-toggle" .}}{{end}}
+        {{end}}
+    </div>
+    {{.HeaderCustomHTML}}
+</header>
+{{end}}
+{{define "theme-toggle"}}
+        <form action="{{ path "/server/preferences" }}" method="post" class="theme-toggle-form">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="theme" value="{{.ThemeNext}}">
+            <button class="theme-button" type="submit" aria-label="{{if eq .Theme "dark"}}{{tf .Lang "public_nav.switch_theme_to" "theme" (t .Lang "preferences_content.dark")}}{{else if eq .Theme "light"}}{{tf .Lang "public_nav.switch_theme_to" "theme" (t .Lang "preferences_content.light")}}{{else}}{{tf .Lang "public_nav.switch_theme_to" "theme" (t .Lang "preferences_content.automatic")}}{{end}}" title="{{t .Lang "public_nav.switch_theme"}}">
+                {{if eq .Theme "dark"}}<svg class="icon icon-theme" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5a8.5 8.5 0 1 0 12 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {{else if eq .Theme "light"}}<svg class="icon icon-theme" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                {{else}}<svg class="icon icon-theme" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/></svg>{{end}}
+            </button>
+        </form>
+{{end}}

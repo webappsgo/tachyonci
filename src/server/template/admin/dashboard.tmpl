@@ -1,0 +1,107 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin.dashboard_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin.dashboard_page.description"}}</p>
+    </header>
+
+    <div class="grid panel-grid">
+        <section class="panel" aria-labelledby="dashboard-status">
+            <header class="panel-header"><h3 class="panel-title" id="dashboard-status">{{t .Lang "admin.dashboard_page.service_status"}}</h3></header>
+            <div class="panel-body">
+                <dl>
+                    <dt>{{t .Lang "admin.dashboard_page.status"}}</dt><dd>{{if eq .Status "Online"}}{{t .Lang "admin.dashboard_page.status_online"}}{{else if eq .Status "Maintenance"}}{{t .Lang "admin.dashboard_page.status_maintenance"}}{{else if eq .Status "Error"}}{{t .Lang "admin.dashboard_page.status_error"}}{{else}}{{.Status}}{{end}}</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.uptime"}}</dt><dd>{{if .Uptime}}{{.Uptime}}{{else}}{{t .Lang "admin.dashboard_page.unavailable"}}{{end}}</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.requests_24h"}}</dt><dd>{{.Requests24h}}</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.api_errors_recorded"}}</dt><dd>{{.ErrorsRecorded}}</dd>
+                </dl>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="dashboard-overview">
+            <header class="panel-header"><h3 class="panel-title" id="dashboard-overview">{{t .Lang "admin.dashboard_page.overview"}}</h3></header>
+            <div class="panel-body">
+                <dl>
+                    <dt>{{t .Lang "admin.dashboard_page.projects"}}</dt><dd>{{.Stats.TotalProjects}}</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.builds"}}</dt><dd>{{.Stats.TotalBuilds}}</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.users"}}</dt><dd>{{.Stats.TotalUsers}}</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.online_nodes"}}</dt><dd>{{.Stats.ActiveNodes}}</dd>
+                </dl>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="dashboard-resources">
+            <header class="panel-header"><h3 class="panel-title" id="dashboard-resources">{{t .Lang "admin.dashboard_page.host_resources"}}</h3></header>
+            <div class="panel-body">
+                <dl>
+                    <dt>{{t .Lang "admin.dashboard_page.cpu_usage"}}</dt><dd><progress max="100" value="{{.SystemMetrics.CPUUsage}}">{{.SystemMetrics.CPUUsage}}%</progress> {{.SystemMetrics.CPUUsage}}%</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.memory_usage"}}</dt><dd><progress max="100" value="{{.SystemMetrics.MemoryUsage}}">{{.SystemMetrics.MemoryUsage}}%</progress> {{.SystemMetrics.MemoryUsage}}%</dd>
+                    <dt>{{t .Lang "admin.dashboard_page.disk_usage"}}</dt><dd><progress max="100" value="{{.SystemMetrics.DiskUsage}}">{{.SystemMetrics.DiskUsage}}%</progress> {{.SystemMetrics.DiskUsage}}%</dd>
+                </dl>
+                <p><a href="{{ path "/server/healthz" }}">{{t .Lang "admin.dashboard_page.view_health_details"}}</a></p>
+            </div>
+        </section>
+    </div>
+
+    <section class="section-card" aria-labelledby="dashboard-actions">
+        <h2 id="dashboard-actions">{{t .Lang "admin.dashboard_page.quick_actions"}}</h2>
+        <ul>
+            <li><a href="{{ path "/server/" .AdminPath "/backup" }}">{{t .Lang "admin.dashboard_page.create_verify_backup"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/scheduler" }}">{{t .Lang "admin.dashboard_page.review_scheduled_tasks"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/logs/audit" }}">{{t .Lang "admin.dashboard_page.review_audit_activity"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/metrics" }}">{{t .Lang "admin.dashboard_page.review_system_metrics"}}</a></li>
+        </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="dashboard-alerts">
+        <h2 id="dashboard-alerts">{{t .Lang "admin.dashboard_page.alerts"}}</h2>
+        {{if .Alerts}}
+        <ul>{{range .Alerts}}<li role="status">{{.}}</li>{{end}}</ul>
+        {{else}}
+        <p class="empty-state">{{t .Lang "admin.dashboard_page.no_operational_alerts"}}</p>
+        {{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="dashboard-builds">
+        <h2 id="dashboard-builds">{{t .Lang "admin.dashboard_page.recent_builds"}}</h2>
+        {{if .RecentBuilds}}
+        <ul>
+            {{range .RecentBuilds}}
+            <li><span class="badge {{statusBadgeClass .Status}}">{{.Status}}</span> {{.ProjectName}} · build {{.BuildNumber}} · {{.Duration}}</li>
+            {{end}}
+        </ul>
+        {{else}}
+        <p class="empty-state">{{t .Lang "admin.dashboard_page.no_recent_builds"}}</p>
+        {{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="dashboard-activity">
+        <h2 id="dashboard-activity">{{t .Lang "admin.dashboard_page.recent_activity"}}</h2>
+        {{if .RecentEvents}}
+        <ol>
+            {{range .RecentEvents}}
+            <li>{{.Timestamp.Format "2006-01-02 15:04:05 MST"}} · {{.Action}} · {{if .Username}}{{.Username}}{{else}}{{.ActorType}}{{end}} · {{.Resource}}</li>
+            {{end}}
+        </ol>
+        {{else}}
+        <p class="empty-state">{{t .Lang "admin.dashboard_page.no_recent_activity"}}</p>
+        {{end}}
+        <p><a href="{{ path "/server/" .AdminPath "/logs/audit" }}">{{t .Lang "admin.dashboard_page.view_audit_log"}}</a></p>
+    </section>
+
+    <section class="section-card" aria-labelledby="dashboard-scheduled">
+        <h2 id="dashboard-scheduled">{{t .Lang "admin.dashboard_page.scheduled_tasks"}}</h2>
+        {{if .ScheduledTask}}
+        <ul>{{range .ScheduledTask}}<li>{{.Name}} · {{if .Enabled}}{{t $.Lang "admin.dashboard_page.enabled"}}{{else}}{{t $.Lang "admin.dashboard_page.disabled"}}{{end}} · {{if .NextRun.IsZero}}{{t $.Lang "admin.dashboard_page.no_next_run"}}{{else}}{{tf $.Lang "admin.dashboard_page.next_run" "time" (.NextRun.Format "2006-01-02 15:04 MST")}}{{end}} · {{if .LastStatus}}{{tf $.Lang "admin.dashboard_page.last_status" "status" .LastStatus}}{{else}}{{tf $.Lang "admin.dashboard_page.last_status" "status" (t $.Lang "admin.dashboard_page.not_run")}}{{end}}</li>{{end}}</ul>
+        {{else}}
+        <p class="empty-state">{{t .Lang "admin.dashboard_page.no_scheduled_tasks"}}</p>
+        {{end}}
+        <p><a href="{{ path "/server/" .AdminPath "/scheduler" }}">{{t .Lang "admin.dashboard_page.manage_scheduled_tasks"}}</a></p>
+    </section>
+
+    <section class="section-card" aria-labelledby="dashboard-settings">
+        <h2 id="dashboard-settings">{{t .Lang "admin.dashboard_page.server_configuration"}}</h2>
+        <p><a href="{{ path "/server/" .AdminPath "/settings" }}">{{t .Lang "admin.dashboard_page.review_server_settings"}}</a></p>
+    </section>
+</div>
+{{end}}

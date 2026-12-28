@@ -1,0 +1,106 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/server/help" }}">{{t .Lang "page_common.back_help"}}</a></nav>
+        <h1 class="page-title">{{t .Lang "mcp_content.title"}}</h1>
+        <p class="page-lead">{{t .Lang "help_pages.mcp_lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="overview">
+        <h2 id="overview">{{t .Lang "mcp_content.overview"}}</h2>
+        <p>{{t .Lang "mcp_content.overview_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="endpoint">
+        <h2 id="endpoint">{{t .Lang "mcp_content.endpoint"}}</h2>
+        <label for="mcp-endpoint">{{t .Lang "mcp_content.endpoint_url"}}</label>
+        <div class="input-group">
+            <input class="input input-group-input selectable-value" id="mcp-endpoint" type="text" readonly value="{{.Endpoint}}">
+            <button class="btn btn-secondary btn-sm" type="button" data-js-copy data-copy-target="mcp-endpoint">{{t .Lang "mcp_content.copy"}}</button>
+            <span id="mcp-endpoint-copy-status" class="copy-status" aria-live="polite"></span>
+        </div>
+        <p>{{t .Lang "mcp_content.aliases"}} <code>/api/mcp</code> {{t .Lang "mcp_content.and"}} <code>/mcp</code>.</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="authentication">
+        <h2 id="authentication">{{t .Lang "mcp_content.authentication"}}</h2>
+        <p>{{t .Lang "mcp_content.authentication_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="connect">
+        <h2 id="connect">{{t .Lang "mcp_content.connect"}}</h2>
+        <h3>{{t .Lang "mcp_content.claude_code"}}</h3>
+        <pre id="mcp-claude-command" class="code-block selectable-value"><code>claude mcp add --transport http tachyonci {{.Endpoint}} --header "Authorization: Bearer $MCP_TOKEN"</code></pre>
+        <button class="btn btn-secondary btn-sm" type="button" data-js-copy data-copy-target="mcp-claude-command">{{t .Lang "mcp_content.copy"}}</button><span id="mcp-claude-command-copy-status" class="copy-status" aria-live="polite"></span>
+        <h3>{{t .Lang "mcp_content.generic_config"}}</h3>
+        <pre id="mcp-client-config" class="code-block selectable-value"><code>{
+  "mcpServers": {
+    "tachyonci": {
+      "type": "http",
+      "url": "{{.Endpoint}}",
+      "headers": { "Authorization": "Bearer $MCP_TOKEN" }
+    }
+  }
+}</code></pre>
+        <button class="btn btn-secondary btn-sm" type="button" data-js-copy data-copy-target="mcp-client-config">{{t .Lang "mcp_content.copy"}}</button><span id="mcp-client-config-copy-status" class="copy-status" aria-live="polite"></span>
+        <h3>{{t .Lang "mcp_content.verify_curl"}}</h3>
+        <pre id="mcp-curl-command" class="code-block selectable-value"><code>curl -X POST '{{.Endpoint}}' \
+  -H "Authorization: Bearer $MCP_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/list' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}'</code></pre>
+        <button class="btn btn-secondary btn-sm" type="button" data-js-copy data-copy-target="mcp-curl-command">{{t .Lang "mcp_content.copy"}}</button><span id="mcp-curl-command-copy-status" class="copy-status" aria-live="polite"></span>
+        <p>{{t .Lang "mcp_content.no_initialize"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="tools">
+        <h2 id="tools">{{t .Lang "mcp_content.tools"}}</h2>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <caption>{{t .Lang "mcp_content.tools_caption"}}</caption>
+                <thead><tr><th scope="col">{{t .Lang "mcp_content.tool"}}</th><th scope="col">{{t .Lang "mcp_content.description"}}</th></tr></thead>
+                <tbody>
+                {{range .Tools}}
+                    <tr><td><code>{{.Name}}</code></td><td>{{.DescriptionHTML}}</td></tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        <p>{{t .Lang "mcp_content.tools_live"}} <code>tools/list</code>. {{t .Lang "mcp_content.tools_admin"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="limits">
+        <h2 id="limits">{{t .Lang "mcp_content.behavior"}}</h2>
+        <ul>
+            <li>{{t .Lang "mcp_content.post_only"}} <code>POST</code>; {{t .Lang "mcp_content.no_sessions"}}</li>
+            <li>{{t .Lang "mcp_content.origin_check"}} <code>Origin</code> {{t .Lang "mcp_content.origin_reject"}}</li>
+            <li>{{t .Lang "mcp_content.revision"}} <code>2026-07-28</code>.</li>
+            <li>{{t .Lang "mcp_content.authorization_checks"}}</li>
+        </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="troubleshooting">
+        <h2 id="troubleshooting">{{t .Lang "mcp_content.troubleshooting"}}</h2>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <caption>{{t .Lang "mcp_content.status_caption"}}</caption>
+                <thead><tr><th scope="col">{{t .Lang "mcp_content.status"}}</th><th scope="col">{{t .Lang "mcp_content.cause_fix"}}</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row"><code>400</code></th><td>{{t .Lang "mcp_content.error_400"}} <code>2026-07-28</code>; {{t .Lang "mcp_content.error_400_fix"}} <code>MCP-Protocol-Version</code> {{t .Lang "mcp_content.and"}} <code>Mcp-Method</code>.</td></tr>
+                    <tr><th scope="row"><code>401</code></th><td>{{t .Lang "mcp_content.error_401"}} <code>Authorization: Bearer</code>; {{t .Lang "mcp_content.response_header"}} <code>WWW-Authenticate: Bearer</code>.</td></tr>
+                    <tr><th scope="row"><code>403</code></th><td>{{t .Lang "mcp_content.error_403"}}</td></tr>
+                    <tr><th scope="row"><code>404</code></th><td>{{t .Lang "mcp_content.error_404"}} <code>-32601</code>. {{t .Lang "mcp_content.error_404_fix"}} <code>tools/list</code>.</td></tr>
+                    <tr><th scope="row"><code>405</code></th><td>{{t .Lang "mcp_content.error_405"}}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>{{t .Lang "mcp_content.see"}} <a href="{{ path "/server/help" }}">{{t .Lang "mcp_content.api_help"}}</a> {{t .Lang "mcp_content.and"}} <a href="{{ path "/api/" .APIVersion "/server/swagger" }}">{{t .Lang "mcp_content.openapi"}}</a>.</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="project">
+        <h2 id="project">{{t .Lang "mcp_content.project"}}</h2>
+        <div class="markdown-content">{{.ProjectHTML}}</div>
+    </section>
+</div>
+{{end}}

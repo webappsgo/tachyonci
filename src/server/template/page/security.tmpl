@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "security_public_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "security_public_page.lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="security-reporting">
+        <h2 id="security-reporting">{{t .Lang "security_public_page.reporting"}}</h2>
+        <p>{{t .Lang "security_public_page.reporting_body"}}</p>
+        <ul>
+            {{if .ReportURL}}<li><a href="{{.ReportURL}}" rel="noopener">{{t .Lang "security_public_page.submit_private"}}</a></li>{{end}}
+            {{if .SecurityReportURL}}<li><a href="{{.SecurityReportURL}}">{{t .Lang "security_public_page.submit_instance"}}</a></li>{{end}}
+            {{if .ContactEmail}}<li><a href="mailto:{{.ContactEmail}}">{{t .Lang "security_public_page.email_contact"}}</a></li>{{end}}
+        </ul>
+        <p>{{t .Lang "security_public_page.disclosure"}} <a href="{{ path "/server/security/policy" }}">{{t .Lang "security_public_page.policy"}}</a>.</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="security-machine">
+        <h2 id="security-machine">{{t .Lang "security_public_page.contacts"}}</h2>
+        <p><a href="{{.SecurityTxt}}">{{t .Lang "security_public_page.read_security_txt"}}</a>.</p>
+        <dl>
+            {{if .ReportURL}}<dt>{{t .Lang "security_public_page.private_report"}}</dt><dd>{{.ReportURL}}</dd>{{end}}
+            {{if .ContactEmail}}<dt>{{t .Lang "security_public_page.email"}}</dt><dd>{{.ContactEmail}}</dd>{{end}}
+            <dt>{{t .Lang "security_public_page.policy"}}</dt><dd><a href="{{.PolicyURL}}">{{.PolicyURL}}</a></dd>
+            <dt>{{t .Lang "security_public_page.expires"}}</dt><dd>{{.Expires}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="other-reports">
+        <h2 id="other-reports">{{t .Lang "security_public_page.other_reports"}}</h2>
+        <p>{{t .Lang "security_public_page.other_reports_body"}} <a href="{{ path "/server/contact" }}">{{t .Lang "dpo_page.contact_form"}}</a>.</p>
+    </section>
+    <p><a href="{{ path "/server/security/thanks" }}">{{t .Lang "security_public_page.thanks"}}</a>.</p>
+</div>
+{{end}}

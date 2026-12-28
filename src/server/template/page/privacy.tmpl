@@ -1,0 +1,100 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "privacy_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "privacy_page.lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="privacy-summary">
+        <h2 id="privacy-summary">{{t .Lang "privacy_page.summary"}}</h2>
+        <p>{{t .Lang "privacy_page.summary_body"}}</p>
+        <p>{{t .Lang "privacy_page.billing"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="privacy-data">
+        <h2 id="privacy-data">{{t .Lang "privacy_page.information"}}</h2>
+        <ul>
+            <li>{{t .Lang "privacy_page.account_data"}}</li>
+            <li>{{t .Lang "privacy_page.project_data"}}</li>
+            <li>{{t .Lang "privacy_page.infrastructure_data"}}</li>
+            <li>{{t .Lang "privacy_page.security_data"}}</li>
+            <li>{{t .Lang "privacy_page.operational_data"}}</li>
+        </ul>
+        <p>{{t .Lang "privacy_page.untrusted"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="privacy-storage">
+        <h2 id="privacy-storage">{{t .Lang "privacy_page.storage"}}</h2>
+        {{if .PrivacySettings.DataStoredOnServer}}
+        <p>{{t .Lang "privacy_page.stored_here"}}</p>
+        {{else}}
+        <p>{{t .Lang "privacy_page.stored_elsewhere"}}</p>
+        {{end}}
+        {{if .PrivacySettings.DataSharing}}
+        <ul>{{range .PrivacySettings.DataSharing}}<li><strong>{{.Condition}}</strong>: {{t $.Lang "privacy_page.sharing_when"}} {{.When}}. {{t $.Lang "privacy_page.sharing_data"}}: {{.Data}}.</li>{{end}}</ul>
+        {{else}}
+        <p>{{t .Lang "privacy_page.no_sharing"}}</p>
+        {{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="privacy-cookies">
+        <h2 id="privacy-cookies">{{t .Lang "privacy_page.cookies"}}</h2>
+        <p>{{.PrivacySettings.CookieEssential.Description}}</p>
+        {{if .PrivacySettings.CookiePreferences.Enabled}}<p>{{.PrivacySettings.CookiePreferences.Description}}</p>{{end}}
+        {{if .PrivacySettings.CookieAnalytics.Enabled}}
+        <p>{{.PrivacySettings.CookieAnalytics.Description}} {{if .DataSold}}{{.PrivacySettings.CookieAnalytics.DescriptionSuffixSold}}{{else}}{{.PrivacySettings.CookieAnalytics.DescriptionSuffixNotSold}}{{end}}</p>
+        {{end}}
+        <form id="cookie-preferences" action="{{ path "/server/consent" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="return_to" value="/server/privacy#cookie-preferences">
+            <input type="hidden" name="choice" value="save">
+            <fieldset class="form-group">
+                <legend>{{t .Lang "preferences_content.privacy"}}</legend>
+                <label><input type="checkbox" checked disabled> {{t .Lang "preferences_content.essential_cookies"}}</label>
+                {{if .PrivacySettings.CookiePreferences.Enabled}}<label><input type="checkbox" name="consent_preferences" {{if .CookiePreferences}}checked{{end}}> {{t .Lang "preferences_content.preference_cookies"}}</label>{{end}}
+                {{if and .PrivacySettings.CookieAnalytics.Enabled .TrackingEnabled}}<label><input type="checkbox" name="consent_analytics" {{if .CookieAnalytics}}checked{{end}}> {{t .Lang "preferences_content.analytics_cookies"}}</label>{{end}}
+                {{if .DataSold}}<label><input type="checkbox" name="ccpa_opt_out" {{if .CCPAOptOut}}checked{{end}}> {{t .Lang "preferences_content.ccpa_opt_out"}}</label>{{end}}
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "preferences_content.save"}}</button>
+        </form>
+    </section>
+
+    {{if .PrivacySettings.ThirdPartyServices}}
+    <section class="section-card" aria-labelledby="privacy-third-parties">
+        <h2 id="privacy-third-parties">{{t .Lang "privacy_page.third_party"}}</h2>
+        <ul>{{range .PrivacySettings.ThirdPartyServices}}<li><strong>{{.Name}}</strong>: {{t $.Lang "privacy_page.service_purpose"}}: {{.Purpose}}. {{t $.Lang "privacy_page.data_sent"}}: {{.DataSent}}. <a href="{{.PolicyURL}}" rel="noopener noreferrer">{{t $.Lang "privacy_page.service_policy"}}</a></li>{{end}}</ul>
+    </section>
+    {{end}}
+
+    <section class="section-card" id="{{if .DataSold}}ccpa-opt-out{{else}}ccpa-notice{{end}}" aria-labelledby="privacy-ccpa">
+        <h2 id="privacy-ccpa">{{t .Lang "privacy_page.ccpa"}}</h2>
+        {{if .DataSold}}
+        <p>{{t .Lang "privacy_page.ccpa_control"}}</p>
+        <form action="{{ path "/server/ccpa" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="return_to" value="/server/privacy#ccpa-opt-out">
+            <button class="btn btn-primary" type="submit">{{t .Lang "privacy_page.do_not_sell"}}</button>
+        </form>
+        {{else}}
+        <p>{{t .Lang "privacy_page.not_sold_notice"}}</p>
+        {{end}}
+        {{if .GPCOptOut}}<p role="status">{{t .Lang "privacy_page.gpc"}}</p>{{end}}
+        {{if .DNTOptOut}}<p role="status">{{t .Lang "privacy_page.dnt"}}</p>{{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="privacy-retention">
+        <h2 id="privacy-retention">{{t .Lang "privacy_page.retention"}}</h2>
+        <p>{{.PrivacySettings.RetentionPeriod}}</p>
+        {{if .PrivacySettings.RetentionExportAvailable}}<p>{{t .Lang "privacy_page.export_available"}}</p>{{end}}
+        {{if .PrivacySettings.RetentionDeletionAvailable}}<p>{{t .Lang "privacy_page.deletion_available"}}</p>{{end}}
+        <p>{{t .Lang "privacy_page.contact_operator"}}</p>
+        <p><a href="{{ path "/server/security" }}">{{t .Lang "privacy_page.security"}}</a></p>
+    </section>
+    {{if .OperatorContent}}
+    <section class="section-card" aria-labelledby="privacy-operator-content">
+        <h2 id="privacy-operator-content">{{t .Lang "privacy_page.additional"}}</h2>
+        <div>{{.OperatorContent}}</div>
+    </section>
+    {{end}}
+</div>
+{{end}}

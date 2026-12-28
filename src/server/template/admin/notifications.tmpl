@@ -1,0 +1,24 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header"><h1 class="page-title">{{t .Lang "admin_notifications_page.title"}}</h1><p><a href="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/preferences" }}">{{t .Lang "admin_notifications_page.preferences"}}</a></p></header>
+  <section class="section-card" aria-labelledby="notification-actions-heading">
+    <h2 id="notification-actions-heading">{{t .Lang "admin_notifications_page.actions_heading"}}</h2>
+    <div class="stack">
+      <form action="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/read-all" }}" method="post"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "admin_notifications_page.mark_all_read"}}</button></form>
+      <form action="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/clear" }}" method="post"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "admin_notifications_page.clear_all"}}</button></form>
+    </div>
+  </section>
+  <section class="section-card" aria-labelledby="notification-list-heading">
+    <h2 id="notification-list-heading">{{t .Lang "admin_notifications_page.list_heading"}}</h2>
+    {{if .Notifications}}
+      <ul class="notification-list">
+      {{range .Notifications}}
+        <li class="notification-item{{if not .ReadAt}} unread{{end}}"><strong>{{.Title}}</strong><p>{{.Message}}</p><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .CreatedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</time>{{if .URL}}<a href="{{.URL}}">{{t $.Lang "admin_notifications_page.view_details"}}</a>{{end}}{{if not .ReadAt}}<form action="{{ path "/server/" $.AdminPath "/" $.User.Username "/notifications/" .ID "/read" }}" method="post"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t $.Lang "admin_notifications_page.mark_read"}}</button></form>{{end}}</li>
+      {{end}}
+      </ul>
+    {{else}}
+      <p>{{t .Lang "admin_notifications_page.empty"}}</p>
+    {{end}}
+  </section>
+</div>
+{{end}}

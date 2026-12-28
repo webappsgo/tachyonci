@@ -1,0 +1,56 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "terms_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "terms_page.lead"}}</p>
+    </header>
+
+    {{if .OperatorContent}}
+    <section class="section-card" aria-labelledby="terms-operator-content">
+        <h2 id="terms-operator-content">{{t .Lang "terms_page.terms"}}</h2>
+        <div>{{.OperatorContent}}</div>
+    </section>
+    {{else}}
+    <section class="section-card" aria-labelledby="terms-acceptance">
+        <h2 id="terms-acceptance">{{t .Lang "terms_page.acceptance"}}</h2>
+        <p>{{tf .Lang "terms_page.acceptance_body" "site" .SiteName}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-use">
+        <h2 id="terms-use">{{t .Lang "terms_page.acceptable"}}</h2>
+        <p>{{t .Lang "terms_page.use_body"}}</p>
+        <p><a href="{{ path "/server/security" }}">{{t .Lang "terms_page.security_testing"}}</a></p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-account">
+        <h2 id="terms-account">{{t .Lang "terms_page.account_terms"}}</h2>
+        <p>{{t .Lang "terms_page.account_terms_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-content">
+        <h2 id="terms-content">{{t .Lang "terms_page.content"}}</h2>
+        <p>{{t .Lang "terms_page.content_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-termination">
+        <h2 id="terms-termination">{{t .Lang "terms_page.termination"}}</h2>
+        <p>{{t .Lang "terms_page.termination_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-liability">
+        <h2 id="terms-liability">{{t .Lang "terms_page.liability"}}</h2>
+        <p>{{t .Lang "terms_page.liability_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-changes">
+        <h2 id="terms-changes">{{t .Lang "terms_page.changes"}}</h2>
+        <p>{{t .Lang "terms_page.changes_body"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="terms-law">
+        <h2 id="terms-law">{{t .Lang "terms_page.governing_law"}}</h2>
+        <p>{{t .Lang "terms_page.law"}}</p>
+    </section>
+    {{end}}
+</div>
+{{end}}

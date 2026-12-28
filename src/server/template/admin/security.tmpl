@@ -1,0 +1,114 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="security-title" class="page-title">{{t .Lang "user_security.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_security.setup_intro"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="security-stage-heading">
+        {{if eq .TOTPStage "verify"}}
+        <h2 id="security-stage-heading">{{t .Lang "user_security.connect_authenticator"}}</h2>
+        {{if .TOTPQRCode}}<img class="totp-qr" src="{{.TOTPQRCode}}" alt="{{t .Lang "user_security.qr_alt"}}">{{end}}
+        <p>{{t .Lang "user_security.scan_or_enter"}} <code>{{.TOTPSecret}}</code></p>
+        <form action="{{ path "/server/" .AdminPath "/" .AdminUsername "/profile/security/totp/verify" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="security-totp-code">{{t .Lang "user_security.authenticator_code"}}</label><input class="input" id="security-totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.verify_enable"}}</button>
+        </form>
+        {{else if eq .TOTPStage "recovery"}}
+        <h2 id="security-stage-heading">{{t .Lang "user_security.save_recovery_codes"}}</h2>
+        <p>{{t .Lang "user_security.recovery_codes_once"}}</p>
+        <ul class="recovery-codes">{{range .RecoveryCodes}}<li><code>{{.}}</code></li>{{end}}</ul>
+        <form action="{{ path "/server/" .AdminPath "/" .AdminUsername "/profile/security/recovery-keys/ack" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="acknowledgement_id" value="{{.AcknowledgementID}}">
+            <label><input type="checkbox" name="recovery_acknowledged" required> {{t .Lang "user_security.recovery_codes_saved"}}</label>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.verify_enable"}}</button>
+        </form>
+        {{else if eq .TOTPStage "recovery-regenerated"}}
+        <h2 id="security-stage-heading">{{t .Lang "user_security.save_recovery_codes"}}</h2>
+        <p>{{t .Lang "user_security.recovery_codes_once"}}</p>
+        <ul class="recovery-codes">{{range .RecoveryCodes}}<li><code>{{.}}</code></li>{{end}}</ul>
+        {{else}}
+        <h2 id="security-stage-heading">{{t .Lang "user_security.setup_authenticator"}}</h2>
+        {{if .Status.TOTPEnabled}}
+        <p>{{t .Lang "user_security.authenticator_enabled"}} {{tf .Lang "user_security.recovery_configured" "count" (printf "%d" .Status.RecoveryKeysRemaining)}}</p>
+        <form action="{{ path "/server/" .AdminPath "/" .AdminUsername "/profile/security/totp/disable" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="disable-totp-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="disable-totp-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="disable-totp-code">{{t .Lang "user_security.authenticator_or_recovery"}}</label><input class="input" id="disable-totp-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></div>
+            <div class="form-group"><label for="disable-totp-recovery">{{t .Lang "user_security.recovery_or_authenticator"}}</label><input class="input" id="disable-totp-recovery" name="recovery_key" autocomplete="off"></div>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "user_security.disable_two_factor"}}</button>
+        </form>
+        {{else}}
+        <p>{{t .Lang "user_security.setup_intro"}}</p>
+        <form action="{{ path "/server/" .AdminPath "/" .AdminUsername "/profile/security/totp/setup" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="security-current-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="security-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.setup_authenticator"}}</button>
+        </form>
+        {{end}}
+        {{end}}
+    </section>
+    <section class="section-card" aria-labelledby="security-recovery-heading">
+        <h2 id="security-recovery-heading">{{t .Lang "user_security.recovery_codes"}}</h2>
+        <p>{{t .Lang "user_security.recovery_codes_once"}}</p>
+        {{if and .HasPasskey (not .TOTPEnabled)}}<p>{{t .Lang "user_security.passkey_recovery_no_javascript"}}</p>{{end}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/" .AdminUsername "/profile/security/totp/recovery-keys" }}" data-admin-reauth-form data-passkey-challenge-url="{{path "/server/" .AdminPath "/" .AdminUsername "/profile/security/reauthenticate/passkey/challenge"}}" data-passkey-enabled="{{.HasPasskey}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="challenge_id" value="">
+            <input type="hidden" name="credential" value="">
+            <div class="form-group"><label for="regenerate-recovery-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="regenerate-recovery-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            {{if .TOTPEnabled}}<div class="form-group"><label for="regenerate-recovery-totp">{{t .Lang "user_security.authenticator_code"}}</label><input class="input" id="regenerate-recovery-totp" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"></div>{{end}}
+            <p data-admin-reauth-error class="alert alert-error" role="alert" hidden></p>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "user_security.regenerate_recovery"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="security-passkeys-heading">
+        <h2 id="security-passkeys-heading">{{t .Lang "user_security.passkeys"}}</h2>
+        <p>{{t .Lang "user_security.passkeys_intro"}}</p>
+        {{if .Status.Passkeys}}
+        <ul class="passkey-list">
+            {{range .Status.Passkeys}}
+            <li>
+                <strong>{{.Name}}</strong> {{if .Enabled}}<span>{{t $.Lang "user_security.enabled"}}</span>{{else}}<span>{{t $.Lang "user_security.pending_confirmation"}}</span>{{end}}
+                <small>{{tf $.Lang "user_security.sessions_created" "value" .Created}}{{if .LastUsed}} · {{tf $.Lang "user_security.sessions_last_used" "value" .LastUsed}}{{end}}</small>
+                <form method="post" action="{{ path "/server/" $.AdminPath "/" $.AdminUsername "/profile/security/passkey/" .ID "/rename" }}">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <label for="passkey-name-{{.ID}}">{{t $.Lang "user_security.passkey_name"}}</label>
+                    <input class="input" id="passkey-name-{{.ID}}" name="name" value="{{.Name}}" maxlength="64" required>
+                    <button class="btn btn-secondary" type="submit">{{t $.Lang "user_security.rename_passkey"}}</button>
+                </form>
+                <form method="post" action="{{ path "/server/" $.AdminPath "/" $.AdminUsername "/profile/security/passkey/" .ID "/delete" }}">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <label for="passkey-delete-password-{{.ID}}">{{t $.Lang "user_security.current_password"}}</label>
+                    <input class="input" id="passkey-delete-password-{{.ID}}" name="current_password" type="password" autocomplete="current-password" required>
+                    <button class="btn btn-secondary" type="submit">{{t $.Lang "user_security.remove"}}</button>
+                </form>
+            </li>
+            {{end}}
+        </ul>
+        {{else}}<p>{{t .Lang "user_security.no_passkeys"}}</p>{{end}}
+        <form action="{{ path "/server/" .AdminPath "/" .AdminUsername "/profile/security/passkey/setup" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="passkey-current-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="passkey-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="new-passkey-name">{{t .Lang "user_security.passkey_name"}}</label><input class="input" id="new-passkey-name" name="name" maxlength="100" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.register_passkey"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="security-sessions-heading">
+        <h2 id="security-sessions-heading">{{t .Lang "user_security.sessions_title"}}</h2>
+        {{if .Sessions}}
+        <ul class="session-list">
+            {{range .Sessions}}
+            <li><strong>{{if .Current}}{{t $.Lang "user_security.current_session"}}{{else}}{{t $.Lang "user_security.other_session"}}{{end}}</strong><br>
+                <span>{{.IP}} · {{.UserAgent}}</span><br>
+                <small>{{tf $.Lang "user_security.sessions_created" "value" .CreatedAtDisplay}} · {{tf $.Lang "user_security.sessions_last_used" "value" .LastSeenDisplay}}</small>
+                {{if not .Current}}<form method="post" action="{{ path "/server/" $.AdminPath "/" $.AdminUsername "/profile/security/sessions/" .ID "/revoke" }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t $.Lang "user_security.sessions_revoke"}}</button></form>{{end}}
+            </li>
+            {{end}}
+        </ul>
+        {{else}}<p>{{t .Lang "user_security.sessions_empty"}}</p>{{end}}
+    </section>
+</div>
+{{end}}

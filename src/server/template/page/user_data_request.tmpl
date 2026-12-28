@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header"><h1 class="page-title">{{t .Lang "user_data_pages.data_status_title"}}</h1></header>
+  <section class="section-card" aria-labelledby="request-status">
+    <h2 id="request-status">{{if eq .Kind "export"}}{{t .Lang "user_data_pages.export_kind"}}{{else}}{{t .Lang "user_data_pages.deletion_kind"}}{{end}} {{t .Lang "user_data_pages.status_label"}}</h2>
+    <p>{{t .Lang "user_data_pages.status_label"}} <strong>{{t .Lang (printf "user_data_pages.status_%s" .Status)}}</strong></p>
+    <p>{{t .Lang "user_data_pages.request_id"}} <code>{{.RequestID}}</code></p>
+    <p>{{t .Lang "user_data_pages.submitted"}} <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .CreatedAt .Lang .TimeZone .DateFormat .TimeFormat}}</time></p>
+    {{if .ErrorCode}}<p role="alert">{{tf .Lang "user_data_pages.request_failed" "code" .ErrorCode}}</p>{{end}}
+    {{if .Download}}<p><a class="btn btn-primary" href="{{.Download}}">{{t .Lang "user_data_pages.download"}}</a></p>{{end}}
+    {{if and (eq .Kind "deletion") (eq .Status "queued")}}
+      <form action="{{ path "/users/data/delete/" .RequestID "/cancel" }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <div class="form-group"><label for="cancel-password">{{t .Lang "user_data_pages.password"}}</label><input class="input" id="cancel-password" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="form-group"><label for="cancel-totp">{{t .Lang "user_data_pages.second_factor"}}</label><input class="input" id="cancel-totp" name="totp_code" autocomplete="one-time-code"></div>
+        <button class="btn btn-secondary" type="submit">{{t .Lang "user_data_pages.cancel_delete"}}</button>
+      </form>
+    {{end}}
+  </section>
+</div>
+{{end}}

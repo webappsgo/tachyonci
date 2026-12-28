@@ -1,0 +1,19 @@
+{{define "modal"}}
+<dialog class="modal" id="{{.ID}}" aria-labelledby="{{.ID}}-title">
+    <header class="modal-header">
+        <h2 class="modal-title" id="{{.ID}}-title">{{.Title}}</h2>
+        <button class="btn btn-icon btn-secondary" type="button" data-js-action="dialog-close" data-target="{{.ID}}" aria-label="{{t .Lang "frontend.modal_close"}}">×</button>
+    </header>
+    <div class="modal-body">{{.Content}}</div>
+    {{if or .ShowCancel .ShowConfirm}}
+    <footer class="modal-footer">
+        {{if .ShowCancel}}
+        <form method="dialog"><button class="btn btn-secondary" value="cancel">{{if .CancelText}}{{.CancelText}}{{else}}{{t .Lang "preferences_content.cancel"}}{{end}}</button></form>
+        {{end}}
+        {{if .ShowConfirm}}
+        <form method="dialog"><button class="btn btn-primary" value="confirm">{{.ConfirmText}}</button></form>
+        {{end}}
+    </footer>
+    {{end}}
+</dialog>
+{{end}}

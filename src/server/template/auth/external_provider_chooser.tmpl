@@ -1,0 +1,15 @@
+{{define "content"}}
+<section class="page-header">
+  <h1 class="page-title">{{.Title}}</h1>
+  <p>{{t .Lang "external_provider.intro"}}</p>
+</section>
+{{if .Providers}}
+<ul class="provider-list">
+  {{range .Providers}}
+  <li><a class="btn btn-secondary" href="{{ path "/server/auth/" $.Kind "/" .Name }}">{{.DisplayName}}</a></li>
+  {{end}}
+</ul>
+{{else}}
+<p>{{t .Lang "external_provider.empty"}}</p>
+{{end}}
+{{end}}

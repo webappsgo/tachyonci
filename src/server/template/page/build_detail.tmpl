@@ -1,0 +1,54 @@
+{{define "content"}}
+<article class="container container-md">
+  <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/projects/" .Project.ID }}">{{.Project.Name}}</a></nav>
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "projects_pages.build_number"}} {{.Build.BuildNumber}}</h1>
+    <p class="page-lead">{{t .Lang "projects_pages.build_lead"}}</p>
+  </header>
+  {{if .Canceled}}<p class="alert alert-success" role="status">{{t .Lang "projects_pages.build_canceled"}}</p>{{end}}
+  {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+  <section class="section-card" aria-labelledby="build-status-heading">
+    <h2 id="build-status-heading">{{t .Lang "projects_pages.status_heading"}}</h2>
+    {{if eq .Build.FailureReason "disk_limit"}}<p class="alert alert-error" role="alert">{{t .Lang "projects_pages.failure_disk_limit"}}</p>{{end}}
+    <dl>
+      <dt>{{t .Lang "projects_pages.status"}}</dt><dd>{{t .Lang (printf "projects_pages.status_%s" .Build.Status)}}</dd>
+      <dt>{{t .Lang "projects_pages.project"}}</dt><dd><a href="{{ path "/projects/" .Project.ID }}">{{.Project.Name}}</a></dd>
+      <dt>{{t .Lang "projects_pages.trigger"}}</dt><dd>{{t .Lang (printf "projects_pages.trigger_%s" .Build.Trigger)}}</dd>
+      <dt>{{t .Lang "projects_pages.branch"}}</dt><dd class="long-string">{{.Build.Branch}}</dd>
+      {{if .Build.CommitSHA}}<dt>{{t .Lang "projects_pages.commit_sha"}}</dt><dd><code class="long-string">{{.Build.CommitSHA}}</code></dd>{{end}}
+      {{if .Build.StartedAt}}<dt>{{t .Lang "projects_pages.started"}}</dt><dd><time datetime="{{.Build.StartedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.Build.StartedAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></dd>{{end}}
+      {{if .Build.FinishedAt}}<dt>{{t .Lang "projects_pages.finished"}}</dt><dd><time datetime="{{.Build.FinishedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.Build.FinishedAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></dd>{{end}}
+      {{if .Build.Duration}}<dt>{{t .Lang "projects_pages.duration"}}</dt><dd>{{.Build.Duration}} {{t .Lang "projects_pages.seconds"}}</dd>{{end}}
+    </dl>
+    {{if .CanCancel}}
+      <form action="{{ path "/builds/" .Build.ID }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="action" value="cancel">
+        <div class="form-actions"><button class="btn btn-danger" type="submit">{{t .Lang "projects_pages.cancel_button"}}</button></div>
+      </form>
+    {{end}}
+  </section>
+
+  <section class="section-card" aria-labelledby="build-logs-heading">
+    <h2 id="build-logs-heading">{{t .Lang "projects_pages.logs_heading"}}</h2>
+    {{if .Log}}<pre><code>{{.Log}}</code></pre>{{else}}<p>{{t .Lang "projects_pages.logs_empty"}}</p>{{end}}
+  </section>
+
+  <section class="section-card" aria-labelledby="build-artifacts-heading">
+    <h2 id="build-artifacts-heading">{{t .Lang "projects_pages.artifacts_heading"}}</h2>
+    {{if .Artifacts}}
+      <ul class="hub-list">
+        {{range .Artifacts}}
+        <li>
+          <h3><a href="{{ path "/api/" $.APIVersion "/builds/" .BuildID "/artifacts/" .ID }}">{{.Name}}</a></h3>
+          <p>{{t $.Lang "projects_pages.artifact_size"}}: {{.Size}} {{t $.Lang "projects_pages.bytes"}}</p>
+          <p>{{t $.Lang "projects_pages.artifact_hash"}}: <code class="long-string">{{.Hash}}</code></p>
+        </li>
+        {{end}}
+      </ul>
+    {{else}}
+      <p>{{t .Lang "projects_pages.artifacts_empty"}}</p>
+    {{end}}
+  </section>
+</article>
+{{end}}

@@ -1,0 +1,71 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 id="rate-limit-settings-title" class="page-title">{{t .Lang "admin.rate_limit_settings.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin.rate_limit_settings_page.description"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="rate-limit-form-heading">
+        <h2 id="rate-limit-form-heading">{{t .Lang "admin.rate_limit_settings_page.group_sensitive"}}</h2>
+        <form method="post" action="{{path "/server/" .AdminPath "/security/ratelimit"}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <fieldset class="stack">
+                <legend>{{t .Lang "admin.rate_limit_settings_page.group_general"}}</legend>
+                <p>{{t .Lang "admin.rate_limit_settings_page.general_help"}}</p>
+                <label for="rate-read-requests">{{t .Lang "admin.rate_limit_settings_page.read_requests"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-read-requests" name="limit.read.requests" value="{{index .Fields "limit.read.requests"}}" required{{if index .Errors "rate-read-requests"}} aria-describedby="rate-read-requests-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-read-requests"}}<span class="form-group-error" id="rate-read-requests-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-read-window">{{t .Lang "admin.rate_limit_settings_page.read_window"}}</label>
+                <input class="input" type="number" min="1" max="86400" id="rate-read-window" name="limit.read.window" value="{{index .Fields "limit.read.window"}}" required{{if index .Errors "rate-read-window"}} aria-describedby="rate-read-window-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-read-window"}}<span class="form-group-error" id="rate-read-window-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-write-requests">{{t .Lang "admin.rate_limit_settings_page.write_requests"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-write-requests" name="limit.write.requests" value="{{index .Fields "limit.write.requests"}}" required{{if index .Errors "rate-write-requests"}} aria-describedby="rate-write-requests-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-write-requests"}}<span class="form-group-error" id="rate-write-requests-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-write-window">{{t .Lang "admin.rate_limit_settings_page.write_window"}}</label>
+                <input class="input" type="number" min="1" max="86400" id="rate-write-window" name="limit.write.window" value="{{index .Fields "limit.write.window"}}" required{{if index .Errors "rate-write-window"}} aria-describedby="rate-write-window-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-write-window"}}<span class="form-group-error" id="rate-write-window-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-health-requests">{{t .Lang "admin.rate_limit_settings_page.health_requests"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-health-requests" name="limit.health.requests" value="{{index .Fields "limit.health.requests"}}" required{{if index .Errors "rate-health-requests"}} aria-describedby="rate-health-requests-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-health-requests"}}<span class="form-group-error" id="rate-health-requests-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-health-window">{{t .Lang "admin.rate_limit_settings_page.health_window"}}</label>
+                <input class="input" type="number" min="1" max="86400" id="rate-health-window" name="limit.health.window" value="{{index .Fields "limit.health.window"}}" required{{if index .Errors "rate-health-window"}} aria-describedby="rate-health-window-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-health-window"}}<span class="form-group-error" id="rate-health-window-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-global-burst">{{t .Lang "admin.rate_limit_settings_page.global_burst"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-global-burst" name="limit.global_burst" value="{{index .Fields "limit.global_burst"}}" required{{if index .Errors "rate-global-burst"}} aria-describedby="rate-global-burst-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-global-burst"}}<span class="form-group-error" id="rate-global-burst-error" role="alert">{{.}}</span>{{end}}
+            </fieldset>
+            <fieldset class="stack">
+                <legend>{{t .Lang "admin.rate_limit_settings_page.group_sensitive"}}</legend>
+                <p>{{t .Lang "admin.rate_limit_settings_page.sensitive_help"}}</p>
+                <label for="rate-strict-requests">{{t .Lang "admin.rate_limit_settings_page.strict_requests"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-strict-requests" name="limit.strict.requests" value="{{index .Fields "limit.strict.requests"}}" required{{if index .Errors "rate-strict-requests"}} aria-describedby="rate-strict-requests-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-strict-requests"}}<span class="form-group-error" id="rate-strict-requests-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-strict-window">{{t .Lang "admin.rate_limit_settings_page.strict_window"}}</label>
+                <input class="input" type="number" min="1" max="86400" id="rate-strict-window" name="limit.strict.window" value="{{index .Fields "limit.strict.window"}}" required{{if index .Errors "rate-strict-window"}} aria-describedby="rate-strict-window-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-strict-window"}}<span class="form-group-error" id="rate-strict-window-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-auth-failures-requests">{{t .Lang "admin.rate_limit_settings_page.auth_requests"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-auth-failures-requests" name="limit.auth_failures.requests" value="{{index .Fields "limit.auth_failures.requests"}}" required{{if index .Errors "rate-auth-failures-requests"}} aria-describedby="rate-auth-failures-requests-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-auth-failures-requests"}}<span class="form-group-error" id="rate-auth-failures-requests-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-auth-failures-window">{{t .Lang "admin.rate_limit_settings_page.auth_window"}}</label>
+                <input class="input" type="number" min="1" max="86400" id="rate-auth-failures-window" name="limit.auth_failures.window" value="{{index .Fields "limit.auth_failures.window"}}" required{{if index .Errors "rate-auth-failures-window"}} aria-describedby="rate-auth-failures-window-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-auth-failures-window"}}<span class="form-group-error" id="rate-auth-failures-window-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-auth-prefix">{{t .Lang "admin.rate_limit_settings_page.auth_prefix"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-auth-prefix" name="limit.auth_failures.prefix_requests" value="{{index .Fields "limit.auth_failures.prefix_requests"}}" required{{if index .Errors "rate-auth-prefix"}} aria-describedby="rate-auth-prefix-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-auth-prefix"}}<span class="form-group-error" id="rate-auth-prefix-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-auth-global">{{t .Lang "admin.rate_limit_settings_page.auth_global"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-auth-global" name="limit.auth_failures.global_requests" value="{{index .Fields "limit.auth_failures.global_requests"}}" required{{if index .Errors "rate-auth-global"}} aria-describedby="rate-auth-global-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-auth-global"}}<span class="form-group-error" id="rate-auth-global-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-file-upload-requests">{{t .Lang "admin.rate_limit_settings_page.upload_requests"}}</label>
+                <input class="input" type="number" min="1" max="1000000" id="rate-file-upload-requests" name="limit.file_upload.requests" value="{{index .Fields "limit.file_upload.requests"}}" required{{if index .Errors "rate-file-upload-requests"}} aria-describedby="rate-file-upload-requests-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-file-upload-requests"}}<span class="form-group-error" id="rate-file-upload-requests-error" role="alert">{{.}}</span>{{end}}
+                <label for="rate-file-upload-window">{{t .Lang "admin.rate_limit_settings_page.upload_window"}}</label>
+                <input class="input" type="number" min="1" max="86400" id="rate-file-upload-window" name="limit.file_upload.window" value="{{index .Fields "limit.file_upload.window"}}" required{{if index .Errors "rate-file-upload-window"}} aria-describedby="rate-file-upload-window-error" aria-invalid="true"{{end}}>
+                {{with index .Errors "rate-file-upload-window"}}<span class="form-group-error" id="rate-file-upload-window-error" role="alert">{{.}}</span>{{end}}
+            </fieldset>
+            <p>{{t .Lang "admin.rate_limit_settings_page.api_contract"}}</p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.rate_limit_settings.save"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

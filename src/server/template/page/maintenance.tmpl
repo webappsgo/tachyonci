@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "maintenance_page.title"}}</h1>
+        <p class="page-lead">{{.Health.Maintenance.Message}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="maintenance-status">
+        <h2 id="maintenance-status">{{t .Lang "maintenance_page.diagnostics"}}</h2>
+        <dl>
+            <dt>{{t .Lang "maintenance_page.reason"}}</dt><dd>{{.Health.Maintenance.Reason}}</dd>
+            <dt>{{t .Lang "maintenance_page.message"}}</dt><dd>{{.Health.Maintenance.Message}}</dd>
+            <dt>{{t .Lang "maintenance_page.started"}}</dt><dd>{{formatTime .Health.Maintenance.Since .Lang .TimeZone .DateFormat .TimeFormat}}</dd>
+            <dt>{{t .Lang "maintenance_page.recovery_enabled"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.Enabled}}{{t .Lang "health_page.yes"}}{{else}}{{t .Lang "health_page.no"}}{{end}}</dd>
+            <dt>{{t .Lang "maintenance_page.recovery_exhausted"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.Exhausted}}{{t .Lang "health_page.yes"}}{{else}}{{t .Lang "health_page.no"}}{{end}}</dd>
+            <dt>{{t .Lang "maintenance_page.attempts"}}</dt><dd>{{.Health.Maintenance.SelfHealing.Attempts}}</dd>
+            <dt>{{t .Lang "maintenance_page.last_attempt"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.LastAttempt}}{{formatTime .Health.Maintenance.SelfHealing.LastAttempt .Lang .TimeZone .DateFormat .TimeFormat}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+            <dt>{{t .Lang "maintenance_page.next_attempt"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.NextAttempt}}{{formatTime .Health.Maintenance.SelfHealing.NextAttempt .Lang .TimeZone .DateFormat .TimeFormat}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+        </dl>
+    </section>
+    <section class="section-card" aria-labelledby="operator-guidance">
+        <h2 id="operator-guidance">{{t .Lang "maintenance_page.guidance"}}</h2>
+        <ol>
+            <li>{{t .Lang "maintenance_page.check_service"}}</li>
+            <li>{{t .Lang "maintenance_page.verify_credentials"}}</li>
+            <li>{{t .Lang "maintenance_page.review_logs"}}</li>
+            <li>{{t .Lang "maintenance_page.check_storage"}} <code>df -h</code> {{t .Lang "maintenance_page.and"}} <code>stat</code>.</li>
+        </ol>
+        {{if .Health.Maintenance.SelfHealing.Exhausted}}<p>{{tf .Lang "maintenance_page.recovery_stopped" "attempts" (printf "%d" .Health.Maintenance.SelfHealing.Attempts)}} <code>tachyonci --service restart</code></p>{{else}}<p>{{t .Lang "maintenance_page.retrying"}}</p>{{end}}
+        {{if .MissingContact}}<p class="alert alert-warning" role="status">{{t .Lang "maintenance_page.contact_missing"}}</p>{{end}}
+    </section>
+</div>
+{{end}}

@@ -1,0 +1,158 @@
+{{define "content"}}
+<article class="container container-md">
+  <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/projects" }}">{{t .Lang "projects_pages.back_projects"}}</a></nav>
+  <header class="page-header">
+    <h1 class="page-title">{{.Project.Name}}</h1>
+    <p class="page-lead">{{t .Lang "projects_pages.project_lead"}}</p>
+  </header>
+  {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "projects_pages.project_saved"}}</p>{{end}}
+  {{if .CredentialsSaved}}<p class="alert alert-success" role="status">{{t .Lang "projects_pages.credentials_saved"}}</p>{{end}}
+  {{if .Queued}}<p class="alert alert-success" role="status">{{t .Lang "projects_pages.build_queued"}}</p>{{end}}
+  {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+
+  <section class="section-card" aria-labelledby="project-details-heading">
+    <h2 id="project-details-heading">{{t .Lang "projects_pages.details_heading"}}</h2>
+    <dl>
+      <dt>{{t .Lang "projects_pages.repository"}}</dt><dd class="long-string">{{.Project.RepositoryURL}}</dd>
+      <dt>{{t .Lang "projects_pages.branch"}}</dt><dd class="long-string">{{.Project.Branch}}</dd>
+      <dt>{{t .Lang "projects_pages.auto_detect"}}</dt><dd>{{if .Project.AutoDetect}}{{t .Lang "projects_pages.enabled"}}{{else}}{{t .Lang "projects_pages.disabled"}}{{end}}</dd>
+      <dt>{{t .Lang "projects_pages.created"}}</dt><dd><time datetime="{{.Project.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.Project.CreatedAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></dd>
+    </dl>
+    {{if .Project.PipelineConfig}}
+      <h3>{{t .Lang "projects_pages.pipeline_config"}}</h3>
+      <pre><code>{{printf "%s" .Project.PipelineConfig}}</code></pre>
+    {{end}}
+  </section>
+
+  <section class="section-card" aria-labelledby="project-update-heading">
+    <h2 id="project-update-heading">{{t .Lang "projects_pages.edit_heading"}}</h2>
+    <form action="{{ path "/projects/" .Project.ID }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="update">
+      <label for="project-name">{{t .Lang "projects_pages.name"}}</label>
+      <input id="project-name" name="name" type="text" minlength="3" maxlength="100" value="{{.Project.Name}}" required>
+      <label for="project-repository">{{t .Lang "projects_pages.repository_url"}}</label>
+      <input id="project-repository" name="repository_url" type="url" maxlength="2048" value="{{.Project.RepositoryURL}}" required>
+      <label for="project-branch">{{t .Lang "projects_pages.branch"}}</label>
+      <input id="project-branch" name="branch" type="text" maxlength="255" value="{{.Project.Branch}}" required>
+      <label for="project-pipeline">{{t .Lang "projects_pages.pipeline_config"}}</label>
+      <textarea id="project-pipeline" name="pipeline_config" rows="6" spellcheck="false">{{printf "%s" .Project.PipelineConfig}}</textarea>
+      <label for="project-storage-connection">{{t .Lang "projects_pages.artifact_storage"}}</label>
+      <select id="project-storage-connection" name="storage_connection_id">
+        <option value="" {{if eq .Project.StorageConnectionID ""}}selected{{end}}>{{t .Lang "projects_pages.artifact_storage_local"}}</option>
+        {{range .StorageConnections}}
+        <option value="{{.ID}}" {{if eq $.Project.StorageConnectionID .ID}}selected{{end}}>{{.Name}} ({{.Provider}})</option>
+        {{end}}
+      </select>
+      <label><input type="checkbox" name="auto_detect" {{if .Project.AutoDetect}}checked{{end}}> {{t .Lang "projects_pages.auto_detect"}}</label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{t .Lang "projects_pages.save_project"}}</button></div>
+    </form>
+  </section>
+
+  <section class="section-card" aria-labelledby="build-trigger-heading">
+    <h2 id="build-trigger-heading">{{t .Lang "projects_pages.trigger_heading"}}</h2>
+    <form action="{{ path "/projects/" .Project.ID }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="trigger">
+      <label for="build-branch">{{t .Lang "projects_pages.branch"}}</label>
+      <input id="build-branch" name="build_branch" type="text" maxlength="255" value="{{.Project.Branch}}">
+      <label for="build-commit">{{t .Lang "projects_pages.commit_sha"}}</label>
+      <input id="build-commit" class="long-string" name="commit_sha" type="text" maxlength="128" autocomplete="off">
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{t .Lang "projects_pages.trigger_button"}}</button></div>
+    </form>
+  </section>
+
+  <section class="section-card" aria-labelledby="project-credentials-heading">
+    <h2 id="project-credentials-heading">{{t .Lang "projects_pages.credentials_heading"}}</h2>
+    <p>{{t .Lang "projects_pages.credentials_help"}}</p>
+    {{if .Credentials}}
+      <ul class="hub-list">
+        {{range .Credentials}}
+        <li>
+          <h3>{{.Name}}</h3>
+          <p>{{t $.Lang "projects_pages.credential_type"}}: <code>{{.Type}}</code></p>
+          {{if .Description}}<p>{{.Description}}</p>{{end}}
+          {{if .ExpiresAt}}<p>{{t $.Lang "projects_pages.credential_expires"}}: <time datetime="{{.ExpiresAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.ExpiresAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></p>{{end}}
+          <form action="{{ path "/projects/" $.Project.ID }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <input type="hidden" name="action" value="credential_update">
+            <input type="hidden" name="credential_id" value="{{.ID}}">
+            <label for="credential-name-{{.ID}}">{{t $.Lang "projects_pages.credential_name"}}</label>
+            <input id="credential-name-{{.ID}}" name="credential_name" type="text" maxlength="255" value="{{.Name}}" required>
+            <label for="credential-description-{{.ID}}">{{t $.Lang "projects_pages.credential_description"}}</label>
+            <input id="credential-description-{{.ID}}" name="credential_description" type="text" maxlength="1000" value="{{.Description}}">
+            <label for="credential-value-{{.ID}}">{{t $.Lang "projects_pages.credential_replace_value"}}</label>
+            <input id="credential-value-{{.ID}}" name="credential_value" type="password" autocomplete="new-password">
+            <div class="form-actions"><button class="btn btn-primary" type="submit">{{t $.Lang "projects_pages.credential_update"}}</button></div>
+          </form>
+          <form action="{{ path "/projects/" $.Project.ID }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <input type="hidden" name="action" value="credential_delete">
+            <input type="hidden" name="credential_id" value="{{.ID}}">
+            <label><input type="checkbox" name="confirm_credential_delete" value="delete" required> {{t $.Lang "projects_pages.credential_confirm_delete"}}</label>
+            <div class="form-actions"><button class="btn btn-danger" type="submit">{{t $.Lang "projects_pages.credential_delete"}}</button></div>
+          </form>
+        </li>
+        {{end}}
+      </ul>
+    {{else}}
+      <p>{{t .Lang "projects_pages.credentials_empty"}}</p>
+    {{end}}
+    <h3>{{t .Lang "projects_pages.credential_add_heading"}}</h3>
+    <form action="{{ path "/projects/" .Project.ID }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="credential_create">
+      <label for="credential-type">{{t .Lang "projects_pages.credential_type"}}</label>
+      <select id="credential-type" name="credential_type" required>
+        <option value="git_token">git_token</option>
+        <option value="docker_registry">docker_registry</option>
+        <option value="aws_keys">aws_keys</option>
+        <option value="gcp_keys">gcp_keys</option>
+        <option value="azure_keys">azure_keys</option>
+        <option value="ssh_key">ssh_key</option>
+        <option value="api_token">api_token</option>
+        <option value="password">password</option>
+        <option value="secret">secret</option>
+        <option value="certificate">certificate</option>
+      </select>
+      <label for="credential-new-name">{{t .Lang "projects_pages.credential_name"}}</label>
+      <input id="credential-new-name" name="credential_name" type="text" maxlength="255" required>
+      <label for="credential-new-description">{{t .Lang "projects_pages.credential_description"}}</label>
+      <input id="credential-new-description" name="credential_description" type="text" maxlength="1000">
+      <label for="credential-new-value">{{t .Lang "projects_pages.credential_value"}}</label>
+      <input id="credential-new-value" name="credential_value" type="password" autocomplete="new-password" required>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{t .Lang "projects_pages.credential_add"}}</button></div>
+    </form>
+  </section>
+
+  <section class="section-card" aria-labelledby="project-builds-heading">
+    <h2 id="project-builds-heading">{{t .Lang "projects_pages.builds_heading"}}</h2>
+    {{if .Builds}}
+      <ul class="hub-list">
+        {{range .Builds}}
+        <li>
+          <h3><a href="{{ path "/builds/" .ID }}">{{t $.Lang "projects_pages.build_number"}} {{.BuildNumber}}</a></h3>
+          <p>{{t $.Lang "projects_pages.status"}}: <strong>{{t $.Lang (printf "projects_pages.status_%s" .Status)}}</strong></p>
+          <p>{{t $.Lang "projects_pages.trigger"}}: {{t $.Lang (printf "projects_pages.trigger_%s" .Trigger)}}</p>
+          <p>{{t $.Lang "projects_pages.branch"}}: <span class="long-string">{{.Branch}}</span></p>
+          {{if .CommitSHA}}<p>{{t $.Lang "projects_pages.commit_sha"}}: <code class="long-string">{{.CommitSHA}}</code></p>{{end}}
+        </li>
+        {{end}}
+      </ul>
+    {{else}}
+      <p>{{t .Lang "projects_pages.builds_empty"}}</p>
+    {{end}}
+  </section>
+
+  <section class="section-card" aria-labelledby="project-delete-heading">
+    <h2 id="project-delete-heading">{{t .Lang "projects_pages.delete_heading"}}</h2>
+    <p>{{t .Lang "projects_pages.delete_warning"}}</p>
+    <form action="{{ path "/projects/" .Project.ID }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="delete">
+      <label><input type="checkbox" name="confirm" value="delete" required> {{t .Lang "projects_pages.confirm_delete"}}</label>
+      <div class="form-actions"><button class="btn btn-danger" type="submit">{{t .Lang "projects_pages.delete_button"}}</button></div>
+    </form>
+  </section>
+</article>
+{{end}}

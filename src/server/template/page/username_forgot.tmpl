@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="container">
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "username_forgot.title"}}</h1>
+    <p class="page-lead">{{t .Lang "username_forgot.intro"}}</p>
+  </header>
+  {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+  {{if .Message}}<div class="alert alert-success" role="status">{{.Message}}</div>{{end}}
+  {{if not .Message}}
+  <section class="section-card" aria-labelledby="username-reminder-heading">
+    <h2 id="username-reminder-heading">{{t .Lang "username_forgot.send_reminder"}}</h2>
+    <form action="{{ path "/server/auth/username/forgot" }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="form-group"><label for="recovery-email">{{t .Lang "username_forgot.email"}}</label><input class="input" id="recovery-email" name="email" type="email" autocomplete="email" required></div>
+      <button class="btn btn-primary" type="submit">{{t .Lang "username_forgot.send_reminder"}}</button>
+    </form>
+  </section>
+  {{end}}
+  <p><a href="{{ path "/server/auth/login" }}">{{t .Lang "username_forgot.sign_in"}}</a></p>
+</div>
+{{end}}

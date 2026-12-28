@@ -1,0 +1,95 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <nav class="breadcrumb" aria-label="{{t .Lang "admin_page_editor.breadcrumb"}}"><a href="{{ path "/server/" .AdminPath "/pages" }}">← {{t .Lang "admin_pages_index.title"}}</a></nav>
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{t .Lang "admin_page_editor.lead"}}</p>
+    </header>
+
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+
+    <section class="section-card" aria-labelledby="page-content-heading">
+        <h2 id="page-content-heading">{{if eq .Slug "contact"}}{{t .Lang "admin_page_editor.contact_settings"}}{{else}}{{t .Lang "admin_page_editor.page_content"}}{{end}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/pages/" .Slug }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            {{if eq .Slug "contact"}}
+            <div class="form-group">
+                <label><input type="checkbox" name="enabled" value="true" {{if .ContactEnabled}}checked{{end}}> {{t .Lang "admin_page_editor.enable_report_form"}}</label>
+                <p class="form-group-help">{{t .Lang "admin_page_editor.report_form_disabled"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="contact-captcha">{{t .Lang "admin_page_editor.captcha_provider"}}</label>
+                <select class="input" id="contact-captcha" name="captcha">
+                    <option value="simple" {{if eq .ContactCaptcha "simple"}}selected{{end}}>{{t .Lang "admin_page_editor.captcha_simple"}}</option>
+                    <option value="recaptcha" {{if eq .ContactCaptcha "recaptcha"}}selected{{end}}>{{t .Lang "admin_page_editor.captcha_recaptcha"}}</option>
+                    <option value="hcaptcha" {{if eq .ContactCaptcha "hcaptcha"}}selected{{end}}>{{t .Lang "admin_page_editor.captcha_hcaptcha"}}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="contact-captcha-site-key">{{t .Lang "admin_page_editor.captcha_site_key"}}</label>
+                <input class="input" id="contact-captcha-site-key" name="captcha_site_key" type="text" maxlength="2048" value="{{.ContactCaptchaSiteKey}}">
+                <p class="form-group-help">{{t .Lang "admin_page_editor.secret_status"}} {{if .ContactCaptchaSecretConfigured}}{{t .Lang "admin_page_editor.configured"}}{{else}}{{t .Lang "admin_page_editor.not_configured"}}{{end}}. {{t .Lang "admin_page_editor.secret_replacement_help"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="contact-captcha-secret-key">{{t .Lang "admin_page_editor.captcha_secret_key"}}</label>
+                <input class="input" id="contact-captcha-secret-key" name="captcha_secret_key" type="password" maxlength="4096" autocomplete="new-password">
+            </div>
+            {{if .ContactCaptchaSecretConfigured}}<div class="form-group"><label><input type="checkbox" name="clear_captcha_secret" value="true"> {{t .Lang "admin_page_editor.remove_secret"}}</label></div>{{end}}
+            {{else}}
+            <div class="form-group">
+                <label for="page-format">{{t .Lang "admin_page_editor.content_format"}}</label>
+                <select class="input" id="page-format" name="format">
+                    {{if ne .Slug "footer"}}<option value="md" {{if eq .Format "md"}}selected{{end}}>{{t .Lang "admin_page_editor.markdown"}}</option>{{end}}
+                    {{if ne .Slug "help"}}<option value="html" {{if eq .Format "html"}}selected{{end}}>{{t .Lang "admin_page_editor.html_fragment"}}</option>{{end}}
+                    {{if eq .Slug "help"}}<option value="txt" {{if eq .Format "txt"}}selected{{end}}>{{t .Lang "admin_page_editor.plain_text"}}</option>{{end}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="page-body">{{t .Lang "admin_page_editor.page_content"}}</label>
+                <textarea class="input" id="page-body" name="body" rows="18" maxlength="262144">{{.Body}}</textarea>
+                <p class="form-group-help">{{t .Lang "admin_page_editor.body_help"}}{{if .BodyIsMap}} {{t .Lang "admin_page_editor.language_map_help"}}{{end}}</p>
+            </div>
+            {{end}}
+            <div class="form-actions">
+                <button class="btn btn-secondary" type="submit" formaction="{{ path "/server/" .AdminPath "/pages/" .Slug "/preview" }}" name="action" value="preview" {{if eq .Slug "contact"}}disabled{{end}}>{{t .Lang "admin_page_editor.preview"}}</button>
+                <button class="btn btn-primary" type="submit" name="action" value="save">{{t .Lang "admin_page_editor.save"}}</button>
+                {{if ne .Slug "contact"}}
+                <button class="btn btn-danger" type="button" popovertarget="reset-page">{{t .Lang "admin_page_editor.reset_default"}}</button>
+                {{end}}
+            </div>
+            {{if ne .Slug "contact"}}
+            <div id="reset-page" popover>
+                <p>{{t .Lang "admin_page_editor.reset_help"}}</p>
+                {{if ne .Slug "contact"}}<label for="page-reset-confirm">{{tf .Lang "admin_page_editor.confirm_reset" "page" .Slug}}</label><input class="input" id="page-reset-confirm" name="confirm" autocomplete="off" required><button class="btn btn-danger" type="submit" formaction="{{ path "/server/" .AdminPath "/pages/" .Slug "/delete" }}" name="action" value="delete">{{t .Lang "admin_page_editor.erase_override"}}</button>{{end}}
+                <button class="btn btn-secondary" type="button" popovertarget="reset-page" popovertargetaction="hide">{{t .Lang "admin_page_editor.cancel"}}</button>
+            </div>
+            {{end}}
+        </form>
+    </section>
+
+    {{if eq .Slug "help"}}
+    <section class="section-card" aria-labelledby="mcp-guidance-heading">
+        <h2 id="mcp-guidance-heading">{{t .Lang "admin_page_editor.mcp_guidance"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/pages/help" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="mcp-help">{{t .Lang "admin_page_editor.markdown_content"}}</label>
+                <textarea class="input" id="mcp-help" name="mcp_help" rows="12" maxlength="65536" required>{{.MCPHelp}}</textarea>
+                <p class="form-group-help">{{t .Lang "admin_page_editor.mcp_help"}}</p>
+            </div>
+            <button class="btn btn-primary" type="submit" name="action" value="save_mcp">{{t .Lang "admin_page_editor.save_mcp"}}</button>
+        </form>
+    </section>
+    {{end}}
+
+    {{if .HasPreview}}
+    <section class="section-card" aria-labelledby="page-preview-heading">
+        <h2 id="page-preview-heading">{{t .Lang "admin_page_editor.sanitized_preview"}}</h2>
+        {{if .PreviewChanged}}<p class="alert alert-warning" role="status">{{t .Lang "admin_page_editor.sanitization_changed"}}</p>{{end}}
+        <details><summary>{{t .Lang "admin_page_editor.raw_input"}}</summary><pre><code>{{.PreviewRaw}}</code></pre></details>
+        <div>{{.Preview}}</div>
+    </section>
+    {{end}}
+</div>
+{{end}}

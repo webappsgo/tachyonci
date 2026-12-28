@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 id="security-policy-title" class="page-title">{{t .Lang "admin.security_policy.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin.security_policy.description"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="security-policy-content-heading">
+        <h2 id="security-policy-content-heading">{{t .Lang "admin.security_policy.markdown"}}</h2>
+        <form method="post" action="{{path "/server/" .AdminPath "/security/policy"}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label class="form-group-label" for="security-policy-markdown">{{t .Lang "admin.security_policy.markdown"}}</label>
+                <textarea class="input" id="security-policy-markdown" name="policy" rows="24" maxlength="65536" required>{{.Policy}}</textarea>
+                <p class="form-group-help">{{t .Lang "admin.security_policy.limit"}}</p>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.security_policy.save"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="security-policy-reset-heading">
+        <h2 id="security-policy-reset-heading">{{t .Lang "admin.security_policy.reset"}}</h2>
+        <form method="post" action="{{path "/server/" .AdminPath "/security/policy/reset"}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.security_policy.reset"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

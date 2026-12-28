@@ -1,0 +1,60 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "user_profile_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_profile_page.lead"}}</p>
+    </header>
+
+    {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "user_profile_page.updated"}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+
+    <section class="section-card" aria-labelledby="profile-details">
+        <h2 id="profile-details">{{t .Lang "user_profile_page.details"}}</h2>
+        <dl>
+            <dt>{{t .Lang "user_profile_page.username"}}</dt><dd>{{.User.Username}}</dd>
+            <dt>{{t .Lang "user_profile_page.account_type"}}</dt><dd>{{if .User.IsAdmin}}{{t .Lang "user_profile_page.administrator"}}{{else}}{{t .Lang "user_profile_page.user"}}{{end}}</dd>
+        </dl>
+        <form action="{{ path "/users" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="profile-email">{{t .Lang "user_profile_page.email"}}</label>
+                <input class="input" id="profile-email" type="email" name="email" value="{{.Email}}" required autocomplete="email">
+            </div>
+            <div class="form-group">
+                <label for="profile-password">{{t .Lang "user_profile_page.new_password"}}</label>
+                <input class="input" id="profile-password" type="password" name="password" minlength="8" autocomplete="new-password">
+                <p class="form-group-help">{{t .Lang "user_profile_page.password_note"}}</p>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_profile_page.save_profile"}}</button>
+        </form>
+        <h2 id="public-profile-details">{{t .Lang "user_profile_page.public_profile"}}</h2>
+        <form action="{{ path "/users" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="public_profile">
+            <div class="form-group">
+                <label for="profile-display-name">{{t .Lang "user_profile_page.display_name"}}</label>
+                <input class="input" id="profile-display-name" name="display_name" maxlength="100" value="{{.PublicProfile.DisplayName}}">
+            </div>
+            <div class="form-group">
+                <label for="profile-bio">{{t .Lang "user_profile_page.bio"}}</label>
+                <textarea class="input" id="profile-bio" name="bio" maxlength="500" rows="4">{{.PublicProfile.Bio}}</textarea>
+            </div>
+            <div class="form-group">
+                <label for="profile-location">{{t .Lang "user_profile_page.location"}}</label>
+                <input class="input" id="profile-location" name="location" maxlength="255" value="{{.PublicProfile.Location}}">
+            </div>
+            <div class="form-group">
+                <label for="profile-website">{{t .Lang "user_profile_page.website_https"}}</label>
+                <input class="input" id="profile-website" name="website" type="url" maxlength="2048" value="{{.PublicProfile.Website}}">
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_profile_page.save_public_profile"}}</button>
+        </form>
+        <p><a href="{{ path "/users/avatar" }}">{{t .Lang "user_profile_page.manage_avatar"}}</a></p>
+        <p><a href="{{ path "/users/tokens" }}">{{t .Lang "user_profile_page.manage_tokens"}}</a></p>
+        <p><a href="{{ path "/users/infrastructure" }}">{{t .Lang "user_profile_page.manage_infrastructure"}}</a></p>
+        <p><a href="{{ path "/users/budgets" }}">{{t .Lang "user_profile_page.manage_budgets"}}</a></p>
+        <p><a href="{{ path "/users/data/export" }}">{{t .Lang "user_profile_page.export_data"}}</a></p>
+        <p><a href="{{ path "/users/data/delete" }}">{{t .Lang "user_profile_page.delete_account"}}</a></p>
+    </section>
+</div>
+{{end}}

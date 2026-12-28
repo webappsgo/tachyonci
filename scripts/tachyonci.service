@@ -1,0 +1,44 @@
+[Unit]
+Description=TachyonCI - CI/CD Application Server
+Documentation=https://github.com/webappsgo/tachyonci
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/lib/casapps/tachyonci
+ExecStart=/usr/local/bin/tachyonci
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tachyonci
+Environment="HOME=/var/lib/casapps/tachyonci"
+
+# Security hardening
+PrivateTmp=true
+ProtectSystem=true
+ProtectHome=true
+ExecStartPre=+/usr/bin/install -d -m 0755 /etc/casapps/tachyonci /var/lib/casapps/tachyonci /var/cache/casapps/tachyonci /var/log/casapps/tachyonci /var/run/casapps/tachyonci /mnt/Backups/casapps/tachyonci
+ReadWritePaths=-/etc/casapps/tachyonci
+ReadWritePaths=-/var/lib/casapps/tachyonci
+ReadWritePaths=-/var/cache/casapps/tachyonci
+ReadWritePaths=-/var/log/casapps/tachyonci
+ReadWritePaths=-/var/run/casapps/tachyonci
+ReadWritePaths=-/mnt/Backups/casapps/tachyonci
+ReadWritePaths=-/usr/local/bin
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+# Environment
+Environment="DATABASE_DRIVER=sqlite"
+Environment="DATABASE_URL=/var/lib/casapps/tachyonci/db/server.db"
+Environment="CACHE_DIR=/var/cache/casapps/tachyonci"
+
+[Install]
+WantedBy=multi-user.target

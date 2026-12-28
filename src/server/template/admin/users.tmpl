@@ -1,0 +1,59 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_users_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_users_page.lead"}}</p>
+    </header>
+
+    {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "admin_users_page.account_updated"}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+
+    {{if .Created}}
+    <section class="section-card" aria-labelledby="user-activation">
+        <h2 id="user-activation">{{t .Lang "admin_users_page.account_created"}}</h2>
+        <p class="alert alert-success" role="status">{{tf .Lang "admin_users_page.created_account" "username" .CreatedUser}} {{if .ActivationSent}}{{t .Lang "admin_users_page.activation_sent"}}{{else}}{{t .Lang "admin_users_page.activation_share"}}{{end}}</p>
+        {{if not .ActivationSent}}
+        <label for="activation-link">{{t .Lang "admin_users_page.activation_link"}}</label>
+        <input class="input" id="activation-link" type="url" value="{{.ActivationURL}}" readonly>
+        {{end}}
+    </section>
+    {{end}}
+
+    {{if .UsersEnabled}}
+    <section class="section-card" aria-labelledby="create-user">
+        <h2 id="create-user">{{t .Lang "admin_users_page.create_account"}}</h2>
+        <p class="text-muted">{{t .Lang "admin_users_page.create_password_note"}}</p>
+        <form method="post" action="{{ path "/server/" .AdminPath "/users" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="create">
+            <label for="new-user-name">{{t .Lang "admin_users_page.username"}}</label>
+            <input class="input" id="new-user-name" name="username" minlength="3" maxlength="255" autocomplete="off" required>
+            <label for="new-user-email">{{t .Lang "admin_users_page.email"}}</label>
+            <input class="input" id="new-user-email" name="email" type="email" maxlength="320" autocomplete="email" required>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_users_page.create"}}</button>
+        </form>
+    </section>
+    {{end}}
+
+    <section class="section-card" aria-labelledby="user-accounts">
+        <h2 id="user-accounts">{{t .Lang "admin_users_page.accounts"}}</h2>
+        <div class="table-wrapper">
+            <table class="data-table">
+                <caption>{{t .Lang "admin_users_page.caption"}}</caption>
+                <thead><tr><th scope="col">{{t .Lang "admin_users_page.account"}}</th><th scope="col">{{t .Lang "admin_users_page.email_masked"}}</th><th scope="col">{{t .Lang "admin_users_page.role"}}</th></tr></thead>
+                <tbody>
+                    {{range .Users}}
+                    <tr>
+                        <th scope="row">{{.Username}} <span class="text-muted">#{{.ID}}</span></th>
+                        <td>{{.Email}}</td>
+                        <td>{{if .IsAdmin}}{{t $.Lang "admin_users_page.administrator"}}{{else}}{{t $.Lang "admin_users_page.user"}}{{end}}</td>
+                    </tr>
+                    {{else}}
+                    <tr><td colspan="3"><p class="empty-state">{{t $.Lang "admin_users_page.empty"}}</p></td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{{end}}

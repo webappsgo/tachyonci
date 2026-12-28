@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header"><h1 class="page-title">{{t .Lang "user_avatar_page.title"}}</h1></header>
+  {{if .Saved}}<p role="status">{{t .Lang "user_avatar_page.saved"}}</p>{{end}}
+  <section class="section-card" aria-labelledby="avatar-upload-heading">
+    <h2 id="avatar-upload-heading">{{t .Lang "user_avatar_page.upload"}}</h2>
+  {{if eq .Avatar.Type "upload"}}
+    <img src="{{index .Avatar.URLs "128"}}" alt="{{t .Lang "user_avatar_page.current"}}" width="128" height="128">
+  {{else if .Avatar.URL}}
+    <img src="{{.Avatar.URL}}" alt="{{t .Lang "user_avatar_page.current"}}" width="128" height="128">
+  {{end}}
+  <form action="{{ path "/users/avatar" }}" method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="hidden" name="action" value="upload">
+    <label for="avatar-file">{{t .Lang "user_avatar_page.choose"}}</label>
+    <input id="avatar-file" name="file" type="file" accept="image/png,image/jpeg,image/gif,image/bmp,image/webp,image/x-icon,image/vnd.microsoft.icon" required>
+    <button class="btn btn-primary" type="submit">{{t .Lang "user_avatar_page.upload"}}</button>
+  </form>
+  </section>
+  <section class="section-card" aria-labelledby="avatar-reset-heading">
+    <h2 id="avatar-reset-heading">{{t .Lang "user_avatar_page.reset"}}</h2>
+  <form action="{{ path "/users/avatar" }}" method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <input type="hidden" name="action" value="reset">
+    <button class="btn btn-secondary" type="submit">{{t .Lang "user_avatar_page.reset"}}</button>
+  </form>
+  </section>
+</div>
+{{end}}

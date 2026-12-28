@@ -31,12 +31,12 @@ The server does not trust `X-Forwarded-For` without an explicit trusted-proxy
 policy. A successful login does not clear the address-level failure count.
 
 `security.allowlist` accepts IPv4, IPv6, and CIDR entries. Allowlisted
-addresses bypass login rate limiting and account lockout while authentication
-and token validation still apply. Duplicate and overlapping entries are
-retained; invalid and overly broad configuration entries are skipped with a
-warning. Administrators can manage and check entries on the security allowlist
-page or through the allowlist API. Changes are recorded as security audit
-events.
+addresses bypass network enforcement while authentication and token validation
+still apply. Duplicate normalized CIDRs are listed once, while overlapping
+CIDRs remain distinct; invalid and overly broad configuration entries are
+skipped with a warning. Configuration entries are read-only. Administrators
+can manage and check database entries on the security allowlist page and API.
+Changes are recorded as security audit events.
 
 Server administrators can enroll TOTP or multiple WebAuthn passkeys from the
 profile security page. Passkey registration requires the current password;

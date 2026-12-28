@@ -1,0 +1,60 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "email_templates_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "email_templates_page.lead"}}</p>
+    </header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="template-list-heading">
+        <h2 id="template-list-heading">{{t .Lang "email_templates_page.templates"}}</h2>
+        <div class="table-wrapper" role="region" aria-label="{{t .Lang "email_templates_page.title"}}" tabindex="0">
+        <table class="data-table">
+            <thead><tr><th scope="col">{{t $.Lang "email_templates_page.template"}}</th><th scope="col">{{t $.Lang "email_templates_page.type"}}</th><th scope="col">{{t $.Lang "email_templates_page.status"}}</th><th scope="col">{{t $.Lang "email_templates_page.subject"}}</th><th scope="col">{{t $.Lang "email_templates_page.action"}}</th></tr></thead>
+            <tbody>
+            {{range .Templates}}
+                <tr><td>{{.Name}}</td><td>{{if .Account}}{{t $.Lang "email_templates_page.account_email"}}{{else}}{{t $.Lang "email_templates_page.server_notification"}}{{end}}</td><td>{{if .Custom}}{{t $.Lang "email_templates_page.custom"}}{{else}}{{t $.Lang "email_templates_page.default"}}{{end}}</td><td>{{.Subject}}</td><td><a class="btn btn-secondary" href="{{ path "/server/" $.AdminPath "/email/templates/" .Name }}">{{t $.Lang "email_templates_page.edit"}}</a></td></tr>
+            {{end}}
+            </tbody>
+        </table>
+        </div>
+    </section>
+    <section class="section-card" aria-labelledby="template-editor-heading">
+        <h2 id="template-editor-heading">{{tf .Lang "email_templates_page.edit_title" "name" .Selected.Name}}</h2>
+        <p>{{t .Lang "email_templates_page.status"}}: {{if .Selected.Custom}}{{t .Lang "email_templates_page.custom"}}{{else}}{{t .Lang "email_templates_page.default_saving"}}{{end}}</p>
+        <form method="post" action="{{ path "/server/" .AdminPath "/email/templates/" .Selected.Name }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="template-subject">{{t .Lang "email_templates_page.subject"}}</label><input class="input" id="template-subject" name="subject" value="{{.Selected.Subject}}" maxlength="998" required></div>
+            <div class="form-group">
+                <label for="template-body">{{t .Lang "email_templates_page.body"}}</label>
+                <div class="email-template-editor">
+                    <pre class="email-template-highlight" aria-hidden="true"><code id="template-highlight"></code></pre>
+                    <textarea class="input" id="template-body" name="body" rows="18" spellcheck="false" required>{{.Selected.Body}}</textarea>
+                </div>
+                <div id="template-suggestions" class="email-template-suggestions" aria-label="{{t .Lang "email_templates_page.suggestions"}}" hidden></div>
+                <p class="form-group-help" id="template-editor-help">{{t .Lang "email_templates_page.editor_help"}}</p>
+            </div>
+            <div class="form-group"><label for="template-recipient">{{t .Lang "email_templates_page.recipient"}}</label><input class="input" id="template-recipient" name="to" type="email" value="{{.Recipient}}" required></div>
+            <button class="btn btn-secondary" type="submit" formaction="{{ path "/server/" .AdminPath "/email/templates/" .Selected.Name "/preview" }}">{{t .Lang "email_templates_page.preview"}}</button>
+            <button class="btn btn-secondary" type="submit" formaction="{{ path "/server/" .AdminPath "/email/templates/" .Selected.Name "/test" }}">{{t .Lang "email_templates_page.send_test"}}</button>
+            <button class="btn btn-primary" type="submit">{{t .Lang "email_templates_page.save"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/email/templates/" .Selected.Name "/reset" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <p>{{tf .Lang "email_templates_page.reset_intro" "name" .Selected.Name}}</p>
+            <div class="form-group"><label for="template-reset-confirm">{{t .Lang "email_templates_page.confirm_name"}}</label><input class="input" id="template-reset-confirm" name="confirm" required autocomplete="off"></div>
+            <button class="btn btn-danger" type="submit">{{t .Lang "email_templates_page.reset"}}</button>
+        </form>
+    <section aria-labelledby="template-live-preview-heading">
+            <h3 id="template-live-preview-heading">{{t .Lang "email_templates_page.live_preview"}}</h3>
+            <p><strong>{{t .Lang "email_templates_page.subject"}}:</strong> <span id="template-preview-subject">{{.Selected.Subject}}</span></p>
+            <pre id="template-preview-body" class="email-template-preview">{{if .Preview}}{{.Preview}}{{else}}{{.Selected.Body}}{{end}}</pre>
+        </section>
+    </section>
+    <aside class="section-card" aria-labelledby="template-variables-heading">
+        <h2 id="template-variables-heading">{{t .Lang "email_templates_page.variables"}}</h2>
+        <ul>{{range .Variables}}<li><button type="button" class="email-template-variable" data-template-variable="{{.}}">{{printf "{%s}" .}}</button></li>{{end}}</ul>
+    </aside>
+    <div id="template-sample-values" hidden>{{range $name, $value := .SampleVariables}}<span data-template-sample="{{$name}}" data-value="{{$value}}"></span>{{end}}</div>
+</div>
+{{end}}

@@ -1,7 +1,7 @@
-# casci - test compose (AI/AUTOMATED TESTING)
+# TachyonCI test compose (AI/AUTOMATED TESTING)
 # http://172.17.0.1:64581
 
-name: casci-test
+name: tachyonci
 
 x-logging: &default-logging
   driver: json-file
@@ -12,10 +12,10 @@ x-logging: &default-logging
     max-file: "1"
 
 services:
-  casci:
-    image: ghcr.io/webappsgo/casci:devel
-    container_name: casci-test
-    hostname: casci
+  tachyonci:
+    image: ghcr.io/webappsgo/tachyonci:devel
+    container_name: tachyonci-app
+    hostname: tachyonci
     restart: "no"
     pull_policy: always
     logging: *default-logging
@@ -24,7 +24,7 @@ services:
       MODE: development
       PORT: 80
       TZ: ${TZ:-America/New_York}
-      CACHE_URL: valkey://casci-cache-test:6379
+      CACHE_URL: valkey://tachyonci-cache:6379
     volumes:
       # CRITICAL: ./volumes/ must resolve to $TEMP_DIR/volumes/, NOT project directory
       # This file MUST be copied to a temp directory before running (unless invoked via tests/ scripts)
@@ -33,20 +33,20 @@ services:
     ports:
       - "172.17.0.1:64581:80"
     healthcheck:
-      test: ["CMD", "/usr/local/bin/casci", "--status"]
+      test: ["CMD", "/usr/local/bin/tachyonci", "--status"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 90s
     depends_on:
-      casci-cache-test:
+      tachyonci-cache:
         condition: service_healthy
     networks:
-      - casci-test
+      - tachyonci
 
-  casci-cache-test:
+  tachyonci-cache:
     image: valkey/valkey:alpine
-    container_name: casci-cache-test
+    container_name: tachyonci-cache
     restart: "no"
     logging: *default-logging
     tmpfs:
@@ -59,10 +59,9 @@ services:
       retries: 3
       start_period: 30s
     networks:
-      - casci-test
+      - tachyonci
 
 networks:
-  casci-test:
+  tachyonci:
     driver: bridge
-    # explicit name for reliable cleanup
-    name: casci-test
+    name: tachyonci

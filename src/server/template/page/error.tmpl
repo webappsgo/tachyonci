@@ -1,0 +1,17 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{.ErrorTitle}}</h1>
+        <p class="page-lead">{{.ErrorLead}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="error-message">
+        <h2 id="error-message">{{t .Lang "error_page.what_happened"}}</h2>
+        <p>{{.ErrorMessage}}</p>
+        {{if .ErrorDetails}}
+        <h3>{{t .Lang "error_page.details"}}</h3>
+        <pre><code>{{.ErrorDetails}}</code></pre>
+        {{end}}
+        <p><a class="btn btn-secondary" href="{{ path "/" }}">{{t .Lang "error_page.return_home"}}</a></p>
+    </section>
+</div>
+{{end}}

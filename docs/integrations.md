@@ -65,9 +65,10 @@ authenticate another provider. To rotate a secret, blank only that provider's
 key and restart the server, then update the provider's webhook configuration.
 Requests must be JSON, no larger than 1 MiB, and use the provider's documented
 signature header. Unsigned, invalid, or provider-mismatched deliveries fail
-closed. Each delivery must include its provider delivery identifier. Accepted
-identifiers are stored in the server database for 24 hours; a duplicate gets
-`200 OK` without another build, and an unavailable record or queue returns
+closed. Provider delivery identifiers are stored in the server database for
+24 hours; when a verified request omits its provider's identifier, TachyonCI
+uses `sha256:` followed by the hex SHA-256 of the raw request body. A duplicate
+gets `200 OK` without another build, and an unavailable record or queue returns
 `503 Service Unavailable` with `Retry-After`.
 
 ## External identity providers
@@ -160,14 +161,15 @@ are required. Requests must use `Content-Type: application/json`; bodies over
 Missing or invalid signatures receive an empty `401 Unauthorized` response.
 GitHub, Gitea, Forgejo, and GitLab delivery identifiers use
 `X-GitHub-Delivery`, `X-Gitea-Delivery`, `X-Forgejo-Delivery`, and
-`X-Gitlab-Event-UUID`; Bitbucket uses `X-Request-UUID`. A missing identifier
-receives `400 Bad Request`. First deliveries are recorded before build enqueue;
+`X-Gitlab-Event-UUID`; Bitbucket Cloud uses `X-Request-UUID`, and Bitbucket
+Data Center uses `X-Request-Id`. Only the matching provider's header is read.
+If that header is missing or empty, the delivery ID is `sha256:` followed by
+the hex SHA-256 of the raw body. First deliveries are recorded before build enqueue;
 duplicates return `200 OK`, and database or enqueue failures return `503` with
 `Retry-After` so the provider can retry. Delivery records expire after 24 hours.
 Rejected signatures, provider mismatches, and unsupported providers create a
 `webhook.inbound_rejected` audit event containing only the provider and a
-fixed reason code. Missing delivery identifiers are audited with the same
-event and a fixed reason.
+fixed reason code.
 
 Matching repository URLs trigger queued builds and receive `202 Accepted`.
 Ping, ignored action, branch deletion, and unsupported event deliveries receive

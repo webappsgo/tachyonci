@@ -1,0 +1,43 @@
+{{define "cookie-consent"}}
+{{if and .CookieConsentEnabled .ShowCookieConsent}}
+<aside id="cookie-consent" class="cookie-banner" data-sold="{{.DataSold}}" role="region" aria-label="{{t .Lang "cookie_consent.label"}}">
+    <div class="cookie-banner-content">
+        <span class="cookie-message">{{if .CookieConsentMessage}}{{.CookieConsentMessage}}{{else if .DataSold}}{{t .Lang "cookie_consent.message_sold"}}{{else}}{{t .Lang "cookie_consent.message"}}{{end}}{{if .CookieConsentPolicyURL}} <a class="policy-link" href="{{.CookieConsentPolicyURL}}">{{if .CookieConsentPolicyText}}{{.CookieConsentPolicyText}}{{else}}{{t .Lang "cookie_consent.policy"}}{{end}}</a>{{end}}{{if .CookieConsentShowPreferences}} · <a class="policy-link" href="{{path "/server/privacy#cookie-preferences"}}" data-js-cookie-preferences>{{if .CookieConsentPreferencesText}}{{.CookieConsentPreferencesText}}{{else}}{{t .Lang "cookie_consent.preferences"}}{{end}}</a>{{end}}</span>
+        <div class="cookie-buttons">
+            <form action="{{path "/server/consent"}}" method="post">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="choice" value="decline">
+                <button class="btn btn-secondary btn-sm" type="submit">{{if .CookieConsentDeclineText}}{{.CookieConsentDeclineText}}{{else}}{{t .Lang "cookie_consent.decline"}}{{end}}</button>
+            </form>
+            <form action="{{path "/server/consent"}}" method="post">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="choice" value="accept">
+                <button class="btn btn-primary btn-sm" type="submit">{{if .CookieConsentAcceptText}}{{.CookieConsentAcceptText}}{{else}}{{t .Lang "cookie_consent.accept"}}{{end}}</button>
+            </form>
+        </div>
+    </div>
+</aside>
+{{end}}
+{{end}}
+
+{{define "cookie-preferences-dialog"}}
+<dialog id="cookie-preferences-modal" class="cookie-preferences-dialog" aria-labelledby="cookie-preferences-heading">
+    <h2 id="cookie-preferences-heading">{{t .Lang "cookie_consent.preferences"}}</h2>
+    <form id="cookie-preferences" action="{{path "/server/consent"}}" method="post">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <input type="hidden" name="return_to" value="{{.CurrentPath}}">
+        <input type="hidden" name="choice" value="save">
+        <fieldset class="form-group">
+            <legend>{{t .Lang "preferences_content.privacy"}}</legend>
+            <label><input type="checkbox" checked disabled> {{t .Lang "preferences_content.essential_cookies"}}</label>
+            {{if .PrivacySettings.CookiePreferences.Enabled}}<label><input type="checkbox" name="consent_preferences" {{if .CookiePreferences}}checked{{end}}> {{t .Lang "preferences_content.preference_cookies"}}</label><p>{{.PrivacySettings.CookiePreferences.Description}}</p>{{end}}
+            {{if and .PrivacySettings.CookieAnalytics.Enabled .TrackingEnabled}}<label><input type="checkbox" name="consent_analytics" {{if .CookieAnalytics}}checked{{end}}> {{t .Lang "preferences_content.analytics_cookies"}}</label><p>{{.PrivacySettings.CookieAnalytics.Description}} {{if .DataSold}}{{.PrivacySettings.CookieAnalytics.DescriptionSuffixSold}}{{else}}{{.PrivacySettings.CookieAnalytics.DescriptionSuffixNotSold}}{{end}}</p>{{end}}
+            {{if .DataSold}}<label><input type="checkbox" name="ccpa_opt_out" {{if .CCPAOptOut}}checked{{end}}> {{t .Lang "preferences_content.ccpa_opt_out"}}</label>{{end}}
+        </fieldset>
+        <div class="modal-actions">
+            <button class="btn btn-primary" type="submit">{{t .Lang "preferences_content.save"}}</button>
+        </div>
+    </form>
+    <form method="dialog"><button class="btn btn-secondary" type="submit" aria-label="{{t .Lang "preferences_content.cancel"}}">{{t .Lang "preferences_content.cancel"}}</button></form>
+</dialog>
+{{end}}

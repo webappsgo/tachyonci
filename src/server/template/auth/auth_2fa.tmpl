@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="two-factor-title" class="page-title">{{t .Lang "admin_totp_login.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_totp_login.intro"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="two-factor-form-title">
+        <h2 id="two-factor-form-title">{{t .Lang "admin_totp_login.authenticator_code"}}</h2>
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        <form action="{{ path "/server/auth/2fa" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="partial_token" value="{{.PartialToken}}">
+            <div class="form-group">
+                <label for="two-factor-code">{{t .Lang "admin_totp_login.authenticator_code"}}</label>
+                <input class="input" id="two-factor-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required autofocus>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_totp_login.verify"}}</button>
+        </form>
+        <p><button class="btn btn-secondary" id="passkey-second-factor" type="button" data-success-path="{{path "/server/" .AdminPath}}">{{t .Lang "admin_totp_login.passkey_verify"}}</button></p>
+        <p id="passkey-second-factor-error" class="alert alert-error" role="alert" hidden></p>
+        <h3>{{t .Lang "admin_totp_login.recovery_title"}}</h3>
+        <form action="{{ path "/server/auth/recovery/use" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="partial_token" value="{{.PartialToken}}">
+            <div class="form-group"><label for="two-factor-recovery-code">{{t .Lang "admin_totp_login.recovery_code"}}</label><input class="input" id="two-factor-recovery-code" name="code" type="text" autocomplete="off" required></div>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin_totp_login.use_recovery"}}</button>
+        </form>
+        
+    </section>
+</div>
+{{end}}

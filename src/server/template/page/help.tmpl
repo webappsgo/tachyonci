@@ -1,0 +1,132 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "help_content.title"}}</h1>
+        <p class="page-lead">{{t .Lang "help_content.lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="help-auth">
+        <h2 id="help-auth">{{t .Lang "help_content.authentication_title"}}</h2>
+        <p>{{t .Lang "help_content.authentication"}}</p>
+        <pre class="code-block"><code>Authorization: Bearer {token}</code></pre>
+    </section>
+
+    <section class="section-card" aria-labelledby="help-started">
+        <h2 id="help-started">{{t .Lang "help_content.getting_started_title"}}</h2>
+        <p>{{t .Lang "help_content.getting_started"}}</p>
+        <pre class="code-block"><code>curl -q -LSsf "${TACHYONCI_URL}/api/{{.APIVersion}}/server/healthz"
+curl -q -LSsf -H "Authorization: Bearer ${TACHYONCI_TOKEN}" "${TACHYONCI_URL}/api/{{.APIVersion}}/projects"</code></pre>
+    </section>
+
+    <section class="section-card" aria-labelledby="help-mcp">
+        <h2 id="help-mcp">{{t .Lang "help_content.mcp_title"}}</h2>
+        <p>{{t .Lang "help_content.mcp_lead"}} <a href="{{ path "/server/help/mcp" }}">{{t .Lang "help_content.mcp_link"}}</a>. {{t .Lang "help_content.mcp_auth"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="help-docs">
+        <h2 id="help-docs">{{t .Lang "help_content.docs_title"}}</h2>
+        <ul>
+            <li><a href="{{ path "/server/docs/swagger" }}">{{t .Lang "help_content.openapi"}}</a></li>
+            <li><code>GET /api/{{.APIVersion}}/server/healthz</code> {{t .Lang "help_content.health"}}</li>
+            <li><code>GET /api/{{.APIVersion}}/projects</code> {{t .Lang "help_content.projects"}}</li>
+        </ul>
+    </section>
+
+    {{if .OperatorContent}}
+    <section class="section-card" aria-labelledby="help-operator-content">
+        <h2 id="help-operator-content">{{t .Lang "help_content.additional"}}</h2>
+        <div>{{.OperatorContent}}</div>
+    </section>
+    {{end}}
+
+    <section class="section-card" aria-labelledby="features-heading">
+        <h2 id="features-heading">{{t .Lang "help_content.features_title"}}</h2>
+        <p>{{t .Lang "help_content.features"}}</p>
+        <ul>
+            <li>{{t .Lang "help_content.feature_projects"}}</li>
+            <li>{{t .Lang "help_content.feature_builds"}}</li>
+            <li>{{t .Lang "help_content.feature_agents"}}</li>
+        </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="help-api-docs">
+        <h2 id="help-api-docs">{{t .Lang "help_content.api_docs_title"}}</h2>
+        <ul>
+            <li><a href="{{ path "/server/docs/swagger" }}">{{t .Lang "help_content.openapi"}}</a></li>
+            <li><a href="{{ path "/server/docs/graphql" }}">{{t .Lang "help_content.graphql"}}</a></li>
+        </ul>
+    </section>
+
+    {{if and .TorEnabled .TorRunning .OnionAddress .TorExpose}}
+    <section class="section-card" id="tor-access" aria-labelledby="help-tor">
+        <h2 id="help-tor">{{t .Lang "help_content.tor_title"}}</h2>
+        <p>{{t .Lang "help_content.tor_lead"}}</p>
+        <div class="code-block"><code class="code-content">{{.OnionAddress}}</code><button type="button" class="copy-btn" data-js-copy data-copy="{{.OnionAddress}}" data-copied-label="{{t .Lang "frontend.copy_success"}}" data-copy-failed-label="{{t .Lang "frontend.copy_manual"}}" aria-label="{{t .Lang "help_content.copy_address"}}"><span class="copy-text" aria-live="polite">{{t .Lang "help_content.copy"}}</span></button></div>
+        <ol>
+            <li>{{t .Lang "help_content.tor_step_one"}} <a href="https://www.torproject.org/download/" target="_blank" rel="noopener">{{t .Lang "help_content.tor_download"}}</a></li>
+            <li>{{t .Lang "help_content.tor_step_two"}}</li>
+            <li>{{t .Lang "help_content.tor_step_three"}}</li>
+        </ol>
+    </section>
+    {{end}}
+
+    {{if and .I2PEnabled .I2PRunning .I2PAddress}}
+    <section class="section-card" id="i2p-access" aria-labelledby="help-i2p">
+        <h2 id="help-i2p">{{t .Lang "help_content.i2p_title"}}</h2>
+        <p>{{t .Lang "help_content.i2p_lead"}}</p>
+        <div class="code-block"><code class="code-content">{{.I2PAddress}}</code><button type="button" class="copy-btn" data-js-copy data-copy="{{.I2PAddress}}" data-copied-label="{{t .Lang "frontend.copy_success"}}" data-copy-failed-label="{{t .Lang "frontend.copy_manual"}}" aria-label="{{t .Lang "help_content.copy_address"}}"><span class="copy-text" aria-live="polite">{{t .Lang "help_content.copy"}}</span></button></div>
+        <ol>
+            <li>{{t .Lang "help_content.i2p_step_one"}} <a href="https://geti2p.net/en/download" target="_blank" rel="noopener">I2P</a> {{t .Lang "help_content.or"}} <a href="https://i2pd.website/" target="_blank" rel="noopener">i2pd</a></li>
+            <li>{{t .Lang "help_content.i2p_step_two"}}</li>
+            <li>{{t .Lang "help_content.i2p_step_three"}}</li>
+        </ol>
+    </section>
+    {{end}}
+
+    <section class="section-card" aria-labelledby="help-faq">
+        <h2 id="help-faq">{{t .Lang "help_content.faq_title"}}</h2>
+        <h3>{{t .Lang "help_content.faq_account_question"}}</h3>
+        <p>{{t .Lang "help_content.faq_account_answer"}}</p>
+        <h3>{{t .Lang "help_content.faq_token_question"}}</h3>
+        <p>{{t .Lang "help_content.faq_token_answer"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="help-troubleshooting">
+        <h2 id="help-troubleshooting">{{t .Lang "help_content.troubleshooting_title"}}</h2>
+        <h3>{{t .Lang "help_content.troubleshooting_401_title"}}</h3>
+        <p>{{t .Lang "help_content.troubleshooting_401"}}</p>
+        <h3>{{t .Lang "help_content.troubleshooting_403_title"}}</h3>
+        <p>{{t .Lang "help_content.troubleshooting_403"}}</p>
+    </section>
+
+    <section class="section-card install-card" id="install" aria-labelledby="install-heading">
+        <h2 id="install-heading">{{t .Lang "help_content.install_title"}}</h2>
+        <p>{{t .Lang "help_content.install_lead"}}</p>
+        <ul>
+            <li>{{t .Lang "help_content.install_reason_window"}}</li>
+            <li>{{t .Lang "help_content.install_reason_launcher"}}</li>
+            <li>{{t .Lang "help_content.install_reason_offline"}}</li>
+        </ul>
+        <p>{{t .Lang "help_content.install_limits"}}</p>
+        <h3>{{t .Lang "help_content.install_how"}}</h3>
+        <ul class="install-steps">
+            <li>{{t .Lang "help_content.install_chrome_edge"}}</li>
+            <li>{{t .Lang "help_content.install_ios"}}</li>
+            <li>{{t .Lang "help_content.install_macos"}}</li>
+            <li>{{t .Lang "help_content.install_firefox_android"}}</li>
+            <li>{{t .Lang "help_content.install_firefox_desktop"}}</li>
+        </ul>
+        <button type="button" class="btn btn-primary" data-install-action hidden>{{t .Lang "help_content.install_action"}}</button>
+    </section>
+
+    <section class="section-card" aria-labelledby="more-help">
+        <h2 id="more-help">{{t .Lang "help_content.more_help"}}</h2>
+        <ul class="hub-list">
+            {{range .MoreHelp}}
+            <li ><a class="hub-link" href="{{.Path}}"><span class="hub-title">{{.Title}}</span><span class="hub-desc">{{.Description}}</span></a></li>
+            {{end}}
+        </ul>
+        <p>{{t .Lang "help_content.repository_lead"}} <a href="https://github.com/webappsgo/tachyonci">{{t .Lang "help_content.repository"}}</a> {{t .Lang "help_content.repository_tail"}}</p>
+    </section>
+</div>
+{{end}}

@@ -1,0 +1,58 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{.Title}}</h1>
+    <p class="page-lead">{{.Description}}</p>
+  </header>
+  <div class="stack">
+    {{if .Notice}}<div class="alert alert-success" role="status">{{.Notice}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+    <section class="section-card" aria-labelledby="database-settings-heading">
+      <h2 id="database-settings-heading">{{t .Lang "admin_database_page.connection"}}</h2>
+      <p>{{t .Lang "admin_database_page.current_driver"}}: <strong>{{.DatabaseDriver}}</strong></p>
+      <form method="post" action="{{path "/server/" .AdminPath "/database"}}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <label for="database-driver">{{t .Lang "admin_database_page.driver"}}</label>
+        <select class="input" id="database-driver" name="driver" required>
+          <option value="sqlite" {{if eq .DatabaseDriver "sqlite"}}selected{{end}}>SQLite</option>
+          <option value="libsql" {{if eq .DatabaseDriver "libsql"}}selected{{end}}>libSQL</option>
+          <option value="postgres" {{if eq .DatabaseDriver "postgres"}}selected{{end}}>PostgreSQL</option>
+          <option value="mysql" {{if eq .DatabaseDriver "mysql"}}selected{{end}}>MySQL / MariaDB</option>
+          <option value="mssql" {{if eq .DatabaseDriver "mssql"}}selected{{end}}>Microsoft SQL Server</option>
+        </select>
+        <label for="database-url">{{t .Lang "admin_database_page.url"}}</label>
+        <input class="input" id="database-url" name="url" value="{{.DatabaseURL}}" autocomplete="off">
+        <label for="database-token">{{t .Lang "admin_database_page.token"}}</label>
+        <p class="form-group-help" id="database-token-help">{{if .DatabaseTokenConfigured}}{{t .Lang "admin_database_page.token_configured"}}{{else}}{{t .Lang "admin_database_page.not_configured"}}{{end}}</p>
+        <input class="input" id="database-token" name="token" type="password" autocomplete="new-password" aria-describedby="database-token-help">
+        {{if .DatabaseTokenConfigured}}<label><input type="checkbox" name="clear_token" value="1"> {{t .Lang "admin_database_page.clear_token"}}</label>{{end}}
+        <label for="database-host">{{t .Lang "admin_database_page.host"}}</label>
+        <input class="input" id="database-host" name="host" value="{{.DatabaseHost}}" autocomplete="off">
+        <label for="database-port">{{t .Lang "admin_database_page.port"}}</label>
+        <input class="input" id="database-port" name="port" type="number" min="1" max="65535" value="{{.DatabasePort}}">
+        <label for="database-name">{{t .Lang "admin_database_page.name"}}</label>
+        <input class="input" id="database-name" name="name" value="{{.DatabaseName}}" autocomplete="off">
+        <label for="database-username">{{t .Lang "admin_database_page.username"}}</label>
+        <input class="input" id="database-username" name="username" value="{{.DatabaseUsername}}" autocomplete="username">
+        <label for="database-password">{{t .Lang "admin_database_page.password"}}</label>
+        <p class="form-group-help" id="database-password-help">{{if .DatabasePasswordConfigured}}{{t .Lang "admin_database_page.password_configured"}}{{else}}{{t .Lang "admin_database_page.not_configured"}}{{end}}</p>
+        <input class="input" id="database-password" name="password" type="password" autocomplete="new-password" aria-describedby="database-password-help">
+        {{if .DatabasePasswordConfigured}}<label><input type="checkbox" name="clear_password" value="1"> {{t .Lang "admin_database_page.clear_password"}}</label>{{end}}
+        <label for="database-sslmode">{{t .Lang "admin_database_page.sslmode"}}</label>
+        <select class="input" id="database-sslmode" name="sslmode">
+          <option value="" {{if eq .DatabaseSSLMode ""}}selected{{end}}>{{t .Lang "admin_database_page.sslmode_url"}}</option>
+          <option value="disable" {{if eq .DatabaseSSLMode "disable"}}selected{{end}}>disable</option>
+          <option value="prefer" {{if eq .DatabaseSSLMode "prefer"}}selected{{end}}>prefer</option>
+          <option value="require" {{if eq .DatabaseSSLMode "require"}}selected{{end}}>require</option>
+          <option value="verify-ca" {{if eq .DatabaseSSLMode "verify-ca"}}selected{{end}}>verify-ca</option>
+          <option value="verify-full" {{if eq .DatabaseSSLMode "verify-full"}}selected{{end}}>verify-full</option>
+        </select>
+        <div class="cluster">
+          <button class="btn btn-secondary" type="submit" formaction="{{path "/server/" .AdminPath "/database/test"}}" name="action" value="test">{{t .Lang "admin_database_page.test"}}</button>
+          <button class="btn btn-primary" type="submit" name="action" value="save">{{t .Lang "admin_database_page.save"}}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,12 @@
+{{define "content"}}
+<section class="page-header">
+  <h1 class="page-title">{{.Title}}</h1>
+  <p>{{t .Lang "external_ldap.intro"}}</p>
+</section>
+<form method="post" action="{{ path "/server/auth/ldap/" .Provider }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <div class="form-group"><label for="username">{{t .Lang "external_ldap.username"}}</label><input class="input" id="username" name="username" autocomplete="username" required></div>
+  <div class="form-group"><label for="password">{{t .Lang "external_ldap.password"}}</label><input class="input" id="password" name="password" type="password" autocomplete="current-password" required></div>
+  <button class="btn btn-primary" type="submit">{{t .Lang "external_ldap.submit"}}</button>
+</form>
+{{end}}

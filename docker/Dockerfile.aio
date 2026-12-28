@@ -1,0 +1,73 @@
+# All-in-one image: TachyonCI, PostgreSQL, Valkey, Tor and I2P on Debian.
+# hadolint ignore=DL3007
+FROM casjaysdev/go:latest AS builder
+
+# hadolint ignore=DL3018
+RUN apk add --no-cache git
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY AI.md IDEA.md ./
+COPY src/ ./src/
+COPY scripts/verify-generated-api.sh ./scripts/verify-generated-api.sh
+
+ARG VERSION=devel
+ARG COMMIT_ID=unknown
+ARG BUILD_DATE=unknown
+ARG BUILD_EPOCH=0
+ARG OFFICIAL_SITE=
+
+RUN ./scripts/verify-generated-api.sh \
+    && CGO_ENABLED=0 GOOS=linux go build -buildvcs=false -trimpath \
+    -ldflags="-s -w -X 'main.Version=${VERSION}' -X 'main.CommitID=${COMMIT_ID}' -X 'main.BuildEpoch=${BUILD_EPOCH}' -X 'main.OfficialSite=${OFFICIAL_SITE}'" \
+    -o /app/tachyonci ./src
+
+# hadolint ignore=DL3007
+FROM debian:latest
+
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get upgrade --yes --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
+    bash ca-certificates curl i2pd openssl postgresql postgresql-contrib \
+    supervisor tini tor tzdata valkey \
+    && rm /etc/ssl/private/ssl-cert-snakeoil.key \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system tachyonci \
+    && useradd --system --gid tachyonci --home-dir /nonexistent --shell /usr/sbin/nologin tachyonci \
+    && usermod --append --groups postgres,valkey tachyonci \
+    && install -d -o postgres -g postgres -m 0700 /data/db/postgres \
+    && install -d -o postgres -g postgres -m 0750 /data/log/postgres \
+    && install -d -o postgres -g tachyonci -m 2770 /run/postgresql \
+    && install -d -o valkey -g valkey -m 0750 /data/db/valkey \
+    && install -d -o valkey -g valkey -m 0750 /run/valkey
+
+COPY docker/rootfs/ /
+COPY docker/rootfs-aio/ /
+COPY --from=builder /app/tachyonci /usr/local/bin/tachyonci
+
+RUN chmod 0755 /usr/local/bin/tachyonci /usr/local/bin/entrypoint.sh \
+    && chmod 0644 /etc/supervisor/conf.d/services.conf \
+    && chmod 0644 /usr/share/tachyonci/postgres/postgresql.conf /usr/share/tachyonci/valkey/valkey.conf
+
+ENV PORT=80 \
+    DEBUG=false \
+    TZ=America/New_York \
+    CONFIG_DIR=/config/tachyonci \
+    DATA_DIR=/data/tachyonci \
+    DATABASE_DRIVER=postgres \
+    DATABASE_DIR=/data/db/sqlite \
+    PGDATA=/data/db/postgres \
+    DB_HOST=/run/postgresql \
+    DB_NAME=tachyonci \
+    DB_USER=tachyonci \
+    VALKEY_SOCKET=/run/valkey/valkey.sock
+
+EXPOSE 80
+
+HEALTHCHECK --start-period=10m --interval=5m --timeout=15s --retries=3 \
+    CMD ["/usr/local/bin/tachyonci", "--status"]
+
+ENTRYPOINT ["tini", "-p", "SIGTERM", "--", "/usr/local/bin/entrypoint.sh"]

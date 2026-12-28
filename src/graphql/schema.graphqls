@@ -1,0 +1,213 @@
+# TachyonCI public GraphQL reads. Writes and non-public reads stay in the versioned REST API.
+scalar Int64
+
+type Query {
+  apiV1: Autodiscover!
+  apiAutodiscover: Autodiscover!
+  health: HealthStatus!
+  user(username: String!): PublicUser
+  security: PublicSecurityOverview!
+  securityPolicy: String!
+  securityThanks: [SecurityThankYou!]!
+  mcpHelp: PublicMCPHelp!
+}
+
+type PublicMCPHelp {
+  enabled: Boolean!
+  url: String!
+  aliases: [String!]!
+  auth: PublicMCPAuth!
+  tools: [PublicMCPTool!]!
+  project: String!
+}
+
+type PublicMCPAuth {
+  scheme: String!
+  required: Boolean!
+  cookies: Boolean!
+}
+
+type PublicMCPTool {
+  name: String!
+  description: String!
+  path: String!
+  method: String!
+}
+
+type Autodiscover {
+  name: String!
+  version: String!
+  api: DiscoveryAPI!
+  urls: [String!]!
+  onion: String
+  i2p: String
+  cliVersions: [BinaryVersionEntry!]!
+  cliMinVersion: String!
+  agentVersions: [BinaryVersionEntry!]!
+  agentMinVersion: String!
+}
+
+type DiscoveryAPI {
+  currentVersion: String!
+}
+
+type BinaryVersionEntry {
+  key: String!
+  value: BinaryVersion!
+}
+
+type BinaryVersion {
+  version: String!
+  sha256: String!
+}
+
+type PublicSecurityOverview {
+  contacts: [SecurityContact!]!
+  expires: String!
+  pgp: PublicPGPKey!
+  policyUrl: String!
+  thanksUrl: String!
+  reportUrl: String!
+}
+
+type SecurityContact {
+  type: String!
+  value: String!
+}
+
+type PublicPGPKey {
+  available: Boolean!
+  url: String
+  fingerprint: String
+}
+
+type SecurityThankYou {
+  credit: String!
+  date: String!
+  severity: String!
+}
+
+type HealthStatus {
+  status: String!
+  project: HealthProject!
+  pendingRestart: Boolean!
+  restartReason: [String!]
+  degradedReasons: [String!]
+  maintenance: HealthMaintenance
+  publicIps: HealthPublicIPs!
+  goVersion: String!
+  build: HealthBuild!
+  uptime: String!
+  mode: String!
+  timestamp: String!
+  version: String!
+  cluster: HealthCluster!
+  features: HealthFeatures!
+  checks: [HealthCheckEntry!]!
+  stats: [HealthStatEntry!]!
+}
+
+type HealthProject {
+  name: String!
+  tagline: String!
+  description: String!
+}
+
+type HealthPublicIPs {
+  ipv4: String!
+  ipv6: String!
+  lastChecked: String
+}
+
+type HealthBuild {
+  commit: String!
+  date: String!
+}
+
+type HealthCluster {
+  enabled: Boolean!
+  status: String
+  primary: String
+  nodes: [String!]
+  nodeCount: Int
+  role: String
+}
+
+type HealthFeatures {
+  tor: HealthTor!
+  i2p: HealthI2P!
+  geoip: String!
+  cache: HealthFallback!
+  database: HealthFallback
+  multiUser: Boolean!
+  organizations: Boolean!
+}
+
+type HealthTor {
+  enabled: Boolean!
+  running: Boolean!
+  state: String!
+  status: String!
+  hostname: String!
+}
+
+type HealthI2P {
+  enabled: Boolean!
+  running: Boolean!
+  state: String!
+  status: String!
+  hostname: String!
+  provider: String!
+}
+
+type HealthFallback {
+  fallback: Boolean!
+}
+
+type HealthMaintenance {
+  reason: String!
+  message: String!
+  since: String!
+  selfHealing: HealthSelfHealing!
+}
+
+type HealthSelfHealing {
+  enabled: Boolean!
+  exhausted: Boolean!
+  attempts: Int!
+  lastAttempt: String
+  nextAttempt: String
+}
+
+type HealthCheckEntry {
+  name: String!
+  status: String!
+  message: String!
+}
+
+type HealthStatEntry {
+  name: String!
+  value: Int64!
+}
+
+type PublicUser {
+  username: String!
+  displayName: String!
+  bio: String!
+  location: String!
+  website: String
+  email: String
+  avatar: PublicAvatar!
+  createdAt: String!
+}
+
+type PublicAvatar {
+  type: String!
+  url: String
+  variants: [PublicAvatarVariant!]!
+}
+
+type PublicAvatarVariant {
+  size: String!
+  url: String!
+}

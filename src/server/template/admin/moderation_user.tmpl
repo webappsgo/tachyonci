@@ -1,0 +1,129 @@
+{{define "content"}}
+<div class="container container-md">
+  <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/server/" .AdminPath "/moderation/users" }}">{{t .Lang "moderation_user.back"}}</a></nav>
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "moderation_user.title"}} {{.Username}}</h1>
+    <p class="page-lead">{{t .Lang "moderation_user.lead"}}</p>
+  </header>
+  {{if .Notice}}<div class="alert alert-success" role="status">{{t .Lang .Notice}}</div>{{end}}
+  {{if .Error}}<div class="alert alert-error" role="alert">{{t .Lang .Error}}</div>{{end}}
+  <section class="section-card" aria-labelledby="moderation-profile">
+    <h2 id="moderation-profile">{{t .Lang "moderation_user.account"}}</h2>
+    <dl><dt>{{t .Lang "moderation_user.username"}}</dt><dd>{{.Username}}</dd><dt>{{t .Lang "moderation_user.email"}}</dt><dd>{{.Email}}</dd><dt>{{t .Lang "moderation_user.role"}}</dt><dd>{{if eq .Role "moderator"}}{{t .Lang "moderation_user.role_moderator"}}{{else}}{{t .Lang "moderation_user.role_user"}}{{end}}</dd><dt>{{t .Lang "moderation_user.status"}}</dt><dd>{{if eq .AccountStatus "active"}}{{t .Lang "moderation_user.active"}}{{else if eq .AccountStatus "disabled"}}{{t .Lang "moderation_user.disabled"}}{{else if eq .AccountStatus "pending_verification"}}{{t .Lang "moderation_user.pending_verification"}}{{else if eq .AccountStatus "deleted"}}{{t .Lang "moderation_user.deleted"}}{{else}}{{t .Lang "moderation_user.unavailable"}}{{end}}</dd></dl>
+  </section>
+  <section class="section-card" aria-labelledby="moderation-status">
+    <h2 id="moderation-status">{{t .Lang "moderation_user.account_status"}}</h2>
+    {{if eq .AccountStatus "disabled"}}
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="enable">
+      <button class="btn btn-primary" type="submit">{{t .Lang "moderation_user.enable_account"}}</button>
+    </form>
+    {{else if eq .AccountStatus "active"}}
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="disable">
+      <button class="btn btn-secondary" type="submit">{{t .Lang "moderation_user.disable_account"}}</button>
+    </form>
+    {{else if eq .AccountStatus "pending_verification"}}
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="enable">
+      <button class="btn btn-primary" type="submit">{{t .Lang "moderation_user.enable_after_verification"}}</button>
+    </form>
+    {{end}}
+  </section>
+  <section class="section-card" aria-labelledby="moderation-mfa-disable">
+    <h2 id="moderation-mfa-disable">{{t .Lang "moderation_user.mfa_disable_title"}}</h2>
+    <p class="alert alert-warning" role="note">{{t .Lang "moderation_user.mfa_disable_warning"}}</p>
+    <form method="post" action="{{path .CurrentPath "/2fa/disable"}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="moderation-mfa-confirm-username">{{t .Lang "moderation_user.confirm_username"}}</label>
+      <input class="input" id="moderation-mfa-confirm-username" name="confirm" autocomplete="off" required>
+      <label for="moderation-mfa-reason">{{t .Lang "moderation_user.reason_length"}}</label>
+      <textarea class="input" id="moderation-mfa-reason" name="reason" minlength="10" maxlength="500" rows="3" required></textarea>
+      <button class="btn btn-danger" type="submit">{{t .Lang "moderation_user.mfa_disable_action"}}</button>
+    </form>
+  </section>
+  {{if ne .AccountStatus "deleted"}}
+  <section class="section-card" aria-labelledby="moderation-delete">
+    <h2 id="moderation-delete">{{t .Lang "moderation_user.delete_account"}}</h2>
+    <p>{{t .Lang "moderation_user.delete_warning"}}</p>
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="confirm" value="true">
+      <label for="moderation-delete-username">{{t .Lang "moderation_user.confirm_username"}}</label>
+      <input class="input" id="moderation-delete-username" name="username" autocomplete="off" required>
+      <label for="moderation-delete-reason">{{t .Lang "moderation_user.reason_length"}}</label>
+      <textarea class="input" id="moderation-delete-reason" name="reason" minlength="10" maxlength="500" rows="3" required></textarea>
+      <button class="btn btn-danger" type="submit">{{t .Lang "moderation_user.delete_action"}}</button>
+    </form>
+  </section>
+  {{end}}
+  {{if .SMTPAvailable}}
+  <section class="section-card" aria-labelledby="moderation-password-reset">
+    <h2 id="moderation-password-reset">{{t .Lang "moderation_user.send_password_reset"}}</h2>
+    {{if .ConfirmPasswordReset}}
+    <p>{{t .Lang "moderation_user.password_reset_confirm_intro"}} {{.Email}}. {{t .Lang "moderation_user.password_reset_no_secret"}}</p>
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="password_reset">
+      <input type="hidden" name="confirm" value="password_reset">
+      <label for="moderation-password-reset-reason">{{t .Lang "moderation_user.password_reset_reason"}}</label>
+      <textarea class="input" id="moderation-password-reset-reason" name="reason" minlength="10" maxlength="500" rows="3" required></textarea>
+      <button class="btn btn-secondary" type="submit">{{t .Lang "moderation_user.confirm_send_reset"}}</button>
+    </form>
+    {{else}}
+    <p>{{t .Lang "moderation_user.password_reset_intro"}} ({{.Email}}) {{t .Lang "moderation_user.password_reset_user_sets_password"}}</p>
+    <form method="get" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="confirm" value="password_reset">
+      <button class="btn btn-secondary" type="submit">{{t .Lang "moderation_user.send_reset_link"}}</button>
+    </form>
+    {{end}}
+  </section>
+  {{end}}
+  <section class="section-card" aria-labelledby="moderation-login-history">
+    <h2 id="moderation-login-history">{{t .Lang "moderation_user.login_history"}}</h2>
+    {{if .LoginHistory}}
+    <ul>{{range .LoginHistory}}<li>{{.Timestamp.Format "2006-01-02 15:04 UTC"}} · {{if eq .Result "success"}}{{t $.Lang "moderation_user.login_success"}}{{else if eq .Result "failure"}}{{t $.Lang "moderation_user.login_failure"}}{{else}}{{t $.Lang "moderation_user.login_unknown"}}{{end}}</li>{{end}}</ul>
+    {{else}}<p class="empty-state">{{t .Lang "moderation_user.no_login_events"}}</p>{{end}}
+  </section>
+  <section class="section-card" aria-labelledby="moderation-api-requests">
+    <h2 id="moderation-api-requests">{{t .Lang "moderation_user.api_requests_daily"}}</h2>
+    {{if .APIRequestCounts}}
+    <div class="table-wrapper" role="region" aria-label="{{t .Lang "moderation_user.daily_api_request_counts"}}" tabindex="0">
+      <table class="data-table"><thead><tr><th scope="col">{{t .Lang "moderation_user.utc_date"}}</th><th scope="col">{{t .Lang "moderation_user.requests"}}</th></tr></thead>
+      <tbody>{{range .APIRequestCounts}}<tr><td>{{.Date}}</td><td>{{.Requests}}</td></tr>{{end}}</tbody></table>
+    </div>
+    {{else}}<p class="empty-state">{{t .Lang "moderation_user.no_api_requests"}}</p>{{end}}
+  </section>
+  <section class="section-card" aria-labelledby="moderation-role">
+    <h2 id="moderation-role">{{t .Lang "moderation_user.change_role"}}</h2>
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="role">
+      <label for="moderation-role-select">{{t .Lang "moderation_user.user_role"}}</label>
+      <select class="input" id="moderation-role-select" name="role">
+        <option value="user" {{if eq .Role "user"}}selected{{end}}>{{t .Lang "moderation_user.role_user"}}</option>
+        <option value="moderator" {{if eq .Role "moderator"}}selected{{end}}>{{t .Lang "moderation_user.role_moderator"}}</option>
+      </select>
+      <button class="btn btn-primary" type="submit">{{t .Lang "moderation_user.save_role"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="moderation-sessions">
+    <h2 id="moderation-sessions">{{t .Lang "moderation_user.active_sessions"}}</h2>
+    {{if .Sessions}}
+    <div class="table-wrapper" role="region" aria-label="{{t .Lang "moderation_user.active_user_sessions"}}" tabindex="0">
+      <table class="data-table"><thead><tr><th scope="col">{{t .Lang "moderation_user.ip_address"}}</th><th scope="col">{{t .Lang "moderation_user.user_agent"}}</th><th scope="col">{{t .Lang "moderation_user.created"}}</th><th scope="col">{{t .Lang "moderation_user.last_active"}}</th><th scope="col">{{t .Lang "moderation_user.expires"}}</th></tr></thead>
+      <tbody>{{range .Sessions}}<tr><td>{{if .IP}}{{.IP}}{{else}}{{t $.Lang "moderation_user.unavailable"}}{{end}}</td><td>{{if .UserAgent}}{{.UserAgent}}{{else}}{{t $.Lang "moderation_user.unavailable"}}{{end}}</td><td>{{.CreatedAt.Format "2006-01-02 15:04 UTC"}}</td><td>{{.LastActive.Format "2006-01-02 15:04 UTC"}}</td><td>{{.ExpiresAt.Format "2006-01-02 15:04 UTC"}}</td></tr>{{end}}</tbody></table>
+    </div>
+    {{else}}<p class="empty-state">{{t .Lang "moderation_user.no_active_sessions"}}</p>{{end}}
+    <form method="post" action="{{.CurrentPath}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="sessions_revoke">
+      <button class="btn btn-secondary" type="submit">{{t .Lang "moderation_user.revoke_all_sessions"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}

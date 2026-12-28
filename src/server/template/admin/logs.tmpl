@@ -1,0 +1,90 @@
+{{define "content"}}
+{{if .Refresh}}<meta http-equiv="refresh" content="30;url={{.RefreshURL}}">{{end}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_logs_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_logs_page.lead"}}</p>
+    </header>
+
+    {{if .Notice}}<div class="alert alert-success" role="status">{{.Notice}} {{if eq .LogType "audit"}}<a href="{{.DownloadURL}}">{{t .Lang "admin_logs_page.open_audit_viewer"}}</a>{{end}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+
+    <section class="section-card" aria-labelledby="log-filter-heading">
+        <h2 id="log-filter-heading">{{t .Lang "admin_logs_page.filter_heading"}}</h2>
+        <form class="search-form" role="search" method="get" action="{{ path "/server/" .AdminPath "/logs" }}">
+            <div class="search-form-row">
+                <label class="visually-hidden" for="log-search">{{t .Lang "admin_logs_page.search_label"}}</label>
+                <input class="input search-form-input" id="log-search" name="q" type="search" value="{{.Search}}" autocomplete="off" placeholder="{{t .Lang "admin_logs_page.search_placeholder"}}">
+                <button class="btn btn-primary" type="submit" data-loading-text="{{t .Lang "admin_logs_page.searching"}}">{{t .Lang "admin_logs_page.apply_filters"}}</button>
+            </div>
+            <div class="filter-bar">
+            <div class="filter-bar-field">
+                <label class="form-group-label" for="log-since">{{t .Lang "admin_logs_page.since"}}</label>
+                <input class="input input-sm" id="log-since" name="since" type="text" value="{{.Since}}" placeholder="2026-01-01T00:00:00Z">
+            </div>
+            <div class="filter-bar-field">
+                <label class="form-group-label" for="log-until">{{t .Lang "admin_logs_page.until"}}</label>
+                <input class="input input-sm" id="log-until" name="until" type="text" value="{{.Until}}" placeholder="2026-01-02T00:00:00Z">
+            </div>
+            <div class="filter-bar-field">
+                <label class="form-group-label" for="log-type">{{t .Lang "admin_logs_page.log_type"}}</label>
+                <select class="input input-sm" id="log-type" name="type">
+                    <option value="access" {{if eq .LogType "access"}}selected{{end}}>{{t .Lang "admin_logs_page.access"}}</option>
+                    <option value="error" {{if eq .LogType "error"}}selected{{end}}>{{t .Lang "admin_logs_page.error"}}</option>
+                    <option value="security" {{if eq .LogType "security"}}selected{{end}}>{{t .Lang "admin_logs_page.security"}}</option>
+                    <option value="audit" {{if eq .LogType "audit"}}selected{{end}}>{{t .Lang "admin_logs_page.audit"}}</option>
+                    <option value="debug" {{if eq .LogType "debug"}}selected{{end}}>{{t .Lang "admin_logs_page.debug"}}</option>
+                </select>
+            </div>
+            <div class="filter-bar-field">
+                <label class="form-group-label" for="log-limit">{{t .Lang "admin_logs_page.entries_per_page"}}</label>
+                <select class="input input-sm" id="log-limit" name="limit">
+                    <option value="100" {{if eq .Limit 100}}selected{{end}}>{{t .Lang "admin_logs_page.last_100"}}</option>
+                    <option value="500" {{if eq .Limit 500}}selected{{end}}>{{t .Lang "admin_logs_page.last_500"}}</option>
+                </select>
+            </div>
+            <div class="filter-bar-field">
+                <label class="form-group-label" for="log-refresh">{{t .Lang "admin_logs_page.auto_refresh"}}</label>
+                <select class="input input-sm" id="log-refresh" name="refresh">
+                    <option value="0" {{if not .Refresh}}selected{{end}}>{{t .Lang "admin_logs_page.off"}}</option>
+                    <option value="1" {{if .Refresh}}selected{{end}}>{{t .Lang "admin_logs_page.every_30"}}</option>
+                </select>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="{{.ResetSearchURL}}">{{t .Lang "admin_logs_page.clear_search"}}</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="section-card" aria-labelledby="log-entries-heading">
+        <h2 id="log-entries-heading">{{if eq .LogType "access"}}{{t .Lang "admin_logs_page.entries_access"}}{{else if eq .LogType "error"}}{{t .Lang "admin_logs_page.entries_error"}}{{else if eq .LogType "security"}}{{t .Lang "admin_logs_page.entries_security"}}{{else if eq .LogType "audit"}}{{t .Lang "admin_logs_page.entries_audit"}}{{else}}{{t .Lang "admin_logs_page.entries_debug"}}{{end}}</h2>
+        {{if eq .LogType "audit"}}
+        <p><a class="btn btn-secondary" href="{{.DownloadURL}}">{{t .Lang "admin_logs_page.audit_viewer"}}</a></p>
+        {{else if .Entries}}
+        <p class="text-muted" role="status">{{.TotalEntries}} {{t .Lang "admin_logs_page.log_results"}}</p>
+        <ol class="result-list">
+            {{range .Entries}}<li class="result-item"><code class="result-desc">{{.}}</code></li>{{end}}
+        </ol>
+        {{if gt .TotalPages 1}}
+        <nav class="pagination" aria-label="{{t .Lang "admin_logs_page.pages_label"}}">
+            {{if .PrevURL}}<a class="pagination-link" href="{{.PrevURL}}" rel="prev">{{t .Lang "admin_logs_page.previous"}}</a>{{else}}<span class="pagination-link" aria-disabled="true">{{t .Lang "admin_logs_page.previous"}}</span>{{end}}
+            {{range .PageLinks}}{{if .Gap}}<span aria-hidden="true">…</span>{{else}}<a class="pagination-link" href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Page}}</a>{{end}}{{end}}
+            {{if .NextURL}}<a class="pagination-link" href="{{.NextURL}}" rel="next">{{t .Lang "admin_logs_page.next"}}</a>{{else}}<span class="pagination-link" aria-disabled="true">{{t .Lang "admin_logs_page.next"}}</span>{{end}}
+            <p class="pagination-info text-muted">{{t .Lang "admin_logs_page.page"}} {{.Page}} {{t .Lang "admin_logs_page.of"}} {{.TotalPages}}</p>
+        </nav>
+        {{end}}
+        {{else}}
+        <p class="empty-state">{{if .Available}}{{if .Search}}{{tf .Lang "admin_logs_page.matching_search" "search" .Search}} <a href="{{.ResetSearchURL}}">{{t .Lang "admin_logs_page.clear_search"}}</a>{{else}}{{t .Lang "admin_logs_page.empty_filters"}}{{end}}{{else}}{{t .Lang "admin_logs_page.empty_log"}}{{end}}</p>
+        {{end}}
+        {{if and (ne .LogType "audit") .Available}}
+        <div class="cluster">
+            <a class="btn btn-secondary" href="{{.DownloadURL}}">{{t .Lang "admin_logs_page.download_log"}}</a>
+            <form method="post" action="{{ path "/server/" .AdminPath "/logs?type=" .LogType }}">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label><input type="checkbox" name="confirm" value="clear" required> {{t .Lang "admin_logs_page.confirm_clear"}}</label>
+                <button class="btn btn-danger" type="submit">{{t .Lang "admin_logs_page.clear_log"}}</button>
+            </form>
+        </div>
+        {{end}}
+    </section>
+</div>
+{{end}}

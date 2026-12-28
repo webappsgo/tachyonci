@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "security_thanks_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "security_thanks_page.lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="security-thanks-list">
+        <h2 id="security-thanks-list">{{t .Lang "security_thanks_page.heading"}}</h2>
+        {{if .Entries}}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th scope="col">{{t .Lang "security_thanks_page.researcher"}}</th><th scope="col">{{t .Lang "security_thanks_page.severity"}}</th><th scope="col">{{t .Lang "security_thanks_page.year"}}</th></tr></thead>
+                <tbody>{{range .Entries}}<tr><td>{{.Credit}}</td><td>{{t $.Lang (printf "security_thanks_page.%s" .Severity)}}</td><td>{{.Year}}</td></tr>{{end}}</tbody>
+            </table>
+        </div>
+        {{else}}
+        <p>{{t .Lang "security_thanks_page.empty"}}</p>
+        {{end}}
+    </section>
+    <p><a href="{{ path "/server/security" }}">{{t .Lang "security_thanks_page.return"}}</a></p>
+</div>
+{{end}}

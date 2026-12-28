@@ -1,0 +1,40 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "user_consents_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_consents_page.lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="consent-preferences">
+        <h2 id="consent-preferences">{{t .Lang "user_consents_page.choices"}}</h2>
+        <p>{{t .Lang "user_consents_page.essential"}}</p>
+        <form id="user-consent-form" method="post" action="{{ path "/users/consents" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="consent_form" value="1">
+            <label><input type="checkbox" name="consent_preferences" {{if .State.Preferences}}checked{{end}}> {{t .Lang "user_consents_page.preferences"}}</label>
+            <label><input type="checkbox" name="consent_analytics" {{if .State.Analytics}}checked{{end}}> {{t .Lang "user_consents_page.analytics"}}</label>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_consents_page.save"}}</button>
+        </form>
+        {{if .State.Timestamp}}<p>{{t .Lang "user_consents_page.last_updated"}} <time datetime="{{.State.Timestamp}}">{{.State.Timestamp}}</time></p>{{else}}<p>{{t .Lang "user_consents_page.no_browser_choice"}}</p>{{end}}
+        <p><a href="{{ path "/users/data/export" }}">{{t .Lang "user_consents_page.export"}}</a></p>
+    </section>
+    <section class="section-card" aria-labelledby="consent-history">
+        <h2 id="consent-history">{{t .Lang "user_consents_page.history"}}</h2>
+        {{if .History}}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <caption>{{t .Lang "user_consents_page.history_caption"}}</caption>
+                <thead><tr><th scope="col">{{t .Lang "user_consents_page.category"}}</th><th scope="col">{{t .Lang "user_consents_page.choice"}}</th><th scope="col">{{t .Lang "user_consents_page.policy"}}</th><th scope="col">{{t .Lang "user_consents_page.source"}}</th><th scope="col">{{t .Lang "user_consents_page.recorded"}}</th></tr></thead>
+                <tbody>
+                    {{range .History}}
+                    <tr><th scope="row">{{if eq .Category "essential"}}{{t $.Lang "user_consents_page.category_essential"}}{{else if eq .Category "preferences"}}{{t $.Lang "user_consents_page.category_preferences"}}{{else if eq .Category "analytics"}}{{t $.Lang "user_consents_page.category_analytics"}}{{else}}{{.Category}}{{end}}</th><td>{{if .Granted}}{{t $.Lang "user_consents_page.allowed"}}{{else}}{{t $.Lang "user_consents_page.declined"}}{{end}}</td><td>{{.PolicyVersion}}</td><td>{{if eq .Source "account_update"}}{{t $.Lang "user_consents_page.source_account_update"}}{{else if eq .Source "user_import"}}{{t $.Lang "user_consents_page.source_user_import"}}{{else if eq .Source "web_consent"}}{{t $.Lang "user_consents_page.source_web_consent"}}{{else}}{{.Source}}{{end}}</td><td><time datetime="{{.OccurredAt}}">{{.OccurredAt}}</time></td></tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        <p>{{t .Lang "user_consents_page.no_history"}}</p>
+        {{end}}
+    </section>
+</div>
+
+{{end}}

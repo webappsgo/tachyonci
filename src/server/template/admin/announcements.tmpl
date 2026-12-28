@@ -1,0 +1,43 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{.Title}}</h1>
+    <p class="page-lead">{{t .Lang "admin.announcements_page.description"}}</p>
+  </header>
+  {{if .Notice}}<div class="alert alert-success" role="status">{{.Notice}}</div>{{end}}
+  {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+  <section class="section-card" aria-labelledby="announcement-list-heading">
+    <h2 id="announcement-list-heading">{{t .Lang "admin.announcements_page.heading"}}</h2>
+    {{if .Empty}}<p class="empty-state">{{t .Lang "admin.announcements_page.empty"}}</p>{{end}}
+    <form method="post" action="{{path "/server/" .AdminPath "/announcements"}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="form-group">
+        <label for="announcements-enabled">{{t .Lang "admin.announcements_page.enable"}}</label>
+        <select class="input" id="announcements-enabled" name="enabled">
+          <option value="true" {{if .Enabled}}selected{{end}}>{{t .Lang "admin.announcements_page.enabled"}}</option>
+          <option value="false" {{if not .Enabled}}selected{{end}}>{{t .Lang "admin.announcements_page.disabled"}}</option>
+        </select>
+      </div>
+      <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.announcements_page.heading"}}" tabindex="0">
+        <table class="data-table">
+          <thead><tr><th scope="col">{{t .Lang "admin.announcements_page.id"}}</th><th scope="col">{{t .Lang "admin.announcements_page.type"}}</th><th scope="col">{{t .Lang "admin.announcements_page.title_label"}} / {{t .Lang "admin.announcements_page.message"}}</th><th scope="col">{{t .Lang "admin.announcements_page.start"}}</th><th scope="col">{{t .Lang "admin.announcements_page.end"}}</th><th scope="col">{{t .Lang "admin.announcements_page.dismissible"}}</th><th scope="col">{{t .Lang "admin.announcements_page.action"}}</th></tr></thead>
+          <tbody>{{range .Rows}}
+            <tr>
+              <td><label class="visually-hidden" for="announcement-id-{{.Index}}">{{t $.Lang "admin.announcements_page.id"}}</label><input class="input" id="announcement-id-{{.Index}}" name="id" pattern="[A-Za-z0-9._-]{1,80}" maxlength="80" value="{{.ID}}" {{if not .IsNew}}required{{end}}></td>
+              <td><label class="visually-hidden" for="announcement-type-{{.Index}}">{{t $.Lang "admin.announcements_page.type"}}</label><select class="input" id="announcement-type-{{.Index}}" name="type"><option value="" {{if eq .Type ""}}selected{{end}}>{{t $.Lang "admin.announcements_page.choose_type"}}</option><option value="info" {{if eq .Type "info"}}selected{{end}}>{{t $.Lang "admin.announcements_page.info"}}</option><option value="warning" {{if eq .Type "warning"}}selected{{end}}>{{t $.Lang "admin.announcements_page.warning"}}</option><option value="error" {{if eq .Type "error"}}selected{{end}}>{{t $.Lang "admin.announcements_page.error"}}</option><option value="success" {{if eq .Type "success"}}selected{{end}}>{{t $.Lang "admin.announcements_page.success"}}</option></select></td>
+              <td><label class="visually-hidden" for="announcement-title-{{.Index}}">{{t $.Lang "admin.announcements_page.title_label"}}</label><input class="input" id="announcement-title-{{.Index}}" name="title" maxlength="200" value="{{.Title}}"><label class="visually-hidden" for="announcement-message-{{.Index}}">{{t $.Lang "admin.announcements_page.message"}}</label><textarea class="input" id="announcement-message-{{.Index}}" name="message" maxlength="4000" rows="3">{{.Message}}</textarea></td>
+              <td><label class="visually-hidden" for="announcement-start-{{.Index}}">{{t $.Lang "admin.announcements_page.start"}}</label><input class="input" id="announcement-start-{{.Index}}" name="start" type="datetime-local" value="{{.Start}}"></td>
+              <td><label class="visually-hidden" for="announcement-end-{{.Index}}">{{t $.Lang "admin.announcements_page.end"}}</label><input class="input" id="announcement-end-{{.Index}}" name="end" type="datetime-local" value="{{.End}}"></td>
+              <td><label class="visually-hidden" for="announcement-dismissible-{{.Index}}">{{t $.Lang "admin.announcements_page.dismissible"}}</label><select class="input" id="announcement-dismissible-{{.Index}}" name="dismissible"><option value="false" {{if not .Dismissible}}selected{{end}}>{{t $.Lang "admin.announcements_page.no"}}</option><option value="true" {{if .Dismissible}}selected{{end}}>{{t $.Lang "admin.announcements_page.yes"}}</option></select></td>
+              <td>{{if not .IsNew}}<button class="btn btn-danger" type="submit" name="delete_index" value="{{.Index}}" formaction="{{path "/server/" $.AdminPath "/announcements"}}" formnovalidate>{{t $.Lang "admin.announcements_page.delete"}}</button>{{else}}{{t $.Lang "admin.announcements_page.new_message"}}{{end}}</td>
+            </tr>
+          {{end}}</tbody>
+        </table>
+      </div>
+      <p class="form-group-help">{{t .Lang "admin.announcements_page.id_help"}} {{t .Lang "admin.announcements_page.utc_help"}}</p>
+      <button class="btn btn-primary" type="submit" name="action" value="save">{{t .Lang "admin.announcements_page.save"}}</button>
+      <button class="btn btn-secondary" type="submit" name="action" value="add">{{t .Lang "admin.announcements_page.add"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}

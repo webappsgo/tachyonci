@@ -1,0 +1,30 @@
+{{define "content"}}
+<article class="container container-md">
+    <header class="page-header">
+        <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/settings" }}">{{t .Lang "user_settings_pages.account_title"}}</a></nav>
+        <h1 class="page-title">{{t .Lang "user_settings_pages.privacy_title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_settings_pages.privacy_lead"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+    {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "user_settings_pages.saved"}}</p>{{end}}
+    <form action="{{ path "/users/settings/privacy" }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <section class="section-card" aria-labelledby="privacy-settings-title">
+            <h2 id="privacy-settings-title">{{t .Lang "user_settings_pages.profile_privacy"}}</h2>
+            <label for="profile-visibility">{{t .Lang "user_settings_pages.visibility"}}</label>
+            <select id="profile-visibility" name="visibility">
+                <option value="public" {{if eq .Settings.Visibility "public"}}selected{{end}}>{{t .Lang "user_settings_pages.public"}}</option>
+                <option value="private" {{if eq .Settings.Visibility "private"}}selected{{end}}>{{t .Lang "user_settings_pages.private"}}</option>
+            </select>
+            <label><input type="checkbox" name="show_email" {{if .Settings.ShowEmail}}checked{{end}}> {{t .Lang "user_settings_pages.show_email"}}</label>
+        </section>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_settings_pages.save"}}</button>
+        </div>
+    </form>
+    <nav aria-label="{{t .Lang "user_settings_pages.nav_label"}}">
+        <a href="{{ path "/users/settings" }}">{{t .Lang "user_settings_pages.account_title"}}</a>
+        <a href="{{ path "/users/settings/appearance" }}">{{t .Lang "user_settings_pages.appearance_nav"}}</a>
+    </nav>
+</article>
+{{end}}

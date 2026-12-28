@@ -1,0 +1,77 @@
+{{define "admin-header"}}
+<header class="admin-header">
+    <label class="admin-nav-toggle-label" for="admin-nav-toggle">☰ <span class="visually-hidden">{{t .Lang "public_nav.admin_navigation"}}</span></label>
+    <a class="admin-brand" href="{{ path "/server/" .AdminPath }}">{{.SiteName}} {{t .Lang "public_nav.administration"}}</a>
+    {{if .User}}
+    {{$adminHeader := headerData .User.ID true}}
+    <div class="admin-header-actions">
+        <details class="admin-online-menu">
+            <summary class="admin-online-button">
+                {{if $adminHeader.LoadFailed}}<span>{{t .Lang "admin.header.unavailable"}}</span>{{else}}<span class="admin-online-indicator" aria-hidden="true">●</span><span>{{plural .Lang "plurals.admins_online" $adminHeader.OnlineAdminCount}}</span>{{end}}
+            </summary>
+            <div class="admin-online-dropdown">
+                <p class="admin-dropdown-title">{{t .Lang "admin.header.title"}}</p>
+                {{if $adminHeader.LoadFailed}}
+                <p class="admin-dropdown-state" role="status">{{t .Lang "admin.header.unavailable"}}</p>
+                {{else}}
+                <ul class="admin-online-list">
+                    {{range $adminHeader.OnlineAdmins}}<li><span class="admin-online-indicator" aria-hidden="true">●</span><span>{{.}}</span></li>{{end}}
+                </ul>
+                {{end}}
+            </div>
+        </details>
+        <details class="admin-notification-menu notification-menu" data-websocket-url="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/ws" }}" data-history-url="{{ path "/server/" .AdminPath "/" .User.Username "/notifications" }}" data-read-prefix="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/" }}" data-read-all-url="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/read-all" }}" data-notifications-label="{{t .Lang "admin_notifications_page.title"}}" data-mark-read-label="{{t .Lang "admin_notifications_page.mark_read"}}" data-mark-all-read-label="{{t .Lang "admin_notifications_page.mark_all_read"}}" data-empty-label="{{t .Lang "admin_notifications_page.empty"}}" data-unread-count="{{$adminHeader.UnreadCount}}" data-unread-zero="{{t .Lang "plurals.notifications_unread.zero"}}" data-unread-one="{{t .Lang "plurals.notifications_unread.one"}}" data-unread-two="{{t .Lang "plurals.notifications_unread.two"}}" data-unread-few="{{t .Lang "plurals.notifications_unread.few"}}" data-unread-many="{{t .Lang "plurals.notifications_unread.many"}}" data-unread-other="{{t .Lang "plurals.notifications_unread.other"}}">
+            <summary class="admin-notification-button" aria-label="{{if and (not $adminHeader.LoadFailed) (gt $adminHeader.UnreadCount 0)}}{{plural .Lang "plurals.notifications_unread" $adminHeader.UnreadCount}}{{else}}{{t .Lang "admin_notifications_page.title"}}{{end}}" title="{{t .Lang "admin_notifications_page.title"}}">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                {{if and (not $adminHeader.LoadFailed) (gt $adminHeader.UnreadCount 0)}}<span class="admin-notification-badge">{{if gt $adminHeader.UnreadCount 9}}9+{{else}}{{$adminHeader.UnreadCount}}{{end}}</span>{{end}}
+            </summary>
+            <div class="admin-notification-dropdown">
+                <div class="admin-notification-heading">
+                    <span>{{t .Lang "admin_notifications_page.title"}}</span>
+                    {{if and (not $adminHeader.LoadFailed) (gt $adminHeader.UnreadCount 0)}}
+                    <form class="admin-notification-read-all-form" action="{{ path "/server/" .AdminPath "/" .User.Username "/notifications/read-all" }}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                        <button type="submit" class="admin-notification-action">{{t .Lang "admin_notifications_page.mark_all_read"}}</button>
+                    </form>
+                    {{end}}
+                </div>
+                {{if $adminHeader.LoadFailed}}
+                <p class="admin-dropdown-state" role="status">{{t .Lang "errors.notifications_unavailable"}}</p>
+                {{else if $adminHeader.Notifications}}
+                <ul class="admin-notification-list">
+                    {{range $adminHeader.Notifications}}
+                    <li class="admin-notification-item{{if not .Read}} unread{{end}}">
+                        <div class="admin-notification-copy">
+                            <span class="admin-notification-type" aria-hidden="true">{{if eq .Type "success"}}✓{{else if eq .Type "warning"}}!{{else if eq .Type "error"}}×{{else}}i{{end}}</span>
+                            <strong>{{.Title}}</strong>
+                            {{if .Message}}<p>{{.Message}}</p>{{end}}
+                            <time datetime="{{.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{relativeTime .CreatedAt $.Lang}}</time>
+                        </div>
+                        <div class="admin-notification-item-actions">
+                            {{if .URL}}<a href="{{.URL}}">{{t $.Lang "admin_notifications_page.view_details"}}</a>{{end}}
+                            {{if not .Read}}<form class="admin-notification-read-form" data-notification-id="{{.ID}}" action="{{ path "/server/" $.AdminPath "/" $.User.Username "/notifications/" .ID "/read" }}" method="post"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button type="submit" class="admin-notification-action">{{t $.Lang "admin_notifications_page.mark_read"}}</button></form>{{end}}
+                        </div>
+                    </li>
+                    {{end}}
+                </ul>
+                {{else}}
+                <p class="admin-dropdown-state">{{t .Lang "admin_notifications_page.empty"}}</p>
+                {{end}}
+                <a class="admin-notification-view-all" href="{{ path "/server/" .AdminPath "/" .User.Username "/notifications" }}">{{t .Lang "admin_notifications_page.view_all"}}</a>
+            </div>
+        </details>
+        <details class="admin-profile-menu">
+            <summary class="admin-profile-button">{{.User.Username}}<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+            <div class="admin-profile-dropdown">
+                <a href="{{ path "/server/" .AdminPath "/" .User.Username "/profile" }}">{{t .Lang "public_nav.profile"}}</a>
+                <a href="{{ path "/server/" .AdminPath "/" .User.Username "/profile/security" }}">{{t .Lang "public_nav.security"}}</a>
+                <form class="admin-header-action-form" action="{{ path "/server/auth/logout" }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                    <button type="submit">{{t .Lang "public_nav.sign_out"}}</button>
+                </form>
+            </div>
+        </details>
+    </div>
+    {{end}}
+</header>
+{{end}}

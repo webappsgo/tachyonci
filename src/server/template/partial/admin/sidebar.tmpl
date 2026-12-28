@@ -1,0 +1,64 @@
+{{define "admin-sidebar"}}
+<aside class="admin-sidebar">
+    <nav id="admin-nav" class="admin-nav" aria-label="{{t .Lang "nav.admin.label"}}">
+        <h2 class="admin-nav-heading">{{t .Lang "nav.admin.label"}}</h2>
+        <a href="{{ path "/server/" .AdminPath }}" class="admin-nav-item" {{if eq .Active "dashboard"}}aria-current="page"{{end}}><span aria-hidden="true">📊</span>{{t .Lang "nav.admin.dashboard"}}</a>
+        <details class="admin-nav-group" data-admin-nav-group="server" {{if or (eq .Active "settings") (eq .Active "announcements") (eq .Active "footer") (eq .Active "branding") (eq .Active "ssl") (eq .Active "scheduler") (eq .Active "email") (eq .Active "logs") (eq .Active "audit") (eq .Active "backup") (eq .Active "maintenance") (eq .Active "compliance") (eq .Active "tracking") (eq .Active "web") (eq .Active "notifications") (eq .Active "updates") (eq .Active "metrics") (eq .Active "info")}}open{{end}}>
+            <summary class="admin-nav-group-summary"><span aria-hidden="true">📦</span>{{t .Lang "nav.admin.settings"}}</summary>
+            <a href="{{ path "/server/" .AdminPath "/settings" }}" class="admin-nav-item" {{if eq .Active "settings"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.settings"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/announcements" }}" class="admin-nav-item" {{if eq .Active "announcements"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.announcements"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/footer" }}" class="admin-nav-item" {{if eq .Active "footer"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.footer"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/branding" }}" class="admin-nav-item" {{if eq .Active "branding"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.branding"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/ssl" }}" class="admin-nav-item" {{if eq .Active "ssl"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.ssl"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/scheduler" }}" class="admin-nav-item" {{if eq .Active "scheduler"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.scheduler"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/email" }}" class="admin-nav-item" {{if eq .Active "email"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.email"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/logs" }}" class="admin-nav-item" {{if eq .Active "logs"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.logs"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/logs/audit" }}" class="admin-nav-item" {{if eq .Active "audit"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.audit_log"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/backup" }}" class="admin-nav-item" {{if eq .Active "backup"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.backup"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/maintenance" }}" class="admin-nav-item" {{if eq .Active "maintenance"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.maintenance"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/compliance" }}" class="admin-nav-item" {{if eq .Active "compliance"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.compliance"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/tracking" }}" class="admin-nav-item" {{if eq .Active "tracking"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.tracking"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/web" }}" class="admin-nav-item" {{if eq .Active "web"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.web_settings"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/notifications" }}" class="admin-nav-item" {{if eq .Active "notifications"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.notifications"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/updates" }}" class="admin-nav-item" {{if eq .Active "updates"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.updates"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/metrics" }}" class="admin-nav-item" {{if eq .Active "metrics"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.metrics"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/info" }}" class="admin-nav-item" {{if eq .Active "info"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.server_info"}}</a>
+        </details>
+        <details class="admin-nav-group" data-admin-nav-group="security" {{if or (eq .Active "security") (eq .Active "auth") (eq .Active "security-reports") (eq .Active "security-keypair") (eq .Active "security-thanks") (eq .Active "tokens") (eq .Active "ratelimit") (eq .Active "firewall") (eq .Active "allowlist")}}open{{end}}>
+            <summary class="admin-nav-group-summary"><span aria-hidden="true">🔒</span>{{t .Lang "nav.admin.security_settings"}}</summary>
+            <a href="{{ path "/server/" .AdminPath "/security/settings" }}" class="admin-nav-item" {{if eq .Active "security"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.security_settings"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/auth" }}" class="admin-nav-item" {{if eq .Active "auth"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.authentication"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/reports" }}" class="admin-nav-item" {{if eq .Active "security-reports"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.security_reports"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/keypair" }}" class="admin-nav-item" {{if eq .Active "security-keypair"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.security_keypair"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/thanks" }}" class="admin-nav-item" {{if eq .Active "security-thanks"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.acknowledgments"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/tokens" }}" class="admin-nav-item" {{if eq .Active "tokens"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.api_tokens"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/ratelimit" }}" class="admin-nav-item" {{if eq .Active "ratelimit"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.rate_limiting"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/firewall" }}" class="admin-nav-item" {{if eq .Active "firewall"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.firewall"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/security/allowlist" }}" class="admin-nav-item" {{if eq .Active "allowlist"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.allowlist"}}</a>
+        </details>
+        <details class="admin-nav-group" data-admin-nav-group="network" {{if or (eq .Active "tor") (eq .Active "i2p") (eq .Active "geoip") (eq .Active "blocklists")}}open{{end}}>
+            <summary class="admin-nav-group-summary"><span aria-hidden="true">🌐</span>{{t .Lang "nav.admin.tor"}}</summary>
+            <a href="{{ path "/server/" .AdminPath "/network/tor" }}" class="admin-nav-item" {{if eq .Active "tor"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.tor"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/network/i2p" }}" class="admin-nav-item" {{if eq .Active "i2p"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.i2p"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/network/geoip" }}" class="admin-nav-item" {{if eq .Active "geoip"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.geoip"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/network/blocklists" }}" class="admin-nav-item" {{if eq .Active "blocklists"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.blocklists"}}</a>
+        </details>
+        <details class="admin-nav-group" data-admin-nav-group="users" {{if or (eq .Active "users") (eq .Active "moderation-users") (eq .Active "invites") (eq .Active "admins")}}open{{end}}>
+            <summary class="admin-nav-group-summary"><span aria-hidden="true">👥</span>{{t .Lang "nav.admin.users"}}</summary>
+            <a href="{{ path "/server/" .AdminPath "/users" }}" class="admin-nav-item" {{if eq .Active "users"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.users"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/moderation/users" }}" class="admin-nav-item" {{if eq .Active "moderation-users"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.user_moderation"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/users/invites" }}" class="admin-nav-item" {{if eq .Active "invites"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.invites"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/admins" }}" class="admin-nav-item" {{if eq .Active "admins"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.administrators"}}</a>
+        </details>
+        <details class="admin-nav-group" data-admin-nav-group="cluster" {{if or (eq .Active "nodes") (eq .Active "agents")}}open{{end}}>
+            <summary class="admin-nav-group-summary"><span aria-hidden="true">🔗</span>{{t .Lang "nav.admin.cluster_nodes"}}</summary>
+            <a href="{{ path "/server/" .AdminPath "/nodes" }}" class="admin-nav-item" {{if eq .Active "nodes"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.cluster_nodes"}}</a>
+            <a href="{{ path "/server/" .AdminPath "/agents" }}" class="admin-nav-item" {{if eq .Active "agents"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.agents"}}</a>
+        </details>
+        <details class="admin-nav-group" data-admin-nav-group="help" {{if eq .Active "pages"}}open{{end}}>
+            <summary class="admin-nav-group-summary"><span aria-hidden="true">❓</span>{{t .Lang "nav.admin.pages"}}</summary>
+            <a href="{{ path "/server/" .AdminPath "/pages/help" }}" class="admin-nav-item" {{if eq .Active "pages"}}aria-current="page"{{end}}>{{t .Lang "nav.admin.pages"}}</a>
+        </details>
+    </nav>
+</aside>
+{{end}}

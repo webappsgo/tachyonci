@@ -1,0 +1,21 @@
+{{define "content"}}
+<article class="container container-sm">
+  <header class="page-header"><h1 class="page-title">{{t .Lang "user_data_pages.status_title"}}</h1></header>
+  {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+  {{if .Status}}
+  <section class="section-card" aria-labelledby="deletion-result-heading">
+    <h2 id="deletion-result-heading">{{t .Lang "user_data_pages.status_result"}}</h2>
+    <p>{{t .Lang "user_data_pages.request_label"}} <code>{{.RequestID}}</code></p>
+    <p>{{t .Lang "user_data_pages.status_label"}} <strong>{{t .Lang (printf "user_data_pages.status_%s" .Status)}}</strong></p>
+  </section>
+  {{else}}
+  <p>{{t .Lang "user_data_pages.capability_prompt"}}</p>
+  <form method="post" action="{{ path "/users/data/requests/" .RequestID "/status" }}" class="section-card">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <label for="status-capability">{{t .Lang "user_data_pages.capability_label"}}</label>
+    <input class="input" id="status-capability" name="status_capability" type="password" autocomplete="off" required>
+    <button class="btn btn-primary" type="submit">{{t .Lang "user_data_pages.check_once"}}</button>
+  </form>
+  {{end}}
+</article>
+{{end}}

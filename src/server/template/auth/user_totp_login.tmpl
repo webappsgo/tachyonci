@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="totp-login-title" class="page-title">{{t .Lang "user_totp_login.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_totp_login.intro"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="totp-login-form-title">
+        <h2 id="totp-login-form-title">{{t .Lang "user_totp_login.authenticator_code"}}</h2>
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        <form action="{{ path "/server/auth/2fa" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="user-totp-code">{{t .Lang "user_totp_login.authenticator_code"}}</label>
+            <input class="input" id="user-totp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_totp_login.verify"}}</button>
+        </form>
+        <h3>{{t .Lang "user_totp_login.recovery_title"}}</h3>
+        <p>{{t .Lang "user_totp_login.recovery_once"}}</p>
+        <form action="{{ path "/server/auth/recovery/use" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="user-recovery-code">{{t .Lang "user_totp_login.recovery_code"}}</label>
+            <input class="input" id="user-recovery-code" name="code" type="text" autocomplete="off" required>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "user_totp_login.use_recovery"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

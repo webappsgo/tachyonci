@@ -1,0 +1,103 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{.Health.Project.Name}} {{t .Lang "health_page.status_suffix"}}</h1>
+        <p class="page-lead">{{.Health.Project.Tagline}}</p>
+        <p>{{.Health.Project.Description}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="health-status">
+        <h2 id="health-status">{{t .Lang "health_page.service_status"}}</h2>
+        <p class="badge {{statusBadgeClass .Health.Status}}">{{healthStatus .Lang .Health.Status}}</p>
+        {{if .Health.DegradedReasons}}
+        <h3>{{t .Lang "health.degraded_reasons_title"}}</h3>
+        <ul>{{range .Health.DegradedReasons}}<li>{{t $.Lang (printf "health.degraded_reasons.%s" .)}}</li>{{end}}</ul>
+        {{end}}
+        {{if .Health.PendingRestart}}
+        <p>{{t .Lang "health_page.restart_required"}}: {{range .Health.RestartReason}}{{.}} {{end}}</p>
+        {{end}}
+        <dl>
+            <dt>{{t .Lang "health_page.version"}}</dt><dd>{{.Health.Version}}</dd>
+            <dt>{{t .Lang "health_page.commit"}}</dt><dd>{{if .Health.Build.Commit}}{{.Health.Build.Commit}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+            <dt>{{t .Lang "health_page.build_date"}}</dt><dd>{{.Health.Build.Date}}</dd>
+            <dt>{{t .Lang "health_page.go_version"}}</dt><dd>{{.Health.GoVersion}}</dd>
+            <dt>{{t .Lang "health_page.uptime"}}</dt><dd>{{.Health.Uptime}}</dd>
+            <dt>{{t .Lang "health_page.mode"}}</dt><dd>{{.Health.Mode}}</dd>
+            <dt>{{t .Lang "health_page.checked"}}</dt><dd>{{formatTime .Health.Timestamp .Lang .TimeZone .DateFormat .TimeFormat}}</dd>
+        </dl>
+    </section>
+
+    {{if .Health.Maintenance}}
+    <section class="section-card" aria-labelledby="health-maintenance">
+        <h2 id="health-maintenance">{{t .Lang "health_page.maintenance"}}</h2>
+        <p>{{.Health.Maintenance.Message}}</p>
+        <dl>
+            <dt>{{t .Lang "health_page.maintenance_reason"}}</dt><dd>{{.Health.Maintenance.Reason}}</dd>
+            <dt>{{t .Lang "health_page.maintenance_since"}}</dt><dd>{{formatTime .Health.Maintenance.Since .Lang .TimeZone .DateFormat .TimeFormat}}</dd>
+            <dt>{{t .Lang "health_page.self_healing_enabled"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.Enabled}}{{t .Lang "health_page.yes"}}{{else}}{{t .Lang "health_page.no"}}{{end}}</dd>
+            <dt>{{t .Lang "health_page.self_healing_exhausted"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.Exhausted}}{{t .Lang "health_page.yes"}}{{else}}{{t .Lang "health_page.no"}}{{end}}</dd>
+            <dt>{{t .Lang "health_page.self_healing_attempts"}}</dt><dd>{{.Health.Maintenance.SelfHealing.Attempts}}</dd>
+            <dt>{{t .Lang "health_page.self_healing_last_attempt"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.LastAttempt}}{{formatTime .Health.Maintenance.SelfHealing.LastAttempt .Lang .TimeZone .DateFormat .TimeFormat}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+            <dt>{{t .Lang "health_page.self_healing_next_attempt"}}</dt><dd>{{if .Health.Maintenance.SelfHealing.NextAttempt}}{{formatTime .Health.Maintenance.SelfHealing.NextAttempt .Lang .TimeZone .DateFormat .TimeFormat}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+        </dl>
+    </section>
+    {{end}}
+
+    <section class="section-card" aria-labelledby="health-public-ips">
+        <h2 id="health-public-ips">{{t .Lang "health_page.public_ips"}}</h2>
+        <dl>
+            <dt>IPv4</dt><dd>{{if .Health.PublicIPs.IPv4}}{{.Health.PublicIPs.IPv4}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+            <dt>IPv6</dt><dd>{{if .Health.PublicIPs.IPv6}}{{.Health.PublicIPs.IPv6}}{{else}}{{t .Lang "health_page.not_available"}}{{end}}</dd>
+            {{if .Health.PublicIPs.LastChecked}}<dt>{{t .Lang "health_page.last_checked"}}</dt><dd>{{formatTime .Health.PublicIPs.LastChecked .Lang .TimeZone .DateFormat .TimeFormat}}</dd>{{end}}
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="health-cluster">
+        <h2 id="health-cluster">{{t .Lang "health_page.cluster"}}</h2>
+        <dl>
+            <dt>{{t .Lang "health_page.enabled"}}</dt><dd>{{if .Health.Cluster.Enabled}}{{t .Lang "health_page.yes"}}{{else}}{{t .Lang "health_page.no"}}{{end}}</dd>
+            {{if .Health.Cluster.Enabled}}
+            <dt>{{t .Lang "health_page.status"}}</dt><dd>{{healthStatus .Lang .Health.Cluster.Status}}</dd>
+            <dt>{{t .Lang "health_page.role"}}</dt><dd>{{if .Health.Cluster.Role}}{{.Health.Cluster.Role}}{{else}}{{t .Lang "health_page.unknown"}}{{end}}</dd>
+            <dt>{{t .Lang "health_page.nodes"}}</dt><dd>{{.Health.Cluster.NodeCount}}</dd>
+            {{end}}
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="health-features">
+        <h2 id="health-features">{{t .Lang "health_page.features"}}</h2>
+        <dl>
+            <dt>Tor</dt><dd>{{if .Health.Features.Tor.Enabled}}{{healthStatus .Lang .Health.Features.Tor.Status}}{{else}}{{t .Lang "health_page.disabled"}}{{end}}</dd>
+            <dt>I2P</dt><dd>{{if .Health.Features.I2P.Enabled}}{{healthStatus .Lang .Health.Features.I2P.Status}}{{else}}{{t .Lang "health_page.disabled"}}{{end}}</dd>
+            <dt>GeoIP</dt><dd>{{healthStatus .Lang .Health.Features.GeoIP}}</dd>
+            <dt>{{t .Lang "health_page.cache_fallback"}}</dt><dd>{{if .Health.Features.Cache.Fallback}}{{t .Lang "health_page.enabled"}}{{else}}{{t .Lang "health_page.disabled"}}{{end}}</dd>
+            {{if .Health.Features.Database}}<dt>{{t .Lang "health_page.database_fallback"}}</dt><dd>{{if .Health.Features.Database.Fallback}}{{t .Lang "health_page.enabled"}}{{else}}{{t .Lang "health_page.disabled"}}{{end}}</dd>{{end}}
+            <dt>{{t .Lang "health_page.multi_user"}}</dt><dd>{{if .Health.Features.MultiUser}}{{t .Lang "health_page.enabled"}}{{else}}{{t .Lang "health_page.disabled"}}{{end}}</dd>
+            <dt>{{t .Lang "health_page.organizations"}}</dt><dd>{{if .Health.Features.Orgs}}{{t .Lang "health_page.enabled"}}{{else}}{{t .Lang "health_page.disabled"}}{{end}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="health-checks">
+        <h2 id="health-checks">{{t .Lang "health_page.dependency_checks"}}</h2>
+        <dl>
+            <dt>{{t .Lang "health_page.database"}}</dt><dd class="badge {{statusBadgeClass .Health.Checks.Database}}">{{healthStatus .Lang .Health.Checks.Database}}</dd>
+            <dt>{{t .Lang "health_page.cache"}}</dt><dd class="badge {{statusBadgeClass .Health.Checks.Cache}}">{{healthStatus .Lang .Health.Checks.Cache}}</dd>
+            <dt>{{t .Lang "health_page.disk"}}</dt><dd class="badge {{statusBadgeClass .Health.Checks.Disk}}">{{healthStatus .Lang .Health.Checks.Disk}}</dd>
+            <dt>{{t .Lang "health_page.scheduler"}}</dt><dd class="badge {{statusBadgeClass .Health.Checks.Scheduler}}">{{healthStatus .Lang .Health.Checks.Scheduler}}</dd>
+            {{if .Health.Checks.Cluster}}<dt>{{t .Lang "health_page.cluster"}}</dt><dd class="badge {{statusBadgeClass .Health.Checks.Cluster}}">{{healthStatus .Lang .Health.Checks.Cluster}}</dd>{{end}}
+            {{if .Health.Checks.Tor}}<dt>Tor</dt><dd class="badge {{statusBadgeClass .Health.Checks.Tor}}">{{healthStatus .Lang .Health.Checks.Tor}}</dd>{{end}}
+            {{if .Health.Checks.I2P}}<dt>I2P</dt><dd class="badge {{statusBadgeClass .Health.Checks.I2P}}">{{healthStatus .Lang .Health.Checks.I2P}}</dd>{{end}}
+            {{range .Health.Checks.Datasets}}<dt>{{.Label}}</dt><dd class="badge {{statusBadgeClass .Status}}">{{healthStatus $.Lang .Status}}</dd>{{end}}
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="health-activity">
+        <h2 id="health-activity">{{t .Lang "health_page.aggregate_activity"}}</h2>
+        <dl>
+            <dt>{{t .Lang "health_page.total_requests"}}</dt><dd>{{.Health.Stats.RequestsTotal}}</dd>
+            <dt>{{t .Lang "health_page.requests_24h"}}</dt><dd>{{.Health.Stats.Requests24h}}</dd>
+            <dt>{{t .Lang "health_page.active_connections"}}</dt><dd>{{.Health.Stats.ActiveConns}}</dd>
+        </dl>
+    </section>
+</div>
+{{end}}

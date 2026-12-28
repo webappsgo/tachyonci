@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_email_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_email_page.lead"}}</p>
+    </header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    <p>{{t .Lang "admin_email_page.status"}}: {{if .Settings.Enabled}}{{t .Lang "admin_email_page.enabled"}}{{else if .Settings.Configured}}{{t .Lang "admin_email_page.configured_not_connected"}}{{else}}{{t .Lang "admin_email_page.not_configured"}}{{end}}</p>
+    <p><a class="btn btn-secondary" href="{{ path "/server/" .AdminPath "/email/templates" }}">{{t .Lang "admin_email_page.manage_templates"}}</a></p>
+    <section class="section-card" aria-labelledby="smtp-heading">
+        <h2 id="smtp-heading">{{t .Lang "admin_email_page.smtp_configuration"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/email" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="smtp-host">{{t .Lang "admin_email_page.host"}}</label><input class="input" id="smtp-host" name="host" value="{{.Settings.Host}}" maxlength="255" required></div>
+            <div class="form-group"><label for="smtp-port">{{t .Lang "admin_email_page.port"}}</label><input class="input" id="smtp-port" name="port" type="number" min="1" max="65535" value="{{.Settings.Port}}" required></div>
+            <div class="form-group"><label for="smtp-username">{{t .Lang "admin_email_page.username"}}</label><input class="input" id="smtp-username" name="username" value="{{.Settings.Username}}" autocomplete="username"></div>
+            <div class="form-group"><label for="smtp-password">{{t .Lang "admin_email_page.password"}}</label><input class="input" id="smtp-password" name="password" type="password" value="" autocomplete="new-password"><small>{{if .Settings.PasswordConfigured}}{{t .Lang "admin_email_page.password_saved"}}{{else}}{{t .Lang "admin_email_page.no_password"}}{{end}}</small></div>
+            <div class="form-group"><label for="smtp-tls">{{t .Lang "admin_email_page.tls_mode"}}</label><select class="input" id="smtp-tls" name="tls"><option value="auto" {{if eq .Settings.TLS "auto"}}selected{{end}}>{{t .Lang "admin_email_page.automatic"}}</option><option value="starttls" {{if eq .Settings.TLS "starttls"}}selected{{end}}>{{t .Lang "admin_email_page.starttls"}}</option><option value="tls" {{if eq .Settings.TLS "tls"}}selected{{end}}>{{t .Lang "admin_email_page.implicit_tls"}}</option><option value="none" {{if eq .Settings.TLS "none"}}selected{{end}}>{{t .Lang "admin_email_page.none"}}</option></select></div>
+            <div class="form-group"><label for="smtp-from-name">{{t .Lang "admin_email_page.sender_name"}}</label><input class="input" id="smtp-from-name" name="from_name" value="{{.Settings.FromName}}" maxlength="255"></div>
+            <div class="form-group"><label for="smtp-from-email">{{t .Lang "admin_email_page.sender_email"}}</label><input class="input" id="smtp-from-email" name="from_email" type="email" value="{{.Settings.FromEmail}}" maxlength="320"></div>
+            <div class="form-group"><label for="smtp-test-recipient">{{t .Lang "admin_email_page.test_recipient"}}</label><input class="input" id="smtp-test-recipient" name="test_recipient" type="email" value="{{.Recipient}}"></div>
+            <button class="btn btn-primary" type="submit" name="action" value="save">{{t .Lang "admin_email_page.save"}}</button>
+            <button class="btn btn-secondary" type="submit" name="action" value="test">{{t .Lang "admin_email_page.send_test"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

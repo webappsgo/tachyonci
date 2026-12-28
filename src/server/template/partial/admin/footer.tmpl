@@ -1,0 +1,24 @@
+{{define "admin-footer"}}
+<footer class="admin-footer">
+    <div class="admin-footer-content">
+        <a href="{{path "/server/" .AdminPath "/info"}}">{{.SiteName}} {{.Version}}</a>
+        {{if .DocumentationURL}}
+        <span class="admin-footer-separator" aria-hidden="true">•</span>
+        <a class="admin-footer-docs" href="{{.DocumentationURL}}" target="_blank" rel="noopener">{{t .Lang "footer_pages.docs"}}</a>
+        {{end}}
+        <span class="admin-footer-separator" aria-hidden="true">•</span>
+        <span class="admin-footer-status">
+            {{if .ServerStatus.Healthy}}
+            <span class="admin-footer-indicator admin-footer-indicator--ok" title="{{t .Lang "footer_pages.all_systems_operational"}}">●</span>
+            <span>{{t .Lang "footer_pages.healthy"}}</span>
+            {{else if .ServerStatus.Degraded}}
+            <span class="admin-footer-indicator admin-footer-indicator--warning" title="{{t .Lang "footer_pages.some_issues_detected"}}">●</span>
+            <span>{{t .Lang "footer_pages.degraded"}}</span>
+            {{else}}
+            <span class="admin-footer-indicator admin-footer-indicator--error" title="{{t .Lang "footer_pages.system_issues"}}">●</span>
+            <span>{{t .Lang "footer_pages.issues"}}</span>
+            {{end}}
+        </span>
+    </div>
+</footer>
+{{end}}

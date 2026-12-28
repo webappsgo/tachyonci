@@ -1,0 +1,194 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'V*'
+      - '*.*.*'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ gitea.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_NAME: tachyonci
+
+jobs:
+  preflight:
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify generated API candidates
+        run: ./scripts/verify-generated-api.sh
+
+      - name: Run lint, tests, coverage, and dependency scan
+        run: |
+          go vet ./...
+          staticcheck ./...
+          TMPBASE="${TMPDIR:-$HOME/.local/tmp}/${{ gitea.repository_owner }}/$(basename "${{ gitea.repository }}")/runs"
+          mkdir -p "$TMPBASE"
+          COVDIR=$(mktemp -d "$TMPBASE/$(basename "${{ gitea.repository }}")-XXXXXX")
+          chmod 700 "$COVDIR"
+          mkdir -p "$COVDIR/data"
+          trap 'if [ -n "${COVDIR:-}" ] && [ -d "$COVDIR" ]; then rm -r -- "$COVDIR"; fi' EXIT INT TERM
+          go test -timeout=30m -p 1 -cover ./... -args -test.gocoverdir="$COVDIR/data"
+          go tool covdata textfmt -i="$COVDIR/data" -o="$COVDIR/coverage.out"
+          PCT=$(go tool cover -func="$COVDIR/coverage.out" | awk '/^total:/ {gsub("%", "", $3); print $3}')
+          if ! awk -v coverage="$PCT" 'BEGIN { exit !(coverage >= 60) }'; then
+            echo "::error::coverage $PCT% < threshold 60%"
+            exit 1
+          fi
+          govulncheck ./...
+
+  secret-scan:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan full history for verified secrets
+        uses: trufflesecurity/trufflehog@b2b0a92070f206ab7b5a1105d82a7f2f48d92341  # v3.99.0
+        with:
+          path: ./
+          extra_args: --results=verified --exclude-paths=.github/trufflehog-exclude.txt
+
+  workflow-policy:
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Enforce SHA pinning on third-party actions
+        run: |
+          status=0
+          while IFS= read -r line; do
+            file="${line%%:*}"
+            ref="${line#*uses:}"
+            ref="${ref%%#*}"
+            ref="$(printf '%s' "$ref" | tr -d ' \r')"
+            case "$ref" in ./*|docker://*|"") continue ;; esac
+            pin="${ref##*@}"
+            if ! printf '%s' "$pin" | grep -qE '^[0-9a-f]{40}$'; then
+              echo "::error file=$file::action '$ref' is not pinned to a full 40-character commit SHA"
+              status=1
+            fi
+          done < <(grep -RInE '^[[:space:]]*(-[[:space:]]*)?uses:' .gitea/workflows/ || true)
+          if [ "$status" -ne 0 ]; then exit 1; fi
+
+  release:
+    needs: [preflight, secret-scan, workflow-policy]
+    runs-on: ubuntu-26.04
+    container:
+      image: casjaysdev/go:latest
+      options: "--user 0:0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Verify generated API candidates
+        run: ./scripts/verify-generated-api.sh
+
+      - name: Build release artifacts
+        env:
+          REF_NAME: ${{ gitea.ref_name }}
+          GITEA_SERVER_URL: ${{ gitea.server_url }}
+          GITEA_REPOSITORY: ${{ gitea.repository }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          OFFICIAL_SITE_SECRET: ${{ secrets.OFFICIAL_SITE }}
+        run: |
+          if ! printf '%s' "$REF_NAME" | grep -qE '^[vV]?[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::tag '$REF_NAME' must be strict SemVer with an optional leading v or V"
+            exit 1
+          fi
+          VERSION="$(printf '%s' "$REF_NAME" | sed -E 's/^[vV]//')"
+          COMMIT_ID="$(git rev-parse --short=7 HEAD)"
+          BUILD_EPOCH="$(date -u +%s)"
+          if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="$OFFICIAL_SITE_SECRET"; fi
+          case "$SITE" in ''|http://*|https://*) ;; *) echo "::error::OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
+          if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
+          if [ "$(printf '%s' "$SITE" | wc -l)" -ne 0 ]; then echo "::error::OFFICIAL_SITE must be one line"; exit 1; fi
+          LDFLAGS="-s -w -X 'main.Version=$VERSION' -X 'main.CommitID=$COMMIT_ID' -X 'main.BuildEpoch=$BUILD_EPOCH' -X 'main.OfficialSite=$SITE'"
+          mkdir -p binaries
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64 freebsd/amd64 freebsd/arm64; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            EXT=""
+            [ "$GOOS" = windows ] && EXT=.exe
+            export GOOS GOARCH CGO_ENABLED=0
+            go build -buildvcs=false -trimpath -ldflags "$LDFLAGS" -o "binaries/${PROJECT_NAME}-${GOOS}-${GOARCH}${EXT}" ./src
+          done
+          cyclonedx-gomod mod -json -output "binaries/${PROJECT_NAME}-sbom.cdx.json"
+          tar --exclude='.git' --exclude='.github' --exclude='.gitea' --exclude='.forgejo' --exclude='binaries' --exclude='releases' --exclude='*.tar.gz' -czf "binaries/${PROJECT_NAME}-${VERSION}-source.tar.gz" .
+          CURRENT_VERSION="${REF_NAME#[vV]}"
+          PREVIOUS_TAG=""
+          PREVIOUS_VERSION=""
+          for candidate in $(git tag --list); do
+            case "$candidate" in *-beta) continue ;; esac
+            candidate_version="${candidate#[vV]}"
+            printf '%s\n' "$candidate_version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || continue
+            [ "$candidate_version" = "$CURRENT_VERSION" ] && continue
+            lower_version="$(printf '%s\n%s\n' "$candidate_version" "$CURRENT_VERSION" | sort -V | head -n 1)"
+            [ "$lower_version" = "$candidate_version" ] || continue
+            if [ -z "$PREVIOUS_VERSION" ] || [ "$(printf '%s\n%s\n' "$PREVIOUS_VERSION" "$candidate_version" | sort -V | tail -n 1)" = "$candidate_version" ]; then
+              PREVIOUS_TAG="$candidate"
+              PREVIOUS_VERSION="$candidate_version"
+            fi
+          done
+          cd binaries
+          umask 077
+          CHECKSUM_TMPBASE="${TMPDIR:-$HOME/.local/tmp}/webappsgo/tachyonci/runs"
+          mkdir -p "$CHECKSUM_TMPBASE"
+          CHECKSUM_TMPDIR=$(mktemp -d "$CHECKSUM_TMPBASE/checksums.XXXXXX")
+          trap 'rm -r -- "$CHECKSUM_TMPDIR"' EXIT
+          FILES=(*)
+          : > "$CHECKSUM_TMPDIR/sha256.txt"
+          : > "$CHECKSUM_TMPDIR/sha512.txt"
+          for file in "${FILES[@]}"; do
+            case "$file" in sha256.txt|sha512.txt) continue ;; esac
+            sha256sum "$file" >> "$CHECKSUM_TMPDIR/sha256.txt"
+            sha512sum "$file" >> "$CHECKSUM_TMPDIR/sha512.txt"
+          done
+          mv "$CHECKSUM_TMPDIR/sha256.txt" sha256.txt
+          mv "$CHECKSUM_TMPDIR/sha512.txt" sha512.txt
+          cd ..
+          if [ -n "$PREVIOUS_TAG" ]; then
+            RANGE="$PREVIOUS_TAG..$REF_NAME"
+            COMPARE_URL="${GITEA_SERVER_URL}/${GITEA_REPOSITORY}/compare/${PREVIOUS_TAG}...${REF_NAME}"
+          else
+            RANGE="$REF_NAME"
+            COMPARE_URL="${GITEA_SERVER_URL}/${GITEA_REPOSITORY}/commits/${REF_NAME}"
+          fi
+          CHANGES="$(git log --format='- %s (%h)' "$RANGE" || true)"
+          if [ -z "$CHANGES" ]; then CHANGES='- No commits were found in the release range.'; fi
+          BREAKING="$(git log "$RANGE" --grep='BREAKING CHANGE' --format='- %s (%h)' || true)"
+          if [ -z "$BREAKING" ]; then BREAKING='- None explicitly marked in the included commit messages.'; fi
+          {
+            printf '## Changes\n%s\n\n' "$CHANGES"
+            printf '## Breaking changes\n%s\n\n' "$BREAKING"
+            printf 'Full comparison: %s\n' "$COMPARE_URL"
+          } > release-notes.md
+          if grep -Eq '\$\{[^}]+\}|\$\{\{|\{project_name\}' release-notes.md; then
+            echo '::error::release notes contain an unexpanded placeholder'
+            exit 1
+          fi
+          PAYLOAD="$(jq -n --arg tag "$REF_NAME" --arg name "TachyonCI ${REF_NAME}" --rawfile body release-notes.md '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:false}')"
+          RELEASE="$(curl -qsSf -X POST "${GITEA_SERVER_URL}/api/v1/repos/${GITEA_REPOSITORY}/releases" -H "Authorization: token ${GITEA_TOKEN}" -H 'Content-Type: application/json' -d "$PAYLOAD")"
+          RELEASE_ID="$(printf '%s' "$RELEASE" | grep -oE '"id":[[:space:]]*[0-9]+' | head -n 1 | cut -d: -f2 | tr -d ' ')"
+          if [ -z "$RELEASE_ID" ]; then
+            echo "::error::Gitea did not return a release ID for tag $REF_NAME"
+            exit 1
+          fi
+          for asset in binaries/*; do
+            curl -qsSf -X POST "${GITEA_SERVER_URL}/api/v1/repos/${GITEA_REPOSITORY}/releases/${RELEASE_ID}/assets?name=$(basename "$asset")" -H "Authorization: token ${GITEA_TOKEN}" -H 'Content-Type: application/octet-stream' --data-binary "@${asset}"
+          done

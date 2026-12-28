@@ -1,0 +1,59 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_authentication.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_authentication.description"}}</p>
+    </header>
+    {{if .Notice}}<div class="alert alert-success" role="status">{{t .Lang "admin_authentication.saved"}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+    <form method="post" action="{{path "/server/" .AdminPath "/security/auth"}}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <section class="section-card" aria-labelledby="authentication-session-heading">
+            <h2 id="authentication-session-heading">{{t .Lang "admin_authentication.sessions"}}</h2>
+            <label for="admin-idle-timeout">{{t .Lang "admin_authentication.admin_idle_timeout"}}</label>
+            <input class="input" id="admin-idle-timeout" name="session.admin.idle_timeout" type="text" required value="{{.Settings.Session.Admin.IdleTimeout}}">
+            <label for="user-idle-timeout">{{t .Lang "admin_authentication.user_idle_timeout"}}</label>
+            <input class="input" id="user-idle-timeout" name="session.user.idle_timeout" type="text" required value="{{.Settings.Session.User.IdleTimeout}}">
+            <label><input type="checkbox" name="session.extend_on_activity" value="1" {{if .Settings.Session.ExtendOnActivity}}checked{{end}}> {{t .Lang "admin_authentication.extend_on_activity"}}</label>
+        </section>
+        <section class="section-card" aria-labelledby="authentication-password-heading">
+            <h2 id="authentication-password-heading">{{t .Lang "admin_authentication.password_policy"}}</h2>
+            <label for="password-min-length">{{t .Lang "admin_authentication.min_length"}}</label>
+            <input class="input" id="password-min-length" name="security.password.min_length" type="number" min="1" required value="{{.Settings.Security.Password.MinLength}}">
+            <label><input type="checkbox" name="security.password.require_uppercase" value="1" {{if .Settings.Security.Password.RequireUppercase}}checked{{end}}> {{t .Lang "admin_authentication.require_uppercase"}}</label>
+            <label><input type="checkbox" name="security.password.require_lowercase" value="1" {{if .Settings.Security.Password.RequireLowercase}}checked{{end}}> {{t .Lang "admin_authentication.require_lowercase"}}</label>
+            <label><input type="checkbox" name="security.password.require_number" value="1" {{if .Settings.Security.Password.RequireNumber}}checked{{end}}> {{t .Lang "admin_authentication.require_number"}}</label>
+            <label><input type="checkbox" name="security.password.require_special" value="1" {{if .Settings.Security.Password.RequireSpecial}}checked{{end}}> {{t .Lang "admin_authentication.require_special"}}</label>
+            <label for="password-max-age">{{t .Lang "admin_authentication.max_age_days"}}</label>
+            <input class="input" id="password-max-age" name="security.password.max_age_days" type="number" min="0" required value="{{.Settings.Security.Password.MaxAgeDays}}">
+            <label for="password-history">{{t .Lang "admin_authentication.history_count"}}</label>
+            <input class="input" id="password-history" name="security.password.history_count" type="number" min="0" required value="{{.Settings.Security.Password.HistoryCount}}">
+        </section>
+        <section class="section-card" aria-labelledby="authentication-mfa-heading">
+            <h2 id="authentication-mfa-heading">{{t .Lang "admin_authentication.mfa"}}</h2>
+            <label><input type="checkbox" name="security.mfa.enabled" value="1" {{if .Settings.Security.MFA.Enabled}}checked{{end}}> {{t .Lang "admin_authentication.require_mfa"}}</label>
+            <fieldset>
+                <legend>{{t .Lang "admin_authentication.mfa_methods"}}</legend>
+                <label><input type="checkbox" name="security.mfa.methods" value="totp" {{if .Settings.Security.MFA.TOTPAllowed}}checked{{end}}> {{t .Lang "admin_authentication.totp"}}</label>
+                <label><input type="checkbox" name="security.mfa.methods" value="passkey" {{if .Settings.Security.MFA.PasskeyAllowed}}checked{{end}}> {{t .Lang "admin_authentication.passkey"}}</label>
+            </fieldset>
+        </section>
+        <section class="section-card" aria-labelledby="authentication-providers-heading">
+            <h2 id="authentication-providers-heading">{{t .Lang "admin_authentication.providers"}}</h2>
+            {{range $kind, $providers := .Settings.Providers}}
+            <section aria-labelledby="authentication-provider-{{$kind}}">
+                <h3 id="authentication-provider-{{$kind}}">{{$kind}}</h3>
+                {{if $providers}}
+                <ul class="list-reset stack">
+                    {{range $providers}}
+                    <li><strong>{{.DisplayName}}</strong> ({{.Name}}) — {{if .Enabled}}{{t $.Lang "admin_authentication.enabled"}}{{else}}{{t $.Lang "admin_authentication.disabled"}}{{end}}</li>
+                    {{end}}
+                </ul>
+                {{else}}<p>{{t $.Lang "admin_authentication.none_configured"}}</p>{{end}}
+            </section>
+            {{end}}
+        </section>
+        <button class="btn btn-primary" type="submit">{{t .Lang "admin_authentication.save"}}</button>
+    </form>
+</div>
+{{end}}

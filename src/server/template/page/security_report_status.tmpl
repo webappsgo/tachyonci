@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "security_report_status_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "security_report_status_page.lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="report-status-heading">
+        <h2 id="report-status-heading">{{t .Lang (printf "security_report_status_page.status_%s" .Status.Status)}}</h2>
+        {{if .Status.ResearcherComment}}
+        <h3>{{t .Lang "security_report_status_page.update"}}</h3>
+        <p>{{.Status.ResearcherComment}}</p>
+        {{end}}
+        {{if .Status.DisclosureDate}}
+        <p>{{t .Lang "security_report_status_page.disclosure"}} <time datetime="{{.Status.DisclosureDate}}">{{.Status.DisclosureDate}}</time></p>
+        {{end}}
+    </section>
+</div>
+{{end}}

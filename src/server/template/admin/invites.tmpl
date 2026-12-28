@@ -1,0 +1,135 @@
+{{define "content"}}
+<header class="page-header">
+  <h1 class="page-title">{{t .Lang "admin.invites_page.title"}}</h1>
+  {{if eq .Kind "server"}}
+    <p class="page-lead">{{t .Lang "admin.invites_page.server_description"}}</p>
+  {{else}}
+    <p class="page-lead">{{t .Lang "admin.invites_page.user_description"}}</p>
+  {{end}}
+</header>
+{{if or .Error .ErrorKey}}<div class="alert alert-error" role="alert">{{if .ErrorKey}}{{t .Lang .ErrorKey}}{{else}}{{.Error}}{{end}}</div>{{end}}
+{{if .ManageNoticeKey}}<div class="alert alert-success" role="status">{{t .Lang .ManageNoticeKey}}</div>{{end}}
+{{if or .Notice .NoticeKey}}<section class="section-card" aria-labelledby="issued-invite-title"><h2 id="issued-invite-title">{{t .Lang "admin.invites_page.link_heading"}}</h2><p class="text-muted">{{if .NoticeKey}}{{t .Lang .NoticeKey}}{{else}}{{.Notice}}{{end}}</p><code class="copy-value" id="issued-invite">{{.IssuedLink}}</code><button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="issued-invite">{{t .Lang "admin.invites_page.copy"}}</button><span class="copy-status" id="issued-invite-copy-status" aria-live="polite"></span></section>{{end}}
+<section class="section-card" aria-labelledby="invite-create-heading">
+  <h2 id="invite-create-heading">{{t .Lang "admin.invites_page.create_heading"}}</h2>
+  {{if eq .Kind "server"}}
+    <form method="post" action="{{path "/server/" .AdminPath "/admins/invite"}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="form-group">
+        <label for="invite-uses">{{t .Lang "admin.invites_page.max_uses"}}</label>
+        <input class="input" id="invite-uses" name="max_uses" type="number" min="0" value="1">
+      </div>
+      <div class="form-group">
+        <label for="invite-expires">{{t .Lang "admin.invites_page.expiration"}}</label>
+        <input class="input" id="invite-expires" name="expires_at" type="text" placeholder="2026-12-31T23:59:59Z">
+      </div>
+      <button class="btn btn-primary" type="submit">{{t .Lang "admin.invites_page.create_admin"}}</button>
+    </form>
+  {{else}}
+    <form method="post" action="{{path "/server/" .AdminPath "/users/invites"}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="form-group">
+        <label for="invite-username">{{t .Lang "admin.invites_page.username"}}</label>
+        <input class="input" id="invite-username" name="username" minlength="3" required>
+      </div>
+      <div class="form-group">
+        <label for="invite-role">{{t .Lang "moderation_user.user_role"}}</label>
+        <select class="input" id="invite-role" name="role">
+          {{range .Roles}}
+          <option value="{{.Name}}" {{if eq $.InviteRole .Name}}selected{{end}}>{{if eq .Name "user"}}{{t $.Lang "moderation_user.role_user"}}{{else if eq .Name "moderator"}}{{t $.Lang "moderation_user.role_moderator"}}{{else if eq .Name "admin"}}{{t $.Lang "admin.invites_page.regular_admin_role"}}{{else}}{{.Name}}{{end}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="invite-expires">{{t .Lang "admin.invites_page.expiration"}}</label>
+        <select class="input" id="invite-expires" name="expires_in">
+          <option value="1h" {{if eq .InviteExpiration "1h"}}selected{{end}}>1h</option>
+          <option value="6h" {{if eq .InviteExpiration "6h"}}selected{{end}}>6h</option>
+          <option value="24h" {{if eq .InviteExpiration "24h"}}selected{{end}}>24h</option>
+          <option value="48h" {{if eq .InviteExpiration "48h"}}selected{{end}}>48h</option>
+          <option value="7d" {{if eq .InviteExpiration "7d"}}selected{{end}}>7d</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">{{t .Lang "admin.invites_page.create_user"}}</button>
+    </form>
+  {{end}}
+</section>
+{{if eq .Kind "server"}}
+<section class="section-card" aria-labelledby="admin-manage-heading">
+  <h2 id="admin-manage-heading">{{t .Lang "admin.lifecycle.heading"}}</h2>
+  <p>{{t .Lang "admin.lifecycle.description"}}</p>
+  <form method="post" action="{{path "/server/" .AdminPath "/admins/manage"}}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <div class="form-group">
+      <label for="admin-manage-username">{{t .Lang "admin.lifecycle.username"}}</label>
+      <input class="input" id="admin-manage-username" name="username" autocomplete="off" required>
+    </div>
+    <div class="form-group">
+      <label for="admin-manage-action">{{t .Lang "admin.lifecycle.action"}}</label>
+      <select class="input" id="admin-manage-action" name="action" required>
+        <option value="disable">{{t .Lang "admin.lifecycle.disable"}}</option>
+        <option value="enable">{{t .Lang "admin.lifecycle.enable"}}</option>
+        <option value="delete">{{t .Lang "admin.lifecycle.delete"}}</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="admin-manage-reason">{{t .Lang "admin.lifecycle.reason"}}</label>
+      <textarea class="input" id="admin-manage-reason" name="reason" minlength="10" maxlength="500" rows="3"></textarea>
+    </div>
+    <div class="form-group">
+      <label for="admin-manage-confirm">{{t .Lang "admin.lifecycle.confirm"}}</label>
+      <input class="input" id="admin-manage-confirm" name="confirm" autocomplete="off">
+    </div>
+    <button class="btn btn-secondary" type="submit">{{t .Lang "admin.lifecycle.submit"}}</button>
+  </form>
+</section>
+{{end}}
+<section class="section-card" aria-labelledby="invite-list-heading">
+  <h2 id="invite-list-heading">{{if eq .Kind "server"}}{{t .Lang "admin.invites_page.your_invites"}}{{else}}{{t .Lang "admin.invites_page.user_invites"}}{{end}}</h2>
+  {{if .Invites}}
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            {{if eq .Kind "server"}}
+              <th scope="col">{{t $.Lang "admin.invites_page.uses"}}</th><th scope="col">{{t $.Lang "admin.invites_page.expires"}}</th><th scope="col">{{t $.Lang "admin.invites_page.status"}}</th><th scope="col">{{t $.Lang "admin.invites_page.action"}}</th>
+            {{else}}
+              <th scope="col">{{t $.Lang "admin.invites_page.username"}}</th><th scope="col">{{t $.Lang "admin.invites_page.expires"}}</th><th scope="col">{{t $.Lang "admin.invites_page.status"}}</th><th scope="col">{{t $.Lang "admin.invites_page.action"}}</th>
+            {{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Invites}}
+            <tr>
+              {{if eq $.Kind "server"}}
+                <td>{{.UseCount}} / {{if eq .MaxUses 0}}{{t $.Lang "admin.invites_page.unlimited"}}{{else}}{{.MaxUses}}{{end}}</td>
+              {{else}}
+                <td>{{.Username}}</td>
+              {{end}}
+              <td>{{if .ExpiresAt}}{{formatTime .ExpiresAt.UTC $.Lang $.TimeZone $.DateFormat $.TimeFormat}}{{else}}{{t $.Lang "admin.invites_page.never"}}{{end}}</td>
+              <td>{{if eq .Status "revoked"}}{{t $.Lang "admin.invites_page.revoked"}}{{else if eq .Status "active"}}{{t $.Lang "admin.invites_page.active"}}{{else if eq .Status "expired"}}{{t $.Lang "admin.invites_page.expired"}}{{else if eq .Status "used"}}{{t $.Lang "admin.invites_page.used"}}{{end}}</td>
+              <td>
+                {{if ne .Status "revoked"}}
+                  {{if eq $.Kind "server"}}
+                    <form method="post" action="{{path "/server/" $.AdminPath "/admins/invites/" .ID "/revoke"}}">
+                      <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                      <button class="btn btn-secondary" type="submit">{{t $.Lang "admin.invites_page.revoke"}}</button>
+                    </form>
+                  {{else}}
+                    <form method="post" action="{{path "/server/" $.AdminPath "/users/invites/" .ID "/revoke"}}">
+                      <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                      <button class="btn btn-secondary" type="submit">{{t $.Lang "admin.invites_page.revoke"}}</button>
+                    </form>
+                  {{end}}
+                {{end}}
+              </td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  {{else}}
+    <p>{{t .Lang "admin.invites_page.empty"}}</p>
+  {{end}}
+</section>
+{{end}}

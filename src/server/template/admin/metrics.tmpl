@@ -1,0 +1,85 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "metrics_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "metrics_page.lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="metrics-settings-title">
+        <h2 id="metrics-settings-title">{{t .Lang "metrics_page.settings"}}</h2>
+        {{if .Saved}}<p role="status">{{t .Lang "metrics_page.saved"}}</p>{{end}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/metrics" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label><input type="checkbox" name="enabled" {{if .Settings.Enabled}}checked{{end}}> {{t .Lang "metrics_page.enabled"}}</label>
+            <label><input type="checkbox" name="root_enabled" {{if .Settings.Root.Enabled}}checked{{end}}> {{t .Lang "metrics_page.root_aliases"}}</label>
+            <label><input type="checkbox" name="include_system" {{if .Settings.IncludeSystem}}checked{{end}}> {{t .Lang "metrics_page.include_system"}}</label>
+            <label><input type="checkbox" name="include_runtime" {{if .Settings.IncludeRuntime}}checked{{end}}> {{t .Lang "metrics_page.include_runtime"}}</label>
+            <label><input type="checkbox" name="allow_unauthenticated" {{if .Settings.Auth.AllowUnauthenticated}}checked{{end}}> {{t .Lang "metrics_page.allow_unauthenticated"}} ({{t .Lang "metrics_page.firewalled_networks_only"}})</label>
+            <label for="prometheus-token">{{t .Lang "metrics_page.prometheus_token"}}</label>
+            <input id="prometheus-token" type="password" name="prometheus_token" autocomplete="new-password">
+            <label for="grafana-token">{{t .Lang "metrics_page.grafana_token"}}</label>
+            <input id="grafana-token" type="password" name="grafana_token" autocomplete="new-password">
+            <label for="loki-token">{{t .Lang "metrics_page.loki_token"}}</label>
+            <input id="loki-token" type="password" name="loki_token" autocomplete="new-password">
+            <p>{{t .Lang "metrics_page.token_notice"}}</p>
+            <p>{{t .Lang "metrics_page.prometheus_url"}} <code>{{.Settings.PrometheusURL}}</code></p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "metrics_page.save_settings"}}</button>
+        </form>
+    </section>
+
+    <section class="section-card" aria-labelledby="metric-system">
+        <h2 id="metric-system">{{t .Lang "metrics_page.system"}}</h2>
+        <dl>
+            <dt>{{t .Lang "metrics_page.cpu_usage"}}</dt><dd>{{.System.CPUUsagePercent}}%</dd>
+            <dt>{{t .Lang "metrics_page.memory"}}</dt><dd>{{.System.MemoryUsageBytes}} / {{.System.MemoryTotalBytes}} {{t .Lang "metrics_page.bytes"}}</dd>
+            <dt>{{t .Lang "metrics_page.disk"}}</dt><dd>{{.System.DiskUsageBytes}} / {{.System.DiskTotalBytes}} {{t .Lang "metrics_page.bytes"}}</dd>
+            <dt>{{t .Lang "metrics_page.goroutines"}}</dt><dd>{{.System.GoroutineCount}}</dd>
+            <dt>{{t .Lang "metrics_page.uptime"}}</dt><dd>{{.System.UptimeSeconds}} {{t .Lang "metrics_page.seconds"}}</dd>
+            <dt>{{t .Lang "metrics_page.last_collected"}}</dt><dd><time datetime="{{.System.LastUpdated.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .System.LastUpdated .Lang .TimeZone .DateFormat .TimeFormat}}</time></dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="metric-builds">
+        <h2 id="metric-builds">{{t .Lang "metrics_page.builds"}}</h2>
+        <dl>
+            <dt>{{t .Lang "metrics_page.total"}}</dt><dd>{{.Builds.BuildsTotal}}</dd>
+            <dt>{{t .Lang "metrics_page.queued"}}</dt><dd>{{.Builds.BuildsQueued}}</dd>
+            <dt>{{t .Lang "metrics_page.running"}}</dt><dd>{{.Builds.BuildsRunning}}</dd>
+            <dt>{{t .Lang "metrics_page.succeeded"}}</dt><dd>{{.Builds.BuildsSuccess}}</dd>
+            <dt>{{t .Lang "metrics_page.failed"}}</dt><dd>{{.Builds.BuildsFailed}}</dd>
+            <dt>{{t .Lang "metrics_page.cancelled"}}</dt><dd>{{.Builds.BuildsCancelled}}</dd>
+            <dt>{{t .Lang "metrics_page.average_duration"}}</dt><dd>{{if .Builds.BuildDurationCount}}{{printf "%.2f" .AverageBuildDuration}} {{t .Lang "metrics_page.seconds"}}{{else}}{{t .Lang "metrics_page.no_completed_builds"}}{{end}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="metric-nodes">
+        <h2 id="metric-nodes">{{t .Lang "metrics_page.nodes"}}</h2>
+        <dl>
+            <dt>{{t .Lang "metrics_page.total"}}</dt><dd>{{.Nodes.NodesTotal}}</dd>
+            <dt>{{t .Lang "metrics_page.online"}}</dt><dd>{{.Nodes.NodesOnline}}</dd>
+            <dt>{{t .Lang "metrics_page.offline"}}</dt><dd>{{.Nodes.NodesOffline}}</dd>
+            <dt>{{t .Lang "metrics_page.draining"}}</dt><dd>{{.Nodes.NodesDraining}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="metric-security">
+        <h2 id="metric-security">{{t .Lang "metrics_page.security_scans"}}</h2>
+        <dl>
+            <dt>{{t .Lang "metrics_page.scans"}}</dt><dd>{{.Security.ScansTotal}}</dd>
+            <dt>{{t .Lang "metrics_page.vulnerabilities"}}</dt><dd>{{.Security.VulnerabilitiesTotal}}</dd>
+            <dt>{{t .Lang "metrics_page.secrets_found"}}</dt><dd>{{.Security.SecretsFound}}</dd>
+            <dt>{{t .Lang "metrics_page.license_issues"}}</dt><dd>{{.Security.LicenseIssues}}</dd>
+            <dt>{{t .Lang "metrics_page.code_issues"}}</dt><dd>{{.Security.CodeIssues}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="metric-api">
+        <h2 id="metric-api">{{t .Lang "metrics_page.api"}}</h2>
+        <dl>
+            <dt>{{t .Lang "metrics_page.requests"}}</dt><dd>{{.API.RequestsTotal}}</dd>
+            <dt>{{t .Lang "metrics_page.errors"}}</dt><dd>{{.API.ErrorsTotal}}</dd>
+            <dt>{{t .Lang "metrics_page.average_request_duration"}}</dt><dd>{{if .API.RequestDurationCount}}{{printf "%.2f" .AverageRequestLatency}} {{t .Lang "metrics_page.seconds"}}{{else}}{{t .Lang "metrics_page.no_requests_recorded"}}{{end}}</dd>
+        </dl>
+    </section>
+</div>
+{{end}}

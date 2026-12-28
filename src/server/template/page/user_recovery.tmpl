@@ -1,0 +1,45 @@
+{{define "content"}}
+<article class="container container-sm">
+  <header class="page-header">
+    <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/security" }}">{{t .Lang "user_security.title"}}</a></nav>
+    <h1 class="page-title">{{t .Lang "user_security.recovery_title"}}</h1>
+    <p class="page-lead">{{tf .Lang "user_security.recovery_remaining" "count" (printf "%d" .Remaining)}}</p>
+  </header>
+  <p class="alert alert-error" id="recovery-error" role="alert"{{if not .Error}} hidden{{end}}>{{.Error}}</p>
+  {{if .RecoveryKeys}}
+  <section class="section-card" aria-labelledby="new-recovery-keys">
+    <h2 id="new-recovery-keys">{{t .Lang "user_security.recovery_save_new"}}</h2>
+    <ul>{{range .RecoveryKeys}}<li><code>{{.}}</code></li>{{end}}</ul>
+    <p>{{t .Lang "user_security.recovery_one_time"}}</p>
+  </section>
+  {{else}}
+  <section class="section-card" aria-labelledby="recovery-regenerate-heading">
+    <h2 id="recovery-regenerate-heading">{{t .Lang "user_security.recovery_regenerate"}}</h2>
+    <form method="post" action="{{ path "/users/security/recovery/regenerate" }}" class="stack"{{if .PasskeyOnly}} data-js-user-recovery{{end}}>
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <div class="form-group">
+        <label for="recovery-password">{{t .Lang "user_security.recovery_current_password"}}</label>
+        <input class="input" id="recovery-password" name="current_password" type="password" autocomplete="current-password" required>
+      </div>
+      {{if .TOTPEnabled}}
+      <div class="form-group">
+        <label for="recovery-totp">{{t .Lang "user_security.recovery_totp_label"}}</label>
+        <input class="input" id="recovery-totp" name="totp_code" inputmode="numeric" autocomplete="one-time-code" required>
+      </div>
+      {{else if .PasskeyOnly}}
+      <noscript><p>{{t .Lang "user_security.passkey_recovery_no_javascript"}}</p></noscript>
+      {{end}}
+      <button class="btn btn-primary" type="submit">{{t .Lang "user_security.recovery_regenerate"}}</button>
+    </form>
+    {{if .PasskeyOnly}}<noscript><p><a href="{{path "/users/security"}}">{{t .Lang "user_security.title"}}</a></p></noscript>{{end}}
+    {{if .PasskeyOnly}}
+    <section class="section-card" id="recovery-new-keys" hidden aria-labelledby="recovery-new-keys-heading">
+      <h2 id="recovery-new-keys-heading">{{t .Lang "user_security.recovery_save_new"}}</h2>
+      <ul id="recovery-new-key-list">{{range .RecoveryKeySlots}}<li><code></code></li>{{end}}</ul>
+      <p>{{t .Lang "user_security.recovery_one_time"}}</p>
+    </section>
+    {{end}}
+  </section>
+  {{end}}
+</article>
+{{end}}

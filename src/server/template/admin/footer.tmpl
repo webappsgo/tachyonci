@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{.Title}}</h1>
+    <p class="page-lead">{{t .Lang "admin.footer_page.description"}}</p>
+  </header>
+  {{if .Notice}}<div class="alert alert-success" role="status">{{.Notice}}</div>{{end}}
+  {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+  <section class="section-card" aria-labelledby="footer-editor-heading">
+    <h2 id="footer-editor-heading">{{t .Lang "admin.footer_page.title"}}</h2>
+    <form method="post" action="{{path "/server/" .AdminPath "/footer"}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="footer-html">{{t .Lang "admin.footer_page.label"}}</label>
+      <textarea class="input" id="footer-html" name="html" maxlength="262144" rows="12">{{.HTML}}</textarea>
+      <p class="form-group-help">{{t .Lang "admin.footer_page.help"}}</p>
+      <button class="btn btn-primary" type="submit">{{t .Lang "admin.footer_page.save"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="footer-sanitized-heading">
+    <h2 id="footer-sanitized-heading">{{t .Lang "admin.footer_page.sanitized"}}</h2>
+    <pre class="code-block"><code>{{.Preview}}</code></pre>
+  </section>
+  <section class="section-card" aria-labelledby="footer-rendered-heading">
+    <h2 id="footer-rendered-heading">{{t .Lang "admin.footer_page.rendered"}}</h2>
+    <div>{{.PreviewHTML}}</div>
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,59 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_profile.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_profile.lead"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{if eq .Error "admin_profile.form_error"}}{{t .Lang .Error}}{{else if eq .Error "admin_profile.email_error"}}{{t .Lang .Error}}{{else if eq .Error "admin_profile.password_error"}}{{t .Lang .Error}}{{else if eq .Error "admin_profile.action_error"}}{{t .Lang .Error}}{{else if eq .Error "admin_profile.token_error"}}{{t .Lang .Error}}{{else}}{{.Error}}{{end}}</p>{{end}}
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Lang .Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="profile-email-heading">
+        <h2 id="profile-email-heading">{{t .Lang "admin_profile.email_heading"}}</h2>
+        <form method="post" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="email">
+            <div class="form-group"><label for="admin-email">{{t .Lang "admin_profile.email_label"}}</label><input class="input" id="admin-email" name="email" type="email" value="{{.Email}}" maxlength="254"></div>
+            <div class="form-group"><label for="email-current-password">{{t .Lang "admin_profile.current_password"}}</label><input class="input" id="email-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_profile.email_save"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="profile-token-heading">
+        <h2 id="profile-token-heading">{{t .Lang "admin_profile.token_heading"}}</h2>
+        <p>{{t .Lang "admin_profile.token_lead"}}</p>
+        {{if .Issued}}<div class="alert alert-warning" role="alert"><strong>{{t .Lang "admin_profile.token_once"}}</strong><p><code>{{.Issued}}</code></p></div>{{end}}
+        {{if and .HasPasskey (not .TOTPEnabled)}}<p>{{t .Lang "user_security.passkey_recovery_no_javascript"}} <a href="{{path "/server/" .AdminPath "/" .User.Username "/profile/security"}}">{{t .Lang "admin_profile.security_link"}}</a></p>{{end}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/" .User.Username "/profile/token" }}" class="stack" data-admin-reauth-form data-passkey-challenge-url="{{path "/server/" .AdminPath "/" .User.Username "/profile/security/reauthenticate/passkey/challenge"}}" data-passkey-enabled="{{.HasPasskey}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="passkey_challenge_id" value="">
+            <input type="hidden" name="passkey_credential" value="">
+            <div class="form-group"><label for="token-current-password">{{t .Lang "admin_profile.current_password"}}</label><input class="input" id="token-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            {{if .TOTPEnabled}}<div class="form-group"><label for="token-totp-code">{{t .Lang "user_security.authenticator_code"}}</label><input class="input" id="token-totp-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"></div>{{end}}
+            <p data-admin-reauth-error class="alert alert-error" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_profile.token_button"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="profile-existing-token-heading">
+        <h2 id="profile-existing-token-heading">{{t .Lang "admin_profile.token_existing_heading"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/" .User.Username "/profile/token/existing" }}" class="stack" data-admin-reauth-form data-passkey-challenge-url="{{path "/server/" .AdminPath "/" .User.Username "/profile/security/reauthenticate/passkey/challenge"}}" data-passkey-enabled="{{.HasPasskey}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="passkey_challenge_id" value="">
+            <input type="hidden" name="passkey_credential" value="">
+            <div class="form-group"><label for="existing-profile-token">{{t .Lang "admin_profile.token_existing_label"}}</label><input class="input" id="existing-profile-token" name="existing_token" type="password" autocomplete="off" required></div>
+            <div class="form-group"><label for="existing-token-current-password">{{t .Lang "admin_profile.current_password"}}</label><input class="input" id="existing-token-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            {{if .TOTPEnabled}}<div class="form-group"><label for="existing-token-totp-code">{{t .Lang "user_security.authenticator_code"}}</label><input class="input" id="existing-token-totp-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"></div>{{end}}
+            <p data-admin-reauth-error class="alert alert-error" role="alert" hidden></p>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin_profile.token_existing_button"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="profile-password-heading">
+        <h2 id="profile-password-heading">{{t .Lang "admin_profile.password_heading"}}</h2>
+        <form method="post" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="password">
+            <div class="form-group"><label for="password-current">{{t .Lang "admin_profile.current_password"}}</label><input class="input" id="password-current" name="current_password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="password-new">{{t .Lang "admin_profile.new_password"}}</label><input class="input" id="password-new" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_profile.password_button"}}</button>
+        </form>
+        <p><a href="{{ path "/server/" .AdminPath "/" .User.Username "/profile/security" }}">{{t .Lang "admin_profile.security_link"}}</a></p>
+    </section>
+</div>
+{{end}}

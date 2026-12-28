@@ -1,0 +1,32 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_info_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_info_page.lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="server-runtime">
+        <h2 id="server-runtime">{{t .Lang "admin_info_page.runtime"}}</h2>
+        <dl>
+            <dt>{{t .Lang "admin_info_page.application"}}</dt><dd>{{.SiteName}}</dd>
+            <dt>{{t .Lang "admin_info_page.version"}}</dt><dd>{{.Version}}</dd>
+            <dt>{{t .Lang "admin_info_page.mode"}}</dt><dd>{{.Mode}}</dd>
+            <dt>{{t .Lang "admin_info_page.operating_system"}}</dt><dd>{{.OperatingSystem}}</dd>
+            <dt>{{t .Lang "admin_info_page.architecture"}}</dt><dd>{{.Architecture}}</dd>
+            <dt>{{t .Lang "admin_info_page.go_version"}}</dt><dd>{{.GoVersion}}</dd>
+            <dt>{{t .Lang "admin_info_page.cpu_count"}}</dt><dd>{{.CPUs}}</dd>
+            <dt>{{t .Lang "admin_info_page.goroutines"}}</dt><dd>{{.Goroutines}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="server-process">
+        <h2 id="server-process">{{t .Lang "admin_info_page.process"}}</h2>
+        <dl>
+            <dt>{{t .Lang "admin_info_page.started"}}</dt><dd><time datetime="{{.StartedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .StartedAt .Lang .TimeZone .DateFormat .TimeFormat}}</time></dd>
+            <dt>{{t .Lang "admin_info_page.uptime"}}</dt><dd>{{.Uptime}}</dd>
+            <dt>{{t .Lang "admin_info_page.database_driver"}}</dt><dd>{{.DatabaseDriver}}</dd>
+        </dl>
+        <p><a href="{{ path "/server/healthz" }}">{{t .Lang "admin_info_page.health_details"}}</a></p>
+    </section>
+</div>
+{{end}}

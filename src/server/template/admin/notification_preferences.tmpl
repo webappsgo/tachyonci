@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="container container-lg">
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "admin_notification_preferences.title"}}</h1>
+    <p class="page-lead">{{t .Lang "admin_notification_preferences.required_notice"}}</p>
+  </header>
+  {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "admin_notification_preferences.saved"}}</p>{{end}}
+  <section class="section-card" aria-labelledby="admin-notification-preferences-heading">
+  <h2 id="admin-notification-preferences-heading">{{t .Lang "admin_notification_preferences.save"}}</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <div class="table-wrapper"><table class="data-table"><thead><tr><th scope="col">{{t .Lang "admin_notification_preferences.event"}}</th><th scope="col">{{t .Lang "admin_notification_preferences.webui"}}</th><th scope="col">{{t .Lang "admin_notification_preferences.email"}}</th></tr></thead><tbody>
+    {{range .Rows}}<tr><th scope="row">{{.Label}}{{if .Required}} ({{t $.Lang "admin_notification_preferences.required"}}){{end}}</th><td><input type="checkbox" name="webui_{{.Key}}" aria-label="{{t $.Lang "admin_notification_preferences.webui"}}: {{.Label}}" {{if .WebUI}}checked{{end}} {{if .Required}}disabled{{end}}></td><td>{{if .EmailAvailable}}<input type="checkbox" name="email_{{.Key}}" aria-label="{{t $.Lang "admin_notification_preferences.email"}}: {{.Label}}" {{if .Email}}checked{{end}} {{if .Required}}disabled{{end}}>{{else}}{{t $.Lang "admin_notification_preferences.email_unavailable"}}{{end}}</td></tr>{{end}}
+    </tbody></table></div>
+    <button class="btn btn-primary" type="submit">{{t .Lang "admin_notification_preferences.save"}}</button>
+  </form>
+  </section>
+</div>
+{{end}}

@@ -2,11 +2,26 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
   pull_request:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
   schedule:
     - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      run_e2e:
+        description: Run the browser end-to-end suite
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -16,91 +31,146 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PROJECT_NAME: casci
+  PROJECT_NAME: tachyonci
+  PROJECT_ORG: webappsgo
+  INTERNAL_NAME: tachyonci
 
 jobs:
   lint:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     container:
       image: casjaysdev/go:latest
+      options: "--user 0:0"
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: ./scripts/verify-generated-api.sh
       - run: go vet ./...
       - run: staticcheck ./...
+      - run: shellcheck tests/*.sh && shfmt -d -i 2 -ci tests/*.sh
 
   test:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     container:
       image: casjaysdev/go:latest
+      options: "--user 0:0"
     env:
       CGO_ENABLED: "0"
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Run tests with coverage
         run: |
-          mkdir -p "/tmp/${{ github.repository_owner }}"
-          COVDIR=$(mktemp -d "/tmp/${{ github.repository_owner }}/$(basename "${{ github.repository }}")-XXXXXX")
+          ./scripts/verify-generated-api.sh
+          umask 077
+          export TMPDIR=/tmp
+          COVBASE="${TMPDIR:-$HOME/.local/tmp}/${{ env.PROJECT_ORG }}/${{ env.INTERNAL_NAME }}/runs"
+          mkdir -p "$COVBASE"
+          chmod 711 "$TMPDIR/${{ env.PROJECT_ORG }}" "$TMPDIR/${{ env.PROJECT_ORG }}/${{ env.INTERNAL_NAME }}" "$COVBASE"
+          COVDIR="$COVBASE/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$COVDIR"
+          chmod 700 "$COVDIR"
+          mkdir -p "$COVDIR/data"
           echo "COVDIR=$COVDIR" >> "$GITHUB_ENV"
-          go test -cover -coverprofile="$COVDIR/coverage.out" ./...
+          TMPDIR="$COVDIR" go test -timeout=30m -p 1 -cover ./... -args -test.gocoverdir="$COVDIR/data"
+          go tool covdata textfmt -i="$COVDIR/data" -o="$COVDIR/coverage.out"
 
       - name: Enforce coverage threshold
         run: |
           THRESHOLD=60
           PCT=$(go tool cover -func="$COVDIR/coverage.out" | awk '/^total:/ {gsub("%","",$3); print int($3)}')
+          if ! printf '%s' "$PCT" | grep -Eq '^[0-9]+$'; then
+            echo "::error::coverage profile has no valid total" >&2
+            exit 1
+          fi
           if [ "$PCT" -lt "$THRESHOLD" ]; then
             echo "::error::coverage $PCT% < threshold $THRESHOLD%"
             exit 1
           fi
           echo "coverage $PCT% (>= $THRESHOLD% required)"
+          {
+            echo '## Coverage'
+            echo
+            echo '```'
+            go tool cover -func="$COVDIR/coverage.out" | tail -40
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Stage coverage profile for upload
-        run: cp "$COVDIR/coverage.out" coverage.out
-
-      - name: Upload coverage profile
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
-        with:
-          name: coverage-profile
-          path: coverage.out
+      - name: Remove coverage temporary directory
+        if: always()
+        run: if [ -n "${COVDIR:-}" ] && [ -d "$COVDIR" ]; then rm -r -- "$COVDIR"; fi
 
   secret-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Mark workspace as safe for git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - name: Scope secret scan
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          EVENT_AFTER: ${{ github.event.after }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            {
+              printf 'base=%s\n' "$PR_BASE_SHA"
+              printf 'head=%s\n' "$PR_HEAD_SHA"
+              printf 'results=verified,unknown\n'
+            } >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "push" ] && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            {
+              printf 'base=%s\n' "$EVENT_BEFORE"
+              printf 'head=%s\n' "$EVENT_AFTER"
+              printf 'results=verified,unknown\n'
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              printf 'base=\n'
+              printf 'head=\n'
+              printf 'results=verified\n'
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Scan for committed secrets
-        uses: trufflesecurity/trufflehog@bcfcf73aaf4759d4dadc2783177c245a02792318  # v3.97.0
+        uses: trufflesecurity/trufflehog@b2b0a92070f206ab7b5a1105d82a7f2f48d92341  # v3.99.0
         with:
           path: ./
-          base: ${{ github.event.before }}
-          head: ${{ github.event.after }}
-          extra_args: --results=verified,unknown
+          base: ${{ steps.scope.outputs.base }}
+          head: ${{ steps.scope.outputs.head }}
+          extra_args: --results=${{ steps.scope.outputs.results }} --exclude-paths=.github/trufflehog-exclude.txt
 
   workflow-policy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     container:
       image: casjaysdev/go:latest
+      options: "--user 0:0"
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Enforce SHA pinning on third-party actions
+      - name: Enforce action SHA and image digest pinning
         run: |
-          grep -rnE '^[[:space:]]*(-[[:space:]]*)?uses:' .github/workflows > uses.txt || true
+          forbidden_event="pull_request_$(printf '%s' target)"
+          if grep -Rqn "$forbidden_event" .github/workflows .gitea/workflows .forgejo/workflows; then
+            echo "::error::unsafe workflow trigger is forbidden for untrusted workflows"
+            exit 1
+          fi
           status=0
           while IFS= read -r line; do
             file="${line%%:*}"
@@ -115,108 +185,85 @@ jobs:
               echo "::error file=$file::action '$ref' is not pinned to a full 40-character commit SHA"
               status=1
             fi
-          done < uses.txt
-          rm -f uses.txt
+          done < <(grep -RInE '^[[:space:]]*(-[[:space:]]*)?uses:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ || true)
           if [ "$status" -ne 0 ]; then
             exit 1
           fi
-          echo "all actions are SHA-pinned"
+          while IFS= read -r image; do
+            image="$(printf '%s' "$image" | sed -E "s/^[[:space:]]*image:[[:space:]]*//; s/[[:space:]\"']//g")"
+            case "$image" in
+              ""|\$*|casjaysdev/go:latest) continue ;;
+            esac
+            digest="${image##*@sha256:}"
+            if [ "$digest" = "$image" ] || ! printf '%s' "$digest" | grep -qE '^[0-9a-f]{64}$'; then
+              echo "::error::container image '$image' must be pinned by sha256 digest"
+              status=1
+            fi
+          done < <(grep -RhE '^[[:space:]]*image:' .github/workflows/ .gitea/workflows/ .forgejo/workflows/ 2>/dev/null || true)
+          if [ "$status" -ne 0 ]; then exit 1; fi
+          echo "all external actions and container images are pinned"
+
+      - name: Enforce official-site metadata validation
+        run: |
+          for file in Makefile Jenkinsfile .gitlab-ci.yml .github/workflows/{beta,devel,release,docker,docker-aio}.yml .gitea/workflows/{beta,devel,release,docker,docker-aio}.yml .forgejo/workflows/{beta,devel,release,docker,docker-aio}.yml; do
+            if [ "$file" = Makefile ]; then
+              if ! grep -q 'OFFICIAL_SITE_RESULT' "$file" || ! grep -q 'https?:\\/\\/' "$file"; then
+                echo "::error file=$file::official-site URL validation is missing"
+                exit 1
+              fi
+              continue
+            fi
+            if ! grep -Fq 'head -n 1 site.txt' "$file" || ! grep -Fq 'case ' "$file" || ! grep -Fq "[^A-Za-z0-9._~:/?#@!&()*+,;=%-]" "$file" || ! grep -Fq 'wc -l' "$file"; then
+              echo "::error file=$file::official-site URL validation is missing"
+              exit 1
+            fi
+          done
+          echo "official-site values are validated before build use"
 
   vuln-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     container:
       image: casjaysdev/go:latest
+      options: "--user 0:0"
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - if: hashFiles('go.sum') != ''
         run: govulncheck ./...
+      - if: hashFiles('go.sum') != ''
+        run: ./scripts/verify-licenses.sh
 
   build:
     if: github.event_name != 'schedule'
     needs: [lint, test]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     container:
       image: casjaysdev/go:latest
+      options: "--user 0:0"
     env:
       CGO_ENABLED: "0"
       GOFLAGS: -buildvcs=false
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
-
-      - name: Set build info
-        run: |
-          if [ -f release.txt ]; then
-            echo "VERSION=$(cat release.txt)" >> $GITHUB_ENV
-          else
-            echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
-          fi
-          echo "COMMIT_ID=$(git rev-parse --short HEAD)" >> $GITHUB_ENV
-          BUILD_EPOCH=$(date -u +%s)
-          echo "BUILD_EPOCH=$BUILD_EPOCH" >> $GITHUB_ENV
-          echo "BUILD_DATE=$(date -u -d @$BUILD_EPOCH +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_ENV
-          if [ -f site.txt ]; then
-            echo "OFFICIAL_SITE=$(cat site.txt)" >> $GITHUB_ENV
-          else
-            echo "OFFICIAL_SITE=${{ secrets.OFFICIAL_SITE }}" >> $GITHUB_ENV
-          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Build all packages
-        run: go build -buildvcs=false ./...
-
-      - name: Build server binary
-        run: |
-          LDFLAGS="-s -w -X 'main.Version=${{ env.VERSION }}' -X 'main.CommitID=${{ env.COMMIT_ID }}' -X 'main.BuildEpoch=${{ env.BUILD_EPOCH }}' -X 'main.OfficialSite=${{ env.OFFICIAL_SITE }}'"
-          go build -buildvcs=false -trimpath -ldflags "${LDFLAGS}" -o ${{ env.PROJECT_NAME }} ./src
-
-      - name: Upload server binary
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
-        with:
-          name: ${{ env.PROJECT_NAME }}-ci-linux-amd64
-          path: ${{ env.PROJECT_NAME }}
-
-  coverage:
-    if: github.event_name != 'schedule'
-    needs: [test]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    container:
-      image: casjaysdev/go:latest
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
-
-      - name: Download coverage profile
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
-        with:
-          name: coverage-profile
-
-      - name: Publish coverage summary
-        run: |
-          {
-            echo '## Coverage'
-            echo
-            echo '```'
-            go tool cover -func=coverage.out | tail -40
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: ./scripts/verify-generated-api.sh && go build -buildvcs=false ./...
 
   image-scan:
-    needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5  # v4.1.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
 
       - name: Build image for scanning
-        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf  # v7.2.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
         with:
           context: .
           file: docker/Dockerfile
@@ -226,41 +273,31 @@ jobs:
           provenance: false
           tags: ${{ env.PROJECT_NAME }}:ci-scan
 
-      - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
-        with:
-          image-ref: ${{ env.PROJECT_NAME }}:ci-scan
-          format: table
-          exit-code: '1'
-          ignore-unfixed: true
-          severity: CRITICAL,HIGH
+      - name: Check shipped image
+        run: tests/image.sh "$PROJECT_NAME:ci-scan"
 
-  upload-artifacts:
-    if: github.event_name != 'schedule'
-    needs: [build]
-    runs-on: ubuntu-latest
+      - name: Scan image with Trivy
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image \
+            --exit-code 1 --severity CRITICAL,HIGH "$PROJECT_NAME:ci-scan"
+
+  e2e:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_e2e
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
     permissions:
       contents: read
-    container:
-      image: casjaysdev/go:latest
     steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
-
-      - name: Download server binary
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
-        with:
-          name: ${{ env.PROJECT_NAME }}-ci-linux-amd64
-          path: binaries
-
-      - name: Generate checksums
-        run: |
-          cd binaries
-          FILES="$(ls)"
-          sha256sum $FILES > sha256.txt
-          sha512sum $FILES > sha512.txt
-
-      - name: Upload checksummed artifacts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Run browser end-to-end suite
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: ./tests/e2e.sh
+      - name: Upload E2E failure artifacts
+        if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
-          name: ${{ env.PROJECT_NAME }}-ci-artifacts
-          path: binaries
+          name: tachyonci-e2e-failure
+          path: ${{ runner.temp }}/webappsgo/tachyonci/runs/e2e-artifacts-*
+          if-no-files-found: ignore

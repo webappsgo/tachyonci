@@ -1,0 +1,18 @@
+{{define "nav"}}
+<nav id="navigation" class="nav-links{{if and (not .MultiUser) (ne .Active "home")}} nav-links-single{{end}}" aria-label="{{t .Lang "public_nav.main_navigation"}}">
+    {{template "nav-links" .}}
+</nav>
+{{end}}
+{{define "nav-links"}}
+{{if or .MultiUser (ne .Active "home")}}<a href="{{ path "/" }}" class="nav-link" {{if eq .Active "home"}}aria-current="page"{{end}}>{{t .Lang "public_nav.home"}}</a>{{end}}
+{{if and .MultiUser .User}}<a href="{{ path "/users" }}" class="nav-link" {{if eq .Active "profile"}}aria-current="page"{{end}}>{{t .Lang "public_nav.your_profile"}}</a>{{end}}
+{{if and .MultiUser .User}}<a href="{{ path "/users/agents" }}" class="nav-link" {{if eq .Active "agents"}}aria-current="page"{{end}}>{{t .Lang "public_nav.your_agents"}}</a>{{end}}
+{{if and .MultiUser (not .User)}}<a href="{{ path "/server/auth/login" }}" class="nav-link" {{if eq .Active "login"}}aria-current="page"{{end}}>{{t .Lang "public_nav.login"}}</a>{{end}}
+{{if and .MultiUser (not .User) (eq .RegistrationMode "open")}}<a href="{{ path "/server/auth/register" }}" class="nav-link" {{if eq .Active "register"}}aria-current="page"{{end}}>{{t .Lang "public_nav.register"}}</a>{{end}}
+{{end}}
+{{define "nav-panel"}}{{if .MultiUser}}
+<nav class="nav-panel" id="nav-panel" aria-label="{{t .Lang "public_nav.mobile_navigation"}}">
+    <label for="nav-toggle" class="nav-close">×</label>
+    {{template "nav-links" .}}
+</nav>
+{{end}}{{end}}

@@ -1,0 +1,16 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_pages_index.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_pages_index.lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="managed-pages">
+        <h2 id="managed-pages">{{t .Lang "admin_pages_index.managed"}}</h2>
+        <ul class="hub-list">
+            {{range .Pages}}
+            <li><a class="hub-link" href="{{ path "/server/" $.AdminPath "/pages/" .Slug }}"><span class="hub-title">{{t $.Lang (printf "admin_pages_index.%s" .Slug)}}</span><span class="hub-desc">{{if .Exists}}{{t $.Lang "admin_pages_index.saved"}}{{else}}{{t $.Lang "admin_pages_index.default"}}{{end}}</span></a></li>
+            {{end}}
+        </ul>
+    </section>
+</div>
+{{end}}

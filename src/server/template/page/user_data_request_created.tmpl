@@ -1,0 +1,11 @@
+{{define "content"}}
+<article class="container container-sm">
+  <header class="page-header"><h1 class="page-title">{{t .Lang "user_data_pages.created_title"}}</h1></header>
+  <section class="section-card" aria-labelledby="status-capability-heading">
+    <h2 id="status-capability-heading">{{t .Lang "user_data_pages.capability_heading"}}</h2>
+    <p>{{t .Lang "user_data_pages.capability_help"}}</p>
+    <p><code>{{.StatusCapability}}</code></p>
+    <p><a href="{{ path "/users/data/requests/" .RequestID "/status" }}">{{t .Lang "user_data_pages.check_deletion"}}</a></p>
+  </section>
+</article>
+{{end}}

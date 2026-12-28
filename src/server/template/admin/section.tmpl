@@ -1,0 +1,1246 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{.Description}}</p>
+    </header>
+
+    <div class="stack">
+        {{if .Notice}}<div class="alert alert-success" role="status">{{.Notice}}</div>{{end}}
+        {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+        {{if .Entries}}
+        <section class="section-card" aria-labelledby="admin-section-details-heading">
+            <h2 id="admin-section-details-heading">{{t .Lang "admin.section.overview"}}</h2>
+            <dl>
+                {{range .Entries}}
+                <dt>{{.Name}}</dt><dd>{{.Value}}</dd>
+                {{end}}
+            </dl>
+        </section>
+        {{end}}
+        {{if .SecurityEncryptionSection}}
+        <section class="section-card" aria-labelledby="encryption-key-section-heading">
+            <h2 id="encryption-key-section-heading">{{t .Lang "admin_security_section.encryption_title"}}</h2>
+            {{if .SecurityEncryptionSaved}}<p class="alert alert-success" role="status">{{t .Lang "admin_security_section.keypair_action_saved"}}</p>{{end}}
+            {{if .SecurityEncryptionFailed}}<p class="alert alert-warning" role="alert">{{t .Lang "admin_security_section.keypair_action_failed"}}</p>{{end}}
+            <dl>
+                <dt>{{t .Lang "admin_security_section.encryption_version"}}</dt><dd>{{.EncryptionVersion}}</dd>
+                <dt>{{t .Lang "admin_security_section.encryption_last_rotation"}}</dt><dd>{{if .EncryptionRotatedAt.IsZero}}{{t .Lang "admin_security_section.encryption_never_rotated"}}{{else}}<time datetime="{{.EncryptionRotatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .EncryptionRotatedAt .Lang .TimeZone .DateFormat .TimeFormat}}</time>{{end}}</dd>
+            </dl>
+            <details>
+                <summary>{{t .Lang "admin_security_section.rotate_encryption_key"}}</summary>
+                <p>{{t .Lang "admin_security_section.encryption_rotation_warning"}}</p>
+                <form method="post" action="{{ path "/server/" .AdminPath "/security/secrets/encryption_key/rotate" }}" class="stack">
+                    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                    <label for="encryption-rotate-password">{{t .Lang "admin_security_section.confirm_password"}}</label>
+                    <input class="input" id="encryption-rotate-password" type="password" name="password" autocomplete="current-password" required>
+                    <label for="encryption-rotate-confirm">{{t .Lang "admin_security_section.type_confirmation"}} <code>ROTATE</code></label>
+                    <input class="input" id="encryption-rotate-confirm" name="confirm" required>
+                    <label for="encryption-rotate-reason">{{t .Lang "admin_security_section.reason"}}</label>
+                    <textarea class="input" id="encryption-rotate-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+                    <button class="btn btn-primary" type="submit">{{t .Lang "admin_security_section.rotate_encryption_key"}}</button>
+                </form>
+            </details>
+        </section>
+        {{end}}
+        {{if .ThanksSection}}
+        <section class="section-card" aria-labelledby="thanks-sort-heading">
+        <h2 id="thanks-sort-heading">{{t .Lang "admin_security_section.sort_entries"}}</h2>
+        <p><a href="{{ path "/server/security/thanks" }}">{{t .Lang "admin_security_section.public_page"}}</a></p>
+        <form method="get" action="{{ path "/server/" .AdminPath "/security/thanks" }}" class="stack">
+            <label for="thanks-sort">{{t .Lang "admin_security_section.sort_entries"}}</label>
+            <select class="input" id="thanks-sort" name="sort">
+                <option value="disclosed_on" {{if eq .ThanksSort "disclosed_on"}}selected{{end}}>{{t .Lang "admin_security_section.disclosure_date"}}</option>
+                <option value="severity" {{if eq .ThanksSort "severity"}}selected{{end}}>{{t .Lang "admin_security_section.severity"}}</option>
+            </select>
+            <button class="btn" type="submit">{{t .Lang "admin_security_section.sort"}}</button>
+        </form>
+        </section>
+        <section class="section-card" aria-labelledby="thanks-entries-heading">
+        <h2 id="thanks-entries-heading">{{t .Lang "admin_security_section.credit"}}</h2>
+        {{if .ThanksEntries}}
+        <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin_security_section.table_region"}}" tabindex="0"><table class="data-table">
+            <thead><tr><th scope="col">{{t .Lang "admin_security_section.credit"}}</th><th scope="col">{{t .Lang "admin_security_section.handle"}}</th><th scope="col">{{t .Lang "admin_security_section.severity"}}</th><th scope="col">{{t .Lang "admin_security_section.disclosed"}}</th><th scope="col">{{t .Lang "admin_security_section.visibility"}}</th><th scope="col">{{t .Lang "admin_security_section.action"}}</th></tr></thead>
+            <tbody>{{range .ThanksEntries}}
+                <tr><td colspan="6">
+                    <form method="post" action="{{ path "/server/" $.AdminPath "/security/thanks" }}" class="stack">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                        <input type="hidden" name="action" value="update">
+                        <input type="hidden" name="tracking_id" value="{{.TrackingID}}">
+                        <p><strong>{{t $.Lang (printf "admin_security_reports_page.severity_%s" .Severity)}}</strong> · <time datetime="{{.Date.Format "2006-01-02"}}">{{formatDate .Date $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</time></p>
+                        <label for="thanks-credit-{{.TrackingID}}">{{t $.Lang "admin_security_section.credit"}}</label>
+                        <input class="input" id="thanks-credit-{{.TrackingID}}" name="credit" maxlength="120" value="{{.Credit}}" required>
+                        <label for="thanks-handle-{{.TrackingID}}">{{t $.Lang "admin_security_section.handle"}}</label>
+                        <input class="input" id="thanks-handle-{{.TrackingID}}" name="handle" maxlength="120" value="{{.Handle}}">
+                        <input type="hidden" name="visible" value="0">
+                        <label><input type="checkbox" name="visible" value="1" {{if .Visible}}checked{{end}}> {{t $.Lang "admin_security_section.publicly_visible"}}</label>
+                        <button class="btn btn-primary" type="submit">{{t $.Lang "admin_security_section.save_acknowledgment"}}</button>
+                    </form>
+                </td></tr>
+            {{end}}</tbody>
+        </table></div>
+        {{else}}<p class="empty-state">{{t .Lang "admin_security_section.thanks_empty"}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if .SecurityKeypairSection}}
+        <section class="section-card" aria-labelledby="security-keypair-section-heading">
+        <h2 id="security-keypair-section-heading">{{t .Lang "admin_security_section.keypair_status"}}</h2>
+        {{if .SecurityKeypairSaved}}<p class="alert alert-success" role="status">{{t .Lang "admin_security_section.keypair_action_saved"}}</p>{{end}}
+        {{if .SecurityKeypairFailed}}<p class="alert alert-warning" role="alert">{{t .Lang "admin_security_section.keypair_action_failed"}}</p>{{end}}
+        {{if .SecurityKeyIdentityReview}}
+        <div class="alert alert-warning" role="alert">
+            <p>{{t .Lang "admin_security_section.identity_mismatch"}}</p>
+            <dl>
+                <dt>{{t .Lang "admin_security_section.expected_identity"}}</dt><dd>{{.SecurityKeyIdentityExpected}}</dd>
+                <dt>{{t .Lang "admin_security_section.found_identity"}}</dt><dd>{{.SecurityKeyIdentityFound}}</dd>
+            </dl>
+            <p>{{t .Lang "admin_security_section.identity_override_warning"}}</p>
+        </div>
+        {{end}}
+        <dl>
+            <dt>{{t .Lang "admin_security_section.keypair_status"}}</dt>
+            <dd>{{if .SecurityKeypairPresent}}{{t .Lang "admin_security_section.available"}}{{else}}{{t .Lang "admin_security_section.not_configured"}}{{end}}</dd>
+            {{if .SecurityKeypairPresent}}
+            <dt>{{t .Lang "admin_security_section.fingerprint"}}</dt>
+            <dd><code>{{.SecurityKeyFingerprint}}</code></dd>
+            <dt>{{t .Lang "admin_security_section.created"}}</dt>
+            <dd><time datetime="{{.SecurityKeyCreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .SecurityKeyCreatedAt .Lang .TimeZone .DateFormat .TimeFormat}}</time></dd>
+            <dt>{{t .Lang "admin_security_section.expires"}}</dt>
+            <dd><time datetime="{{.SecurityKeyExpiresAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .SecurityKeyExpiresAt .Lang .TimeZone .DateFormat .TimeFormat}}</time>{{if .SecurityKeyExpired}} ({{t .Lang "admin_security_section.expired"}}){{end}}</dd>
+            {{end}}
+        </dl>
+        {{if .SecurityKeypairPresent}}
+        <p><a href="{{ path "/.well-known/pgp-key.asc" }}">{{t .Lang "admin_security_section.download_public_key"}}</a></p>
+        <form method="post" action="{{ path "/server/" .AdminPath "/security/keypair/publish" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <button class="btn" type="submit">{{t .Lang "admin_security_section.republish_key"}}</button>
+        </form>
+        <details>
+            <summary>{{t .Lang "admin_security_section.rotate_key"}}</summary>
+            <p>{{t .Lang "admin_security_section.rotate_warning"}}</p>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/keypair/rotate" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="keypair-rotate-password">{{t .Lang "admin_security_section.confirm_password"}}</label>
+                <input class="input" id="keypair-rotate-password" type="password" name="password" autocomplete="current-password" required>
+                <label for="keypair-rotate-confirm">{{t .Lang "admin_security_section.type_confirmation"}} <code>ROTATE PGP KEY</code></label>
+                <input class="input" id="keypair-rotate-confirm" name="confirm" pattern="ROTATE PGP KEY" required>
+                <label for="keypair-rotate-reason">{{t .Lang "admin_security_section.reason"}}</label>
+                <textarea class="input" id="keypair-rotate-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin_security_section.rotate_key"}}</button>
+            </form>
+        </details>
+        <details>
+            <summary>{{t .Lang "admin_security_section.export_private_key"}}</summary>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/keypair/export" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="keypair-export-password">{{t .Lang "admin_security_section.confirm_password"}}</label>
+                <input class="input" id="keypair-export-password" type="password" name="password" autocomplete="current-password" required>
+                <label for="keypair-export-confirm">{{t .Lang "admin_security_section.type_confirmation"}} <code>EXPORT PGP KEY</code></label>
+                <input class="input" id="keypair-export-confirm" name="confirm" pattern="EXPORT PGP KEY" required>
+                <label for="keypair-export-reason">{{t .Lang "admin_security_section.reason"}}</label>
+                <textarea class="input" id="keypair-export-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+                <button class="btn" type="submit">{{t .Lang "admin_security_section.export_private_key"}}</button>
+            </form>
+        </details>
+        <details>
+            <summary>{{t .Lang "admin_security_section.import_private_key"}}</summary>
+            <form method="post" enctype="multipart/form-data" action="{{ path "/server/" .AdminPath "/security/keypair/import" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="keypair-import-file">{{t .Lang "admin_security_section.private_key_file"}}</label>
+                <input class="input" id="keypair-import-file" type="file" name="private_key" accept=".asc,application/pgp-keys" required>
+                {{if .SecurityKeyIdentityReview}}<label><input type="checkbox" name="override_identity" value="1" required> {{t .Lang "admin_security_section.override_identity"}}</label>{{end}}
+                <label for="keypair-import-password">{{t .Lang "admin_security_section.confirm_password"}}</label>
+                <input class="input" id="keypair-import-password" type="password" name="password" autocomplete="current-password" required>
+                <label for="keypair-import-confirm">{{t .Lang "admin_security_section.type_confirmation"}} <code>IMPORT PGP KEY</code></label>
+                <input class="input" id="keypair-import-confirm" name="confirm" pattern="IMPORT PGP KEY" required>
+                <label for="keypair-import-reason">{{t .Lang "admin_security_section.reason"}}</label>
+                <textarea class="input" id="keypair-import-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+                <button class="btn" type="submit">{{t .Lang "admin_security_section.import_private_key"}}</button>
+            </form>
+        </details>
+        <details>
+            <summary>{{t .Lang "admin_security_section.delete_key"}}</summary>
+            <p>{{t .Lang "admin_security_section.delete_warning"}}</p>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/keypair/delete" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="keypair-delete-password">{{t .Lang "admin_security_section.confirm_password"}}</label>
+                <input class="input" id="keypair-delete-password" type="password" name="password" autocomplete="current-password" required>
+                <label for="keypair-delete-confirm">{{t .Lang "admin_security_section.type_confirmation"}} <code>DELETE PGP KEY</code></label>
+                <input class="input" id="keypair-delete-confirm" name="confirm" pattern="DELETE PGP KEY" required>
+                <label for="keypair-delete-reason">{{t .Lang "admin_security_section.reason"}}</label>
+                <textarea class="input" id="keypair-delete-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+                <button class="btn btn-danger" type="submit">{{t .Lang "admin_security_section.delete_key"}}</button>
+            </form>
+        </details>
+        {{else if not .Error}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/security/keypair/generate" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <p>{{t .Lang "admin_security_section.generate_intro"}}</p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_security_section.generate_keypair"}}</button>
+        </form>
+        {{end}}
+        <details>
+            <summary>{{t .Lang "admin_security_section.rotate_installation_secret"}}</summary>
+            <p>{{t .Lang "admin_security_section.installation_secret_warning"}}</p>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/secrets/installation_secret/rotate" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="installation-secret-password">{{t .Lang "admin_security_section.confirm_password"}}</label>
+                <input class="input" id="installation-secret-password" type="password" name="password" autocomplete="current-password" required>
+                <label for="installation-secret-confirm">{{t .Lang "admin_security_section.type_confirmation"}} <code>ROTATE</code></label>
+                <input class="input" id="installation-secret-confirm" name="confirm" pattern="ROTATE" required>
+                <label for="installation-secret-reason">{{t .Lang "admin_security_section.reason"}}</label>
+                <textarea class="input" id="installation-secret-reason" name="reason" minlength="10" maxlength="500" required></textarea>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin_security_section.rotate_installation_secret"}}</button>
+            </form>
+        </details>
+        </section>
+        {{end}}
+        {{if .NetworkSection}}
+        <section class="section-card" aria-labelledby="network-settings-heading">
+        <h2 id="network-settings-heading">{{t .Lang "admin.section.network_listener"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/network" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <div class="form-group"><label for="network-address">{{t .Lang "admin.section.listen_address"}}</label><input class="input" id="network-address" name="address" maxlength="253" value="{{.NetworkAddress}}" required></div>
+                <div class="form-group"><label for="network-port">{{t .Lang "admin.section.listen_port"}}</label><input class="input" id="network-port" name="port" type="number" min="1" max="65535" value="{{.NetworkPort}}" required></div>
+                <div class="form-group"><label for="trusted-proxies">{{t .Lang "admin.section.trusted_proxies"}}</label><textarea class="input" id="trusted-proxies" name="trusted_proxies" rows="5">{{.NetworkTrustedProxies}}</textarea></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.save_network_settings"}}</button>
+        </form>
+        </section>
+        {{end}}
+        {{if .NotificationPolicyPage}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/notifications" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <section class="section-card" aria-labelledby="notification-events-heading">
+                <h2 id="notification-events-heading">{{t .Lang "admin.section.forms.notification_events"}}</h2>
+                <label><input type="checkbox" name="backup_success" {{if .NotificationPolicy.BackupSuccess}}checked{{end}}> {{t .Lang "admin.section.forms.notify_backup_success"}}</label>
+                <label><input type="checkbox" name="backup_failure" {{if .NotificationPolicy.BackupFailure}}checked{{end}}> {{t .Lang "admin.section.forms.notify_backup_failure"}}</label>
+                <label><input type="checkbox" name="ssl_expiring" {{if .NotificationPolicy.SSLExpiring}}checked{{end}}> {{t .Lang "admin.section.forms.notify_ssl_expiring"}}</label>
+                <label for="ssl-expiring-days">{{t .Lang "admin.section.forms.days_before_ssl_expiry"}}</label>
+                <input class="input" id="ssl-expiring-days" name="ssl_expiring_days" type="number" min="1" value="{{.NotificationPolicy.SSLExpiringDays}}" required>
+                <label><input type="checkbox" name="ssl_renewal_failure" {{if .NotificationPolicy.SSLRenewalFailure}}checked{{end}}> {{t .Lang "admin.section.forms.notify_ssl_failure"}}</label>
+                <label><input type="checkbox" name="security_alerts" {{if .NotificationPolicy.SecurityAlerts}}checked{{end}}> {{t .Lang "admin.section.forms.send_security_alerts"}}</label>
+                <label><input type="checkbox" name="update_available" {{if .NotificationPolicy.UpdateAvailable}}checked{{end}}> {{t .Lang "admin.section.forms.notify_updates"}}</label>
+            </section>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.save_notification_policy"}}</button>
+        </form>
+        {{end}}
+        {{if .WebSettingsPage}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/web" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <section class="section-card" aria-labelledby="web-cors-heading">
+                <h2 id="web-cors-heading">{{t .Lang "admin.section.forms.cors_title"}}</h2>
+                <label for="web-cors">{{t .Lang "admin.section.forms.cors_origins_label"}}</label>
+                <input class="input" id="web-cors" name="cors" maxlength="4096" value="{{.WebSettings.CORS}}">
+                <p>{{t .Lang "admin.section.forms.cors_origins_help"}}</p>
+            </section>
+            <section class="section-card" aria-labelledby="web-privacy-signals-heading">
+                <h2 id="web-privacy-signals-heading">{{t .Lang "admin.section.forms.privacy_signals"}}</h2>
+                <input type="hidden" name="honor_sec_gpc" value="0">
+                <label><input type="checkbox" name="honor_sec_gpc" value="1" {{if .WebSettings.HonorSecGPC}}checked{{end}}> {{t .Lang "admin.section.forms.honor_gpc"}}</label>
+                <input type="hidden" name="honor_dnt" value="0">
+                <label><input type="checkbox" name="honor_dnt" value="1" {{if .WebSettings.HonorDNT}}checked{{end}}> {{t .Lang "admin.section.forms.honor_dnt"}}</label>
+            </section>
+            <section class="section-card" aria-labelledby="web-health-route-heading">
+                <h2 id="web-health-route-heading">{{t .Lang "admin.section.forms.health_route"}}</h2>
+                <input type="hidden" name="healthz_root_enabled" value="0">
+                <label><input type="checkbox" name="healthz_root_enabled" value="1" {{if .WebSettings.HealthzRootEnabled}}checked{{end}}> {{t .Lang "admin.section.forms.health_root_enable"}}</label>
+                <p>{{t .Lang "admin.section.forms.health_root_help"}}</p>
+            </section>
+            <section class="section-card" aria-labelledby="web-report-limits-heading">
+                <h2 id="web-report-limits-heading">{{t .Lang "admin.section.forms.report_limits"}}</h2>
+                <label for="web-report-rate">{{t .Lang "admin.section.forms.report_rate"}}</label>
+                <input class="input" id="web-report-rate" name="rate_limit_per_minute" type="number" min="1" max="10000" value="{{.WebSettings.ReportsRatePerMinute}}" required>
+                <label for="web-report-burst">{{t .Lang "admin.section.forms.report_burst"}}</label>
+                <input class="input" id="web-report-burst" name="rate_limit_per_ip_burst" type="number" min="1" max="{{.WebSettings.ReportsRatePerMinute}}" value="{{.WebSettings.ReportsIPBurst}}" required>
+                <label for="web-csp-sample">{{t .Lang "admin.section.forms.report_sample_rate"}}</label>
+                <input class="input" id="web-csp-sample" name="reports_sample_rate" type="number" min="0" max="1" step="0.01" value="{{.WebSettings.ReportsSampleRate}}" required>
+            </section>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.save_web"}}</button>
+        </form>
+        {{end}}
+        {{if .URLDetectionPage}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/url" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <section class="section-card" aria-labelledby="url-detection-heading">
+                <h2 id="url-detection-heading">{{t .Lang "admin.section.forms.url_detection"}}</h2>
+                <input type="hidden" name="learning" value="0">
+                <label><input type="checkbox" name="learning" value="1" {{if .URLDetection.Learning}}checked{{end}}> {{t .Lang "admin.section.forms.url_learning"}}</label>
+                <label for="url-min-samples">{{t .Lang "admin.section.forms.url_min_samples"}}</label>
+                <input class="input" id="url-min-samples" name="min_samples" type="number" min="1" value="{{.URLDetection.MinSamples}}" required>
+                <label for="url-sample-window">{{t .Lang "admin.section.forms.url_sample_window"}}</label>
+                <input class="input" id="url-sample-window" name="sample_window" value="{{.URLSampleWindow}}" required>
+                <input type="hidden" name="log_changes" value="0">
+                <label><input type="checkbox" name="log_changes" value="1" {{if .URLDetection.LogChanges}}checked{{end}}> {{t .Lang "admin.section.forms.url_log_changes"}}</label>
+                <input type="hidden" name="live_reload" value="0">
+                <label><input type="checkbox" name="live_reload" value="1" {{if .URLDetection.LiveReload}}checked{{end}}> {{t .Lang "admin.section.forms.url_live_reload"}}</label>
+            </section>
+            <section class="section-card" aria-labelledby="activation-origin-heading">
+                <h2 id="activation-origin-heading">{{t .Lang "admin.section.forms.activation_origin"}}</h2>
+                <label for="url-public-origin">{{t .Lang "admin.section.forms.public_origin"}}</label>
+                <input class="input" id="url-public-origin" name="public_origin" type="url" maxlength="2048" value="{{.PublicOrigin}}" placeholder="https://example.com">
+                <p>{{t .Lang "admin.section.forms.public_origin_help"}}</p>
+            </section>
+            <section class="section-card" aria-labelledby="detected-domains-heading">
+                <h2 id="detected-domains-heading">{{t .Lang "admin.section.forms.detected_domains"}}</h2>
+                {{if .DetectedDomains}}<ul>{{range .DetectedDomains}}<li><code>{{.}}</code></li>{{end}}</ul>{{else}}<p class="empty-state">{{t .Lang "admin.section.forms.no_domains"}}</p>{{end}}
+            </section>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.save_url"}}</button>
+        </form>
+        {{end}}
+        {{if .WellKnownSection}}
+        <section class="section-card" aria-labelledby="well-known-section-heading">
+            <h2 id="well-known-section-heading">{{t .Lang "admin.section.forms.well_known_title"}}</h2>
+            <p>{{t .Lang "admin.section.forms.well_known_help"}}</p>
+            {{range .WellKnownEntries}}
+            <article class="stack">
+                <h3><code>{{.Path}}</code></h3>
+                <dl><dt>{{t $.Lang "admin.section.forms.source"}}</dt><dd>{{.Source}}</dd><dt>{{t $.Lang "admin.section.forms.status"}}</dt><dd>{{.Status}}</dd></dl>
+                {{if .Preview}}<label>{{t $.Lang "admin.section.forms.rendered_preview"}}</label><pre class="code-block">{{.Preview}}</pre>{{end}}
+            </article>
+            {{end}}
+        </section>
+        {{end}}
+        {{if .NodeSettingsSection}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/nodes/settings" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <section class="section-card" aria-labelledby="node-identity-heading">
+                <h2 id="node-identity-heading">{{t .Lang "admin.nodes.identity_legend"}}</h2>
+                <div class="form-group">
+                    <label for="node-id">{{t .Lang "admin.nodes.id_label"}}</label>
+                    <input class="input" id="node-id" name="node_id" type="text" minlength="1" maxlength="63" pattern="[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?" value="{{.NodeIdentity.ID}}" {{if .NodeIDLocked}}disabled{{end}}>
+                    {{if .NodeIDLocked}}<p class="form-group-help">{{t .Lang "admin.nodes.id_locked"}}</p>{{else}}<p class="form-group-help">{{t .Lang "admin.nodes.id_help"}}</p>{{end}}
+                </div>
+                <div class="form-group">
+                    <label for="node-display-name">{{t .Lang "admin.nodes.display_name_label"}}</label>
+                    <input class="input" id="node-display-name" name="display_name" type="text" minlength="1" maxlength="80" value="{{.NodeIdentity.DisplayName}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="node-public-url">{{t .Lang "admin.nodes.public_url_label"}}</label>
+                    <input class="input" id="node-public-url" name="public_url" type="url" maxlength="2048" value="{{.NodeIdentity.PublicURL}}" placeholder="https://node.example.com">
+                    <p class="form-group-help">{{t .Lang "admin.nodes.public_url_help"}} <code>/server/healthz</code>.</p>
+                </div>
+            </section>
+            <button class="btn btn-primary" type="submit" data-loading-text="{{t .Lang "admin.nodes.saving_identity"}}">{{t .Lang "admin.nodes.save_identity"}}</button>
+        </form>
+        {{if .ClusterAPIKeyAvailable}}
+        <section class="section-card" aria-labelledby="cluster-api-key-title">
+            <h2 id="cluster-api-key-title">{{t .Lang "admin.nodes.cluster_api_key_title"}}</h2>
+            {{if .ClusterAPIKeyConfigured}}
+            <p class="alert alert-warning" role="status">{{t .Lang "admin.nodes.cluster_api_key_warning"}}</p>
+            {{else}}
+            <p>{{t .Lang "admin.nodes.cluster_api_key_unconfigured"}}</p>
+            {{end}}
+            <form method="post" action="{{ path "/server/" .AdminPath "/nodes/api-key" }}" class="stack" data-admin-reauth-form data-passkey-challenge-url="{{path "/server/" .AdminPath "/" .User.Username "/profile/security/reauthenticate/passkey/challenge"}}" data-passkey-enabled="{{.NodeHasPasskey}}">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="action" value="set_cluster_api_key">
+                <input type="hidden" name="passkey_challenge_id" value="">
+                <input type="hidden" name="passkey_credential" value="">
+                <h3>{{if .ClusterAPIKeyConfigured}}{{t .Lang "admin.nodes.cluster_api_key_replace"}}{{else}}{{t .Lang "admin.nodes.cluster_api_key_set"}}{{end}}</h3>
+                <div class="form-group"><label for="cluster-api-key">{{t .Lang "admin.nodes.cluster_api_key_value"}}</label><input class="input" id="cluster-api-key" name="key" type="password" minlength="64" maxlength="512" autocomplete="off" required></div>
+                <div class="form-group"><label for="cluster-api-key-confirm-set">{{t .Lang "admin.nodes.cluster_api_key_confirm_set"}}</label><input class="input" id="cluster-api-key-confirm-set" name="confirmation" autocomplete="off" required></div>
+                <div class="form-group"><label for="cluster-api-key-reason-set">{{t .Lang "admin.nodes.cluster_api_key_reason"}}</label><textarea class="input" id="cluster-api-key-reason-set" name="reason" minlength="10" maxlength="500" rows="3" required></textarea></div>
+                <div class="form-group"><label for="cluster-api-key-password-set">{{t .Lang "admin.nodes.cluster_api_key_password"}}</label><input class="input" id="cluster-api-key-password-set" name="current_password" type="password" autocomplete="current-password" required></div>
+                {{if .NodeTOTPEnabled}}<div class="form-group"><label for="cluster-api-key-totp-set">{{t .Lang "admin.nodes.cluster_api_key_totp"}}</label><input class="input" id="cluster-api-key-totp-set" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"></div>{{end}}
+                <p data-admin-reauth-error class="alert alert-error" role="alert" hidden></p>
+                <button class="btn btn-primary" type="submit" data-loading-text="{{t .Lang "admin.nodes.saving_identity"}}">{{if .ClusterAPIKeyConfigured}}{{t .Lang "admin.nodes.cluster_api_key_replace"}}{{else}}{{t .Lang "admin.nodes.cluster_api_key_set"}}{{end}}</button>
+            </form>
+            {{if .ClusterAPIKeyConfigured}}
+            <form method="post" action="{{ path "/server/" .AdminPath "/nodes/api-key/remove" }}" class="stack" data-admin-reauth-form data-passkey-challenge-url="{{path "/server/" .AdminPath "/" .User.Username "/profile/security/reauthenticate/passkey/challenge"}}" data-passkey-enabled="{{.NodeHasPasskey}}">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="action" value="remove_cluster_api_key">
+                <input type="hidden" name="passkey_challenge_id" value="">
+                <input type="hidden" name="passkey_credential" value="">
+                <div class="form-group"><label for="cluster-api-key-confirm-remove">{{t .Lang "admin.nodes.cluster_api_key_confirm_remove"}}</label><input class="input" id="cluster-api-key-confirm-remove" name="confirmation" autocomplete="off" required></div>
+                <div class="form-group"><label for="cluster-api-key-reason-remove">{{t .Lang "admin.nodes.cluster_api_key_reason"}}</label><textarea class="input" id="cluster-api-key-reason-remove" name="reason" minlength="10" maxlength="500" rows="3" required></textarea></div>
+                <div class="form-group"><label for="cluster-api-key-password-remove">{{t .Lang "admin.nodes.cluster_api_key_password"}}</label><input class="input" id="cluster-api-key-password-remove" name="current_password" type="password" autocomplete="current-password" required></div>
+                {{if .NodeTOTPEnabled}}<div class="form-group"><label for="cluster-api-key-totp-remove">{{t .Lang "admin.nodes.cluster_api_key_totp"}}</label><input class="input" id="cluster-api-key-totp-remove" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"></div>{{end}}
+                <p data-admin-reauth-error class="alert alert-error" role="alert" hidden></p>
+                <button class="btn btn-danger" type="submit" data-loading-text="{{t .Lang "admin.nodes.saving_identity"}}">{{t .Lang "admin.nodes.cluster_api_key_remove"}}</button>
+            </form>
+            {{end}}
+            {{if and .NodeHasPasskey (not .NodeTOTPEnabled)}}<p>{{t .Lang "user_security.passkey_recovery_no_javascript"}} <a href="{{path "/server/" .AdminPath "/" .User.Username "/profile/security"}}">{{t .Lang "admin_profile.security_link"}}</a></p>{{end}}
+        </section>
+        {{end}}
+        {{end}}
+        {{if .NodeAddSection}}
+        <dl>
+            <dt>{{t .Lang "admin.nodes.add_state"}}</dt>
+            <dd>{{t .Lang .NodeAddStatusKey}}</dd>
+            <dt>{{t .Lang "admin.nodes.id_label"}}</dt>
+            <dd><code>{{.NodeIdentity.ID}}</code></dd>
+            <dt>{{t .Lang "admin.nodes.display_name_label"}}</dt>
+            <dd>{{.NodeIdentity.DisplayName}}</dd>
+            <dt>{{t .Lang "admin.nodes.public_url_label"}}</dt>
+            <dd>{{if .NodeIdentity.PublicURL}}{{.NodeIdentity.PublicURL}}{{else}}{{t .Lang "admin.nodes.unavailable"}}{{end}}</dd>
+        </dl>
+        {{if .NodeJoinReady}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/nodes/add" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group{{if .NodeAddHostnameError}} form-group--error{{end}}">
+                <label for="node-join-hostname">{{t .Lang "admin.nodes.hostname_label"}}</label>
+                <input class="input" id="node-join-hostname" name="hostname" type="text" autocomplete="off" spellcheck="false" maxlength="253" aria-describedby="node-join-hostname-help{{if .NodeAddHostnameError}} node-join-hostname-error{{end}}" {{if .NodeAddHostnameError}}aria-invalid="true"{{end}} value="{{.NodeJoinHostname}}" required>
+                <p class="form-group-help" id="node-join-hostname-help">{{t .Lang "admin.nodes.hostname_help"}}</p>
+                {{if .NodeAddHostnameError}}<span id="node-join-hostname-error" class="form-group-error" role="alert">{{.NodeAddHostnameError}}</span>{{end}}
+            </div>
+            <div class="form-group{{if .NodeAddLabelError}} form-group--error{{end}}">
+                <label for="node-join-label">{{t .Lang "admin.nodes.add_label"}}</label>
+                <input class="input" id="node-join-label" name="label" maxlength="80" {{if .NodeAddLabelError}}aria-describedby="node-join-label-error" aria-invalid="true"{{end}} value="{{.NodeJoinLabel}}">
+                {{if .NodeAddLabelError}}<span id="node-join-label-error" class="form-group-error" role="alert">{{.NodeAddLabelError}}</span>{{end}}
+            </div>
+            <button class="btn btn-primary" type="submit" data-loading-text="{{t .Lang "admin.nodes.generating_token"}}">{{t .Lang "admin.nodes.generate_token"}}</button>
+        </form>
+        {{else}}
+        <p>{{t .Lang "admin.nodes.cluster_not_ready"}}</p>
+        {{end}}
+        {{if .Notice}}
+        <dl>
+            <dt>{{t .Lang "admin.nodes.token_primary_url"}}</dt><dd><code>{{.NodePrimaryURL}}</code></dd>
+            <dt>{{t .Lang "admin.nodes.token_primary_admin_path"}}</dt><dd><code>{{.NodePrimaryAdminPath}}</code></dd>
+        </dl>
+        {{end}}
+        <p><a href="{{ path "/server/" .AdminPath "/nodes/settings" }}">{{t .Lang "admin.nodes.nav_settings"}}</a></p>
+        {{end}}
+        {{if .NodeJoinSection}}
+        <section class="section-card" aria-labelledby="node-join-heading">
+            <h2 id="node-join-heading">{{t .Lang "admin.nodes.join_heading"}}</h2>
+            <p>{{t .Lang "admin.nodes.join_description"}}</p>
+            {{if .NodeJoinError}}<div class="alert alert-error" role="alert">{{.NodeJoinError}}</div>{{end}}
+            <form method="post" action="{{ path "/server/" .AdminPath "/nodes/add/join" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <div class="form-group{{if .NodeJoinURLError}} form-group--error{{end}}">
+                    <label for="node-primary-url">{{t .Lang "admin.nodes.join_primary_url"}}</label>
+                    <input class="input" id="node-primary-url" name="primary_url" type="url" inputmode="url" autocomplete="url" maxlength="2048" value="{{.NodeJoinPrimaryURL}}" aria-describedby="node-primary-url-help{{if .NodeJoinURLError}} node-primary-url-error{{end}}" {{if .NodeJoinURLError}}aria-invalid="true"{{end}} required>
+                    <p class="form-group-help" id="node-primary-url-help">{{t .Lang "admin.nodes.join_primary_url_help"}}</p>
+                    {{if .NodeJoinURLError}}<span id="node-primary-url-error" class="form-group-error" role="alert">{{.NodeJoinURLError}}</span>{{end}}
+                </div>
+                <div class="form-group">
+                    <label for="node-primary-admin-path">{{t .Lang "admin.nodes.token_primary_admin_path"}}</label>
+                    <input class="input" id="node-primary-admin-path" name="primary_admin_path" type="text" minlength="1" maxlength="64" pattern="[A-Za-z0-9_-]+" value="{{if .NodeJoinAdminPath}}{{.NodeJoinAdminPath}}{{else}}administration{{end}}">
+                </div>
+                <div class="form-group">
+                    <label for="node-join-token">{{t .Lang "admin.nodes.join_token"}}</label>
+                    <input class="input long-string" id="node-join-token" name="join_token" type="password" autocomplete="off" spellcheck="false" maxlength="37" pattern="node_[A-Za-z0-9]{32}" required>
+                </div>
+                <button class="btn btn-primary" type="submit" data-loading-text="{{t .Lang "admin.nodes.joining_cluster"}}">{{t .Lang "admin.nodes.join_cluster"}}</button>
+            </form>
+        </section>
+        {{end}}
+        {{if .NodeRemoveSection}}
+        <dl>
+            <dt>{{t .Lang "admin.nodes.id_label"}}</dt><dd><code class="long-string">{{.NodeIdentity.ID}}</code></dd>
+            <dt>{{t .Lang "admin.nodes.table_status"}}</dt><dd>{{if .NodeIDLocked}}{{t .Lang "admin.nodes.cluster_enabled"}}{{else}}{{t .Lang "admin.nodes.not_clustered"}}{{end}}</dd>
+        </dl>
+        {{if .NodeIDLocked}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/nodes/remove" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group{{if .NodeRemoveError}} form-group--error{{end}}">
+                <label for="node-leave-confirm">{{t .Lang "admin.nodes.remove_confirm_label"}}</label>
+                <input class="input" id="node-leave-confirm" name="confirm" type="text" autocomplete="off" autocapitalize="characters" pattern="LEAVE" aria-describedby="node-leave-confirm-help{{if .NodeRemoveError}} node-leave-confirm-error{{end}}" {{if .NodeRemoveError}}aria-invalid="true"{{end}} required>
+                <p class="form-group-help" id="node-leave-confirm-help">{{t .Lang "admin.nodes.remove_confirm_help"}}</p>
+                {{if .NodeRemoveError}}<span id="node-leave-confirm-error" class="form-group-error" role="alert">{{.NodeRemoveError}}</span>{{end}}
+            </div>
+            <button class="btn btn-danger" type="submit" data-loading-text="{{t .Lang "admin.nodes.leaving_cluster"}}">{{t .Lang "admin.nodes.remove_from_cluster"}}</button>
+        </form>
+        {{end}}
+        {{end}}
+        {{if .SecurityTxtSection}}
+        <section class="section-card" aria-labelledby="security-txt-settings-heading">
+        <h2 id="security-txt-settings-heading">{{t .Lang "admin.section.forms.security_txt_settings"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/web/security" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="security-contact-email">{{t .Lang "admin.section.forms.security_contact_email"}}</label>
+                <input class="input" id="security-contact-email" name="email" type="email" maxlength="254" autocomplete="email" value="{{.SecurityTxtEmail}}">
+                <label for="security-keyservers">{{t .Lang "admin_security_section.keyservers"}}</label>
+                <textarea class="input" id="security-keyservers" name="keyservers" rows="4" aria-describedby="security-keyservers-help">{{.SecurityTxtKeyservers}}</textarea>
+                <p id="security-keyservers-help" class="form-group-help">{{t .Lang "admin_security_section.keyservers_help"}}</p>
+                <label for="security-expires">{{t .Lang "admin.section.forms.expires"}}</label>
+                <input class="input" id="security-expires" name="expires" type="date" value="{{.SecurityTxtExpires}}" required>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.save_security_txt"}}</button>
+        </form>
+        </section>
+        <section class="section-card" aria-labelledby="security-txt-preview-heading">
+        <h2 id="security-txt-preview-heading">{{t .Lang "admin.section.forms.security_txt_preview"}}</h2>
+        <div class="form-group">
+            <label for="security-txt-preview">{{t .Lang "admin.section.forms.security_txt_preview"}}</label>
+            <textarea class="input" id="security-txt-preview" rows="10" readonly>{{.SecurityTxtPreview}}</textarea>
+        </div>
+        </section>
+        {{else if .TrackingSection}}
+        {{if .TrackingTestResult}}<div class="alert alert-info" role="status">{{.TrackingTestResult}}</div>{{end}}
+        <section class="section-card" aria-labelledby="tracking-provider-heading">
+        <h2 id="tracking-provider-heading">{{t .Lang "admin.section.forms.analytics_provider"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/tracking" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="tracking-type">{{t .Lang "admin.section.forms.analytics_type"}}</label>
+                <select class="input" id="tracking-type" name="type">
+                    <option value="none" {{if or (eq .TrackingType "") (eq .TrackingType "none")}}selected{{end}}>{{t .Lang "admin.section.forms.analytics_none"}}</option>
+                    <option value="google" {{if eq .TrackingType "google"}}selected{{end}}>Google Analytics</option>
+                    <option value="matomo" {{if eq .TrackingType "matomo"}}selected{{end}}>Matomo</option>
+                    <option value="piwik" {{if eq .TrackingType "piwik"}}selected{{end}}>{{t .Lang "admin.section.forms.analytics_piwik"}}</option>
+                    <option value="owa" {{if eq .TrackingType "owa"}}selected{{end}}>Open Web Analytics</option>
+                    <option value="fathom" {{if eq .TrackingType "fathom"}}selected{{end}}>Fathom</option>
+                    <option value="plausible" {{if eq .TrackingType "plausible"}}selected{{end}}>Plausible</option>
+                    <option value="umami" {{if eq .TrackingType "umami"}}selected{{end}}>Umami</option>
+                    <option value="simple" {{if eq .TrackingType "simple"}}selected{{end}}>Simple Analytics</option>
+                    <option value="cloudflare" {{if eq .TrackingType "cloudflare"}}selected{{end}}>Cloudflare Web Analytics</option>
+                </select>
+                <label for="tracking-site-id">{{t .Lang "admin.section.forms.tracking_id"}}</label>
+                <input class="input" id="tracking-site-id" name="site_id" maxlength="255" value="{{.TrackingIDValue}}" autocomplete="off">
+                <div id="tracking-url-field" data-tracking-url-field>
+                    <label for="tracking-url">{{t .Lang "admin.section.forms.analytics_url"}}</label>
+                    <input class="input" id="tracking-url" name="url" type="url" maxlength="2048" value="{{.TrackingURL}}" inputmode="url">
+                </div>
+                <p>{{t .Lang "admin.section.forms.tracking_privacy_help"}}</p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.save_tracking"}}</button>
+        </form>
+        </section>
+        <section class="section-card" aria-labelledby="tracking-test-heading">
+        <h2 id="tracking-test-heading">{{t .Lang "admin.section.forms.test_tracking_url"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/tracking/test" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="tracking-test-url">{{t .Lang "admin.section.forms.test_tracking_url"}}</label>
+            <input class="input" id="tracking-test-url" name="url" type="url" maxlength="2048" value="{{.TrackingURL}}" required>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.test_connection"}}</button>
+        </form>
+        </section>
+        <section class="section-card" aria-labelledby="tracking-preview-heading">
+        <h2 id="tracking-preview-heading">{{t .Lang "admin.section.forms.tracking_preview"}}</h2>
+        <div class="form-group">
+            <label for="tracking-preview">{{t .Lang "admin.section.forms.tracking_preview"}}</label>
+            <textarea class="input" id="tracking-preview" rows="10" readonly>{{.TrackingPreview}}</textarea>
+        </div>
+        </section>
+        {{else if .RobotsSection}}
+        <section class="section-card" aria-labelledby="robots-settings-heading">
+        <h2 id="robots-settings-heading">{{t .Lang "admin.section.forms.robots_title"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/web/robots" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="robots-allow">{{t .Lang "admin.section.forms.robots_allow"}}</label>
+                <textarea class="input" id="robots-allow" name="allow" rows="5" aria-describedby="robots-path-help">{{.RobotsAllow}}</textarea>
+                <label for="robots-deny">{{t .Lang "admin.section.forms.robots_deny"}}</label>
+                <textarea class="input" id="robots-deny" name="deny" rows="5" aria-describedby="robots-path-help">{{.RobotsDeny}}</textarea>
+                <p id="robots-path-help">{{t .Lang "admin.section.forms.robots_help"}}</p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.save_robots"}}</button>
+        </form>
+        </section>
+        <section class="section-card" aria-labelledby="robots-preview-heading">
+        <h2 id="robots-preview-heading">{{t .Lang "admin.section.forms.robots_preview"}}</h2>
+        <div class="form-group">
+            <label for="robots-preview">{{t .Lang "admin.section.forms.robots_preview"}}</label>
+            <textarea class="input" id="robots-preview" rows="8" readonly>{{.RobotsPreview}}</textarea>
+        </div>
+        </section>
+        {{else if .NodeDetailSections}}
+        {{range .NodeDetailSections}}
+        <section class="section-card" aria-labelledby="node-detail-section-{{.ID}}">
+            <h2 id="node-detail-section-{{.ID}}">{{.Title}}</h2>
+            <dl class="info-list">{{range .Entries}}<dt>{{.Name}}</dt><dd class="long-string">{{if .Value}}{{.Value}}{{else}}{{t $.Lang "admin.nodes.unavailable"}}{{end}}</dd>{{end}}</dl>
+        </section>
+        {{end}}
+        {{else if .NodeListSection}}
+        {{if .NodeLeaveReport}}
+        <section class="section-card" aria-labelledby="node-leave-report-heading" role="status">
+            <h2 id="node-leave-report-heading">{{t .Lang "admin.nodes.leave_report_heading"}}</h2>
+            <p><code>{{.NodeLeaveReport.NodeID}}</code> — {{.NodeLeaveReport.Mode}}</p>
+            <h3>{{t .Lang "admin.nodes.leave_report_exported"}}</h3>
+            <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.nodes.leave_report_exported"}}" tabindex="0"><table class="data-table">
+                <thead><tr><th scope="col">{{t .Lang "admin.nodes.leave_report_table"}}</th><th scope="col">{{t .Lang "admin.nodes.leave_report_rows"}}</th></tr></thead>
+                <tbody>{{range .NodeLeaveReport.Exported}}<tr><th scope="row"><code>{{.Table}}</code></th><td>{{.Rows}}</td></tr>{{end}}</tbody>
+            </table></div>
+            <h3>{{t .Lang "admin.nodes.leave_report_excluded"}}</h3>
+            <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.nodes.leave_report_excluded"}}" tabindex="0"><table class="data-table">
+                <thead><tr><th scope="col">{{t .Lang "admin.nodes.leave_report_table"}}</th><th scope="col">{{t .Lang "admin.nodes.leave_report_destination"}}</th></tr></thead>
+                <tbody>{{range .NodeLeaveReport.Excluded}}<tr><th scope="row"><code>{{.Table}}</code></th><td>{{.Destination}}</td></tr>{{end}}</tbody>
+            </table></div>
+        </section>
+        {{end}}
+        {{if .NodeListUnavailable}}
+        <p class="empty-state" role="status">{{t .Lang "admin.nodes.not_clustered"}}</p>
+        {{else if .NodeRows}}
+        <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.nodes.list_title"}}" tabindex="0"><table class="data-table">
+            <thead><tr><th scope="col">{{t .Lang "admin.nodes.table_node"}}</th><th scope="col">{{t .Lang "admin.nodes.table_status"}}</th><th scope="col">{{t .Lang "admin.nodes.table_uptime"}}</th><th scope="col">{{t .Lang "admin.nodes.table_version"}}</th><th scope="col">{{t .Lang "admin.nodes.table_last_seen"}}</th></tr></thead>
+            <tbody>{{range .NodeRows}}<tr><th scope="row"><a href="{{ path "/server/" $.AdminPath "/nodes/" .ID }}">{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Hostname}}{{end}}</a><span class="visually-hidden"> ({{.Hostname}})</span></th><td>{{.Status}}</td><td>{{if .Uptime}}{{.Uptime}}{{else}}{{t $.Lang "admin.nodes.unavailable"}}{{end}}</td><td>{{if .Version}}{{.Version}}{{else}}{{t $.Lang "admin.nodes.unavailable"}}{{end}}</td><td>{{.LastHeartbeat}}</td></tr>{{end}}</tbody>
+        </table></div>
+        {{else}}
+        <p class="empty-state" role="status">{{t .Lang "admin.nodes.list_empty"}}</p>
+        <p><a class="btn btn-primary" href="{{ path "/server/" .AdminPath "/nodes/add" }}">{{t .Lang "admin.nodes.nav_add"}}</a></p>
+        {{end}}
+        {{else if .PrivacySettingsPage}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/privacy" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <fieldset>
+                <legend>{{t .Lang "admin.privacy_page.title"}}</legend>
+                <label><input type="checkbox" name="data_sold" value="1" {{if .PrivacySettings.DataSold}}checked{{end}}> {{t .Lang "admin.privacy_page.sold"}}</label>
+                <label><input type="checkbox" name="data_stored_on_server" value="1" {{if .PrivacySettings.DataStoredOnServer}}checked{{end}}> {{t .Lang "admin.privacy_page.stored_server"}}</label>
+                <label><input type="checkbox" name="hash_report_ips" value="1" {{if .PrivacySettings.HashReportIPs}}checked{{end}}> {{t .Lang "admin.privacy_page.hash"}}</label>
+                <label><input type="checkbox" name="show_until_acknowledged" value="1" {{if .PrivacySettings.ConsentShowUntilAcknowledged}}checked{{end}}> {{t .Lang "admin.privacy_page.show_ack"}}</label>
+                <label><input type="checkbox" name="show_preferences" value="1" {{if .PrivacySettings.ConsentShowPreferences}}checked{{end}}> {{t .Lang "admin.privacy_page.show_preferences"}}</label>
+                <label for="privacy-retention-period">{{t .Lang "admin.privacy_page.retention_period"}}</label><textarea class="input" id="privacy-retention-period" name="retention_period" maxlength="2000" rows="3">{{.PrivacySettings.RetentionPeriod}}</textarea>
+                <label><input type="checkbox" name="retention_export_available" value="1" {{if .PrivacySettings.RetentionExportAvailable}}checked{{end}}> {{t .Lang "admin.privacy_page.export_available"}}</label>
+                <label><input type="checkbox" name="retention_deletion_available" value="1" {{if .PrivacySettings.RetentionDeletionAvailable}}checked{{end}}> {{t .Lang "admin.privacy_page.deletion_available"}}</label>
+                <label for="privacy-essential-description">{{t .Lang "admin.privacy_page.essential_description"}}</label><textarea class="input" id="privacy-essential-description" name="essential_description" maxlength="500" rows="2">{{.PrivacySettings.CookieEssential.Description}}</textarea>
+                <label><input type="checkbox" name="preferences_enabled" value="1" {{if .PrivacySettings.CookiePreferences.Enabled}}checked{{end}}> {{t .Lang "admin.privacy_page.preferences_enabled"}}</label>
+                <label for="privacy-preferences-description">{{t .Lang "admin.privacy_page.preferences_description"}}</label><textarea class="input" id="privacy-preferences-description" name="preferences_description" maxlength="500" rows="2">{{.PrivacySettings.CookiePreferences.Description}}</textarea>
+                <label><input type="checkbox" name="analytics_enabled" value="1" {{if .PrivacySettings.CookieAnalytics.Enabled}}checked{{end}}> {{t .Lang "admin.privacy_page.analytics_enabled"}}</label>
+                <label for="privacy-analytics-description">{{t .Lang "admin.privacy_page.analytics_description"}}</label><textarea class="input" id="privacy-analytics-description" name="analytics_description" maxlength="500" rows="2">{{.PrivacySettings.CookieAnalytics.Description}}</textarea>
+                <label for="privacy-analytics-not-sold">{{t .Lang "admin.privacy_page.analytics_suffix_not_sold"}}</label><input class="input" id="privacy-analytics-not-sold" name="analytics_suffix_not_sold" maxlength="500" value="{{.PrivacySettings.CookieAnalytics.DescriptionSuffixNotSold}}">
+                <label for="privacy-analytics-sold">{{t .Lang "admin.privacy_page.analytics_suffix_sold"}}</label><input class="input" id="privacy-analytics-sold" name="analytics_suffix_sold" maxlength="500" value="{{.PrivacySettings.CookieAnalytics.DescriptionSuffixSold}}">
+                <label for="privacy-data-sharing">{{t .Lang "admin.privacy_page.sharing_json"}}</label><textarea class="input" id="privacy-data-sharing" name="sharing_json" maxlength="40000" rows="8">{{.PrivacyDataSharingJSON}}</textarea>
+                <label for="privacy-third-parties">{{t .Lang "admin.privacy_page.third_party_json"}}</label><textarea class="input" id="privacy-third-parties" name="third_party_json" maxlength="200000" rows="8">{{.PrivacyThirdPartyJSON}}</textarea>
+                <label for="privacy-policy-version">{{t .Lang "admin.privacy_page.version"}}</label><input class="input" id="privacy-policy-version" name="policy_version" maxlength="32" value="{{.PrivacySettings.ConsentPolicyVersion}}" required>
+                <label for="privacy-policy-text">{{t .Lang "admin.privacy_page.policy_text"}}</label><input class="input" id="privacy-policy-text" name="policy_text" maxlength="80" value="{{.PrivacySettings.ConsentPolicyText}}" required>
+                <label for="privacy-policy-url">{{t .Lang "admin.privacy_page.policy_url"}}</label><input class="input" id="privacy-policy-url" name="policy_url" maxlength="2048" value="{{.PrivacySettings.ConsentPolicyURL}}" required>
+                <label for="privacy-message">{{t .Lang "admin.privacy_page.message"}}</label><textarea class="input" id="privacy-message" name="message" maxlength="2000" rows="4" required>{{.PrivacySettings.ConsentMessage}}</textarea>
+                <label for="privacy-message-sold">{{t .Lang "admin.privacy_page.message_sold"}}</label><textarea class="input" id="privacy-message-sold" name="message_if_sold" maxlength="2000" rows="4" required>{{.PrivacySettings.ConsentMessageIfSold}}</textarea>
+                <label for="privacy-decline">{{t .Lang "admin.privacy_page.decline"}}</label><input class="input" id="privacy-decline" name="decline_text" maxlength="40" value="{{.PrivacySettings.ConsentDeclineText}}" required>
+                <label for="privacy-accept">{{t .Lang "admin.privacy_page.accept"}}</label><input class="input" id="privacy-accept" name="accept_text" maxlength="40" value="{{.PrivacySettings.ConsentAcceptText}}" required>
+                <label for="privacy-preferences">{{t .Lang "admin.privacy_page.preferences"}}</label><input class="input" id="privacy-preferences" name="preferences_text" maxlength="40" value="{{.PrivacySettings.ConsentPreferencesText}}" required>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.privacy_page.save"}}</button>
+        </form>
+        {{else if and .Entries (not .NotificationPolicyPage) (not .WebSettingsPage)}}
+        <dl>
+            {{range .Entries}}
+            <dt>{{.Name}}</dt><dd>{{if .Value}}{{.Value}}{{else}}{{t $.Lang "admin.section.forms.setting_not_set"}}{{end}}</dd>
+            {{end}}
+            {{if eq .Active "firewall"}}
+            <dt>{{t $.Lang "admin.firewall.actions"}}</dt><dd><a href="{{ path "/server/" .AdminPath "/security/blocked-ips" }}">{{t $.Lang "admin.firewall.open_blocked_ips"}}</a> · <a href="{{ path "/server/" .AdminPath "/security/allowlist" }}">{{t $.Lang "admin.firewall.manage_allowlist"}}</a> · <a href="{{ path "/server/" .AdminPath "/security/locked-accounts" }}">{{t $.Lang "admin_locked_accounts.title"}}</a></dd>
+            {{end}}
+        </dl>
+        {{else if and (not .ThanksSection) (not .SecurityKeypairSection) (not .SecurityTxtSection) (not .TrackingSection) (not .WebSettingsPage) (not .URLDetectionPage) (not .RobotsSection) (not .NodeSettingsSection) (not .NodeAddSection) (not .AllowlistSection) (not .NetworkSection) (not .GeoIPSection) (not .FirewallSection) (not .TorSection) (not .I2PSection) (not .AdminDataRequestsSection)}}
+        <p class="empty-state">{{t .Lang "admin.section.empty"}}</p>
+        {{end}}
+        {{if eq .Active "logs"}}
+        <p><a href="{{ path "/server/" .AdminPath "/logs/audit" }}">{{t .Lang "admin.section.forms.link_audit_log"}}</a></p>
+        {{end}}
+        {{if eq .Active "auth"}}
+        <p><a href="{{.SecurityURL}}">{{t .Lang "admin.section.forms.link_admin_security"}}</a></p>
+        {{end}}
+        {{if eq .Active "nodes"}}
+        <p><a href="{{ path "/server/" .AdminPath "/nodes" }}">{{t .Lang "admin.nodes.nav_list"}}</a> · <a href="{{ path "/server/" .AdminPath "/nodes/add" }}">{{t .Lang "admin.nodes.nav_add"}}</a> · <a href="{{ path "/server/" .AdminPath "/nodes/settings" }}">{{t .Lang "admin.nodes.nav_settings"}}</a></p>
+        {{if .NodeIDLocked}}<p><a href="{{ path "/server/" .AdminPath "/nodes/remove" }}">{{t .Lang "admin.nodes.nav_remove"}}</a></p>{{end}}
+        {{end}}
+        {{if eq .Active "compliance"}}
+        <p><a href="{{ path "/server/" .AdminPath "/privacy" }}">{{t .Lang "admin.section.forms.compliance_privacy_review"}}</a></p>
+        <p><a href="{{ path "/server/" .AdminPath "/compliance/data-requests" }}">{{t .Lang "admin.section.forms.compliance_open_data_requests"}}</a></p>
+        {{if not .AdminDataRequestsSection}}
+        <section class="section-card" aria-labelledby="compliance-standards-heading">
+            <h2 id="compliance-standards-heading">{{t .Lang "admin.section.forms.compliance_enabled_standards"}}</h2>
+            <p>{{t .Lang "admin.section.forms.compliance_disclaimer"}}</p>
+            {{range .ComplianceAssessments}}
+            <form method="post" action="{{ path "/server/" $.AdminPath "/compliance/standards" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                <input type="hidden" name="standard" value="{{.Standard}}">
+                <input type="hidden" name="enabled" value="{{if .Enabled}}false{{else}}true{{end}}">
+                <h3>{{.Standard}}</h3>
+                <p>{{t $.Lang "admin.section.forms.compliance_score"}}: {{if .Score}}{{.Score}}%{{else}}{{t $.Lang "admin.section.forms.compliance_not_assessed"}}{{end}}</p>
+                <button class="btn btn-primary" type="submit">{{if .Enabled}}{{t $.Lang "admin.section.forms.compliance_disable"}}{{else}}{{t $.Lang "admin.section.forms.compliance_enable"}}{{end}} {{.Standard}}</button>
+                {{if .Enabled}}
+                <ul>
+                    {{range .Controls}}
+                    <li><strong>{{.Control.Requirement}}</strong>: {{.Status}}{{if .Severity}} ({{.Severity}}){{end}} — {{.Control.Detail}}</li>
+                    {{end}}
+                </ul>
+                {{end}}
+            </form>
+            {{end}}
+        </section>
+        <section class="section-card" aria-labelledby="compliance-followup-heading">
+            <h2 id="compliance-followup-heading">{{t .Lang "admin.section.forms.compliance_additional_records"}}</h2>
+            {{if .ComplianceReportID}}<p role="status">{{t .Lang "admin.section.forms.compliance_report_generated"}}: <a href="{{ path "/api/" .APIVersion "/server/" .AdminPath "/compliance/report/" .ComplianceReportID }}">{{tf .Lang "admin.section.forms.compliance_download_report" "id" .ComplianceReportID}}</a></p>{{end}}
+            <form method="post" action="{{ path "/server/" .AdminPath "/compliance/report" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="compliance-report-standard">{{t .Lang "admin.section.forms.compliance_report_standard"}}</label>
+                <select id="compliance-report-standard" name="standard"><option value="">{{t .Lang "admin.section.forms.compliance_all_standards"}}</option>{{range .ComplianceAssessments}}{{if .Enabled}}<option value="{{.Standard}}">{{.Standard}}</option>{{end}}{{end}}</select>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.compliance_generate_report"}}</button>
+            </form>
+            <p><a href="{{ path "/server/" .AdminPath "/compliance/breaches" }}">{{t .Lang "admin.section.forms.compliance_review_breaches"}}</a></p>
+            <form method="post" action="{{ path "/server/" .AdminPath "/compliance/breaches" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <h3>{{t .Lang "admin.section.forms.compliance_report_breach"}}</h3>
+                <label for="compliance-breach-occurred">{{t .Lang "admin.section.forms.compliance_occurred_at"}}</label><input id="compliance-breach-occurred" name="occurred_at" maxlength="40" required>
+                <label for="compliance-breach-discovered">{{t .Lang "admin.section.forms.compliance_discovered_at"}}</label><input id="compliance-breach-discovered" name="discovered_at" maxlength="40" required>
+                <label for="compliance-breach-severity">{{t .Lang "admin.section.forms.compliance_severity"}}</label><select id="compliance-breach-severity" name="severity" required><option value="critical">{{t .Lang "admin.section.forms.compliance_critical"}}</option><option value="high">{{t .Lang "admin.section.forms.compliance_high"}}</option><option value="medium">{{t .Lang "admin.section.forms.compliance_medium"}}</option><option value="low">{{t .Lang "admin.section.forms.compliance_low"}}</option></select>
+                <label for="compliance-breach-type">{{t .Lang "admin.section.forms.compliance_type"}}</label><input id="compliance-breach-type" name="type" maxlength="128" required>
+                <label for="compliance-breach-summary">{{t .Lang "admin.section.forms.compliance_summary"}}</label><input id="compliance-breach-summary" name="summary" maxlength="512" required>
+                <label for="compliance-breach-data">{{t .Lang "admin.section.forms.compliance_affected_categories"}}</label><input id="compliance-breach-data" name="affected_data" maxlength="2048" required>
+                <label for="compliance-breach-method">{{t .Lang "admin.section.forms.compliance_detection_method"}}</label><select id="compliance-breach-method" name="detection_method" required><option value="automated">{{t .Lang "admin.section.forms.compliance_automated"}}</option><option value="manual">{{t .Lang "admin.section.forms.compliance_manual"}}</option><option value="external">{{t .Lang "admin.section.forms.compliance_external"}}</option></select>
+                <label for="compliance-breach-count">{{t .Lang "admin.section.forms.compliance_affected_count"}}</label><input id="compliance-breach-count" name="affected_count" type="number" min="0">
+                <label for="compliance-breach-description">{{t .Lang "admin.section.forms.compliance_description"}}</label><textarea id="compliance-breach-description" name="description" maxlength="10000" required></textarea>
+                <label for="compliance-breach-containment">{{t .Lang "admin.section.forms.compliance_containment_notes"}}</label><textarea id="compliance-breach-containment" name="containment" maxlength="10000"></textarea>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.compliance_save_breach"}}</button>
+            </form>
+            <p>{{t .Lang "admin.section.forms.compliance_unavailable_features"}}</p>
+        </section>
+        {{end}}
+        {{if .ComplianceBreach}}
+        <section class="section-card" aria-labelledby="compliance-breach-detail-heading">
+            <h2 id="compliance-breach-detail-heading">{{t .Lang "admin.section.forms.compliance_breach_details"}}</h2>
+            <p><a href="{{path "/server/" .AdminPath "/compliance/breaches/" .ComplianceBreach.ID "/investigate"}}">{{t .Lang "admin.section.forms.compliance_open_investigation"}}</a></p>
+            <dl><dt>{{t .Lang "admin.section.forms.compliance_status"}}</dt><dd>{{complianceStatus .Lang (printf "%s" .ComplianceBreach.Status)}}</dd><dt>{{t .Lang "admin.section.forms.compliance_severity"}}</dt><dd>{{complianceSeverity .Lang .ComplianceBreach.Severity}}</dd><dt>{{t .Lang "admin.section.forms.compliance_type"}}</dt><dd>{{.ComplianceBreach.Type}}</dd><dt>{{t .Lang "admin.section.forms.compliance_summary"}}</dt><dd>{{.ComplianceBreach.Summary}}</dd><dt>{{t .Lang "admin.section.forms.compliance_occurred"}}</dt><dd>{{.ComplianceBreach.OccurredAt}}</dd><dt>{{t .Lang "admin.section.forms.compliance_discovered"}}</dt><dd>{{.ComplianceBreach.DiscoveredAt}}</dd><dt>{{t .Lang "admin.section.forms.compliance_estimated_affected"}}</dt><dd>{{.ComplianceBreach.AffectedCount}}</dd><dt>{{t .Lang "admin.section.forms.compliance_description"}}</dt><dd>{{.ComplianceBreach.Description}}</dd><dt>{{t .Lang "admin.section.forms.compliance_affected_data"}}</dt><dd>{{range $index, $category := .ComplianceBreach.AffectedData}}{{if $index}}, {{end}}{{$category}}{{end}}</dd></dl>
+            {{if eq .ComplianceBreach.Status "resolved"}}
+            <p><strong>{{t .Lang "admin.section.forms.compliance_root_cause"}}:</strong> {{.ComplianceBreach.RootCause}}</p><p><strong>{{t .Lang "admin.section.forms.compliance_remediation"}}:</strong> {{.ComplianceBreach.Remediation}}</p>
+            {{else}}
+            <form method="post" action="{{path "/server/" .AdminPath "/compliance/breaches/" .ComplianceBreach.ID}}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <label for="compliance-breach-status">{{t .Lang "admin.section.forms.compliance_advance_status"}}</label><select id="compliance-breach-status" name="status"><option value="">{{t .Lang "admin.section.forms.compliance_keep_status"}}</option>{{range .ComplianceNextStatuses}}<option value="{{.}}">{{complianceStatus $.Lang (printf "%s" .)}}</option>{{end}}</select>
+                <label for="compliance-breach-containment-update">{{t .Lang "admin.section.forms.compliance_containment_notes"}}</label><textarea id="compliance-breach-containment-update" name="containment" maxlength="10000">{{.ComplianceBreach.Containment}}</textarea>
+                <label for="compliance-breach-root-cause">{{t .Lang "admin.section.forms.compliance_root_cause"}}</label><textarea id="compliance-breach-root-cause" name="root_cause" maxlength="4000">{{.ComplianceBreach.RootCause}}</textarea>
+                <label for="compliance-breach-remediation">{{t .Lang "admin.section.forms.compliance_remediation"}}</label><textarea id="compliance-breach-remediation" name="remediation" maxlength="4000">{{.ComplianceBreach.Remediation}}</textarea>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.compliance_save_update"}}</button>
+            </form>
+            {{end}}
+            {{if eq .ComplianceBreach.Status "detected"}}<form method="post" action="{{path "/server/" .AdminPath "/compliance/breaches/" .ComplianceBreach.ID "/investigate"}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.compliance_start_investigation"}}</button></form>{{end}}
+            {{if eq .ComplianceBreach.Status "investigating"}}<form method="post" action="{{path "/server/" .AdminPath "/compliance/breaches/" .ComplianceBreach.ID "/contain"}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.compliance_mark_contained"}}</button></form>{{end}}
+            {{if eq .ComplianceBreach.Status "contained"}}<form method="post" action="{{path "/server/" .AdminPath "/compliance/breaches/" .ComplianceBreach.ID "/notify"}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.compliance_start_notifications"}}</button></form>{{end}}
+            {{if or (eq .ComplianceBreach.Status "notifying") (eq .ComplianceBreach.Status "remediated")}}<form method="post" action="{{path "/server/" .AdminPath "/compliance/breaches/" .ComplianceBreach.ID "/resolve"}}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><label for="compliance-breach-resolve-root-cause">{{t .Lang "admin.section.forms.compliance_root_cause"}}</label><textarea id="compliance-breach-resolve-root-cause" name="root_cause" maxlength="4000">{{.ComplianceBreach.RootCause}}</textarea><label for="compliance-breach-resolve-remediation">{{t .Lang "admin.section.forms.compliance_remediation"}}</label><textarea id="compliance-breach-resolve-remediation" name="remediation" maxlength="4000">{{.ComplianceBreach.Remediation}}</textarea><button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.compliance_resolve_breach"}}</button></form>{{end}}
+            <h3>{{t .Lang "admin.section.forms.compliance_timeline"}}</h3><ol>{{range .ComplianceEvents}}<li>{{.CreatedAt}} — {{if .FromStatus}}{{complianceStatus $.Lang (printf "%s" .FromStatus)}} → {{end}}{{complianceStatus $.Lang (printf "%s" .Status)}} ({{.Actor}})</li>{{end}}</ol>
+            <p><a href="{{path "/server/" .AdminPath "/compliance/breaches"}}">{{t .Lang "admin.section.forms.compliance_back_history"}}</a></p>
+        </section>
+        {{end}}
+        {{if .ComplianceBreaches}}
+        <section class="section-card" aria-labelledby="compliance-breach-list-heading">
+            <h2 id="compliance-breach-list-heading">{{t .Lang "admin.section.forms.compliance_breach_history"}}</h2>
+            <ul>{{range .ComplianceBreaches}}<li><strong><a href="{{path "/server/" $.AdminPath "/compliance/breaches/" .ID}}">{{.ID}}</a></strong> — {{complianceSeverity $.Lang .Severity}} {{complianceStatus $.Lang (printf "%s" .Status)}}, {{.AffectedCount}} {{t $.Lang "admin.section.forms.compliance_estimated_affected"}}; {{t $.Lang "admin.section.forms.compliance_discovered"}} {{.DiscoveredAt}}. {{t $.Lang "admin.section.forms.compliance_affected_data"}}: {{range $index, $category := .AffectedData}}{{if $index}}, {{end}}{{$category}}{{end}}. {{.Summary}}</li>{{end}}</ul>
+        </section>
+        {{end}}
+        {{end}}
+        {{if .AdminDataRequestsSection}}
+        <section class="section-card" aria-labelledby="data-requests-heading">
+            <h2 id="data-requests-heading">{{t .Lang "admin.section.forms.compliance_data_requests"}}</h2>
+            <p>{{t .Lang "admin.section.forms.compliance_data_requests_description"}}</p>
+            {{if .DataRequests}}
+            <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.section.forms.compliance_data_requests"}}" tabindex="0"><table class="data-table">
+                <thead><tr><th scope="col">{{t .Lang "admin.section.forms.compliance_request_id"}}</th><th scope="col">{{t .Lang "admin.section.forms.compliance_request_kind"}}</th><th scope="col">{{t .Lang "admin.section.forms.compliance_request_subject"}}</th><th scope="col">{{t .Lang "admin.section.forms.compliance_request_status"}}</th><th scope="col">{{t .Lang "admin.section.forms.compliance_request_error"}}</th><th scope="col">{{t .Lang "admin.section.forms.compliance_request_timeline"}}</th></tr></thead>
+                <tbody>{{range .DataRequests}}
+                    <tr>
+                        <td><code class="uuid">{{.ID}}</code></td>
+                        <td>{{if eq .Kind "export"}}{{t $.Lang "admin.section.forms.compliance_request_kind_export"}}{{else}}{{t $.Lang "admin.section.forms.compliance_request_kind_deletion"}}{{end}}</td>
+                        <td><code class="long-string">{{.SubjectRef}}</code></td>
+                        <td>{{if and (eq .Status "processing") (eq .ErrorCode "cleanup_failed")}}<span class="alert alert-error" role="alert">{{t $.Lang "admin.section.forms.compliance_request_cleanup_failed"}}</span>{{else}}{{t $.Lang (printf "admin.section.forms.compliance_request_status_%s" .Status)}}{{end}}</td>
+                        <td>{{if .ErrorCode}}<code>{{.ErrorCode}}</code>{{else}}{{t $.Lang "admin.section.forms.compliance_request_no_error"}}{{end}}</td>
+                        <td>
+                            <dl>
+                                <dt>{{t $.Lang "admin.section.forms.compliance_request_created"}}</dt><dd><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .CreatedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</time></dd>
+                                <dt>{{t $.Lang "admin.section.forms.compliance_request_updated"}}</dt><dd><time datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .UpdatedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</time></dd>
+                                {{if not .FinishedAt.IsZero}}<dt>{{t $.Lang "admin.section.forms.compliance_request_finished"}}</dt><dd><time datetime="{{.FinishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .FinishedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</time></dd>{{end}}
+                                {{if eq .Kind "export"}}{{if gt .FileSize 0}}<dt>{{t $.Lang "admin.section.forms.compliance_request_export_size"}}</dt><dd>{{.FileSize}} B</dd>{{end}}{{end}}
+                            </dl>
+                        </td>
+                    </tr>
+                {{end}}</tbody>
+            </table></div>
+            {{else}}<p class="empty-state">{{t .Lang "admin.section.forms.compliance_data_requests_empty"}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if eq .Active "tracking"}}
+        <p><a href="{{ path "/server/" .AdminPath "/branding" }}">{{t .Lang "admin.section.forms.link_branding"}}</a></p>
+        {{end}}
+        {{if eq .Active "web"}}
+        <p><a href="{{ path "/server/" .AdminPath "/web/security" }}">{{t .Lang "admin.section.forms.link_security_policy"}}</a> · <a href="{{ path "/server/" .AdminPath "/web/robots" }}">{{t .Lang "admin.section.forms.link_robots"}}</a> · <a href="{{ path "/server/" .AdminPath "/web/well-known" }}">{{t .Lang "admin.section.forms.link_well_known"}}</a></p>
+        {{end}}
+        {{if eq .Active "notifications"}}
+        <p><a href="{{ path "/server/" .AdminPath "/email" }}">{{t .Lang "admin.section.forms.link_email"}}</a></p>
+        {{end}}
+        {{if eq .Active "admins"}}
+        <p><a href="{{ path "/server/" .AdminPath "/admins" }}">{{t .Lang "admin.section.forms.link_invite_admin"}}</a></p>
+        {{end}}
+        {{if .FirewallSection}}
+        <section class="section-card" aria-labelledby="firewall-add-heading">
+            <h2 id="firewall-add-heading">{{t .Lang "admin.firewall.add_heading"}}</h2>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/blocked-ips" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <div class="form-group"><label for="firewall-cidr">{{t .Lang "admin.firewall.ip_or_cidr"}}</label><input class="input" id="firewall-cidr" name="ip" maxlength="128" required></div>
+                <div class="form-group"><label for="firewall-description">{{t .Lang "admin.firewall.reason"}}</label><input class="input" id="firewall-description" name="reason" maxlength="500" value="{{t .Lang "admin.firewall.manual_reason"}}" required></div>
+                <div class="form-group"><label for="firewall-duration">{{t .Lang "admin.firewall.duration_label"}}</label><input class="input" id="firewall-duration" name="duration" maxlength="8" placeholder="24h"></div>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin.firewall.add_rule"}}</button>
+            </form>
+        </section>
+        <section class="section-card" aria-labelledby="firewall-rules-heading">
+            <h2 id="firewall-rules-heading">{{t .Lang "admin.firewall.rules_heading"}}</h2>
+            <p><a href="{{ path "/server/" .AdminPath "/security/blocked-ips" }}">{{t .Lang "admin.firewall.open_blocked_ips"}}</a> · <a href="{{ path "/server/" .AdminPath "/security/allowlist" }}">{{t .Lang "admin.firewall.manage_allowlist"}}</a> · <a href="{{ path "/server/" .AdminPath "/security/blocked-ips/export" }}">{{t .Lang "admin.firewall.export_history"}}</a></p>
+            <h3>{{t .Lang "admin.firewall.active_blocks"}}</h3>
+            {{if .FirewallActiveRules}}
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/blocked-ips/bulk" }}">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.firewall.active_ip_blocks"}}" tabindex="0"><table class="data-table"><thead><tr><th scope="col">{{t .Lang "admin.firewall.select"}}</th><th scope="col">{{t .Lang "admin.firewall.ip_or_cidr"}}</th><th scope="col">{{t .Lang "admin.firewall.type"}}</th><th scope="col">{{t .Lang "admin.firewall.reason"}}</th><th scope="col">{{t .Lang "admin.firewall.blocked_at"}}</th><th scope="col">{{t .Lang "admin.firewall.expires"}}</th><th scope="col">{{t .Lang "admin.firewall.offenses"}}</th><th scope="col">{{t .Lang "admin.firewall.blocked_by"}}</th><th scope="col">{{t .Lang "admin.firewall.related_events"}}</th><th scope="col">{{t .Lang "admin.firewall.actions"}}</th></tr></thead><tbody>
+                    {{range .FirewallActiveRules}}{{$ruleAddress := .IP}}{{if .CIDR}}{{$ruleAddress = .CIDR}}{{end}}<tr><td><input type="checkbox" name="ip" value="{{$ruleAddress}}" aria-label="{{tf $.Lang "admin.firewall.select_block" "address" $ruleAddress}}"></td><td><code>{{$ruleAddress}}</code></td><td>{{if eq .Type "permanent"}}{{t $.Lang "admin.firewall.type_permanent"}}{{else if eq .Type "temporary"}}{{tf $.Lang "admin.firewall.type_temporary" "duration" $.IPBlockFirstDuration}}{{else if eq .Type "extended"}}{{t $.Lang "admin.firewall.type_extended"}}{{else}}{{.Type}}{{end}}</td><td>{{.Reason}}</td><td>{{.BlockedAt.Format "2006-01-02 15:04 MST"}}</td><td>{{if .ExpiresAt}}{{.ExpiresAt.Format "2006-01-02 15:04 MST"}}{{else}}{{t $.Lang "admin.firewall.never"}}{{end}}</td><td>{{.OffenseCount}}</td><td>{{if .AutoBlocked}}{{t $.Lang "admin.firewall.system"}}{{else}}{{.BlockedBy}}{{end}}</td><td><a href="{{ path "/server/" $.AdminPath "/logs/audit?category=security" }}">{{t $.Lang "admin.firewall.view_security_events"}}</a></td><td><button class="btn btn-danger" type="submit" formaction="{{ path "/server/" $.AdminPath "/security/blocked-ips/" (pathSegment $ruleAddress) "/delete" }}">{{t $.Lang "admin.firewall.unblock"}}</button>{{if .ExpiresAt}} <button class="btn btn-secondary" type="submit" name="duration" value="24h" formaction="{{ path "/server/" $.AdminPath "/security/blocked-ips/" (pathSegment $ruleAddress) "/extend" }}">{{t $.Lang "admin.firewall.extend"}}</button> <button class="btn btn-secondary" type="submit" formaction="{{ path "/server/" $.AdminPath "/security/blocked-ips/" (pathSegment $ruleAddress) "/permanent" }}">{{t $.Lang "admin.firewall.make_permanent"}}</button>{{end}}</td></tr>{{end}}
+                </tbody></table></div>
+                <button class="btn btn-danger" type="submit">{{t .Lang "admin.firewall.unblock_selected"}}</button>
+            </form>
+            {{else}}<p class="empty-state">{{t .Lang "admin.firewall.no_active_blocks"}}</p>{{end}}
+            <h3>{{t .Lang "admin.firewall.block_history"}}</h3>
+            {{if .FirewallHistoryRules}}
+            <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin.firewall.block_history"}}" tabindex="0"><table class="data-table"><thead><tr><th scope="col">{{t .Lang "admin.firewall.ip_or_cidr"}}</th><th scope="col">{{t .Lang "admin.firewall.type"}}</th><th scope="col">{{t .Lang "admin.firewall.reason"}}</th><th scope="col">{{t .Lang "admin.firewall.blocked_at"}}</th><th scope="col">{{t .Lang "admin.firewall.expired_at"}}</th><th scope="col">{{t .Lang "admin.firewall.offenses"}}</th><th scope="col">{{t .Lang "admin.firewall.blocked_by"}}</th><th scope="col">{{t .Lang "admin.firewall.related_events"}}</th></tr></thead><tbody>
+                {{range .FirewallHistoryRules}}{{$ruleAddress := .IP}}{{if .CIDR}}{{$ruleAddress = .CIDR}}{{end}}<tr><td><code>{{$ruleAddress}}</code></td><td>{{if eq .Type "permanent"}}{{t $.Lang "admin.firewall.type_permanent"}}{{else if eq .Type "temporary"}}{{tf $.Lang "admin.firewall.type_temporary" "duration" $.IPBlockFirstDuration}}{{else if eq .Type "extended"}}{{t $.Lang "admin.firewall.type_extended"}}{{else}}{{.Type}}{{end}}</td><td>{{.Reason}}</td><td>{{.BlockedAt.Format "2006-01-02 15:04 MST"}}</td><td>{{.ExpiresAt.Format "2006-01-02 15:04 MST"}}</td><td>{{.OffenseCount}}</td><td>{{if .AutoBlocked}}{{t $.Lang "admin.firewall.system"}}{{else}}{{.BlockedBy}}{{end}}</td><td><a href="{{ path "/server/" $.AdminPath "/logs/audit?category=security" }}">{{t $.Lang "admin.firewall.view_security_events"}}</a></td></tr>{{end}}
+            </tbody></table></div>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/blocked-ips/expired/delete" }}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.firewall.purge_expired_history"}}</button></form>
+            {{else}}<p class="empty-state">{{t .Lang "admin.firewall.no_expired_history"}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if .MaintenanceSection}}
+        <section class="section-card" aria-labelledby="maintenance-diagnostics-heading">
+            <h2 id="maintenance-diagnostics-heading">{{t .Lang "admin.section.forms.maintenance_diagnostics"}}</h2>
+            <ol>
+                <li>{{t .Lang "admin.section.forms.maintenance_check_database"}}</li>
+                <li>{{t .Lang "admin.section.forms.maintenance_check_credentials"}}</li>
+                <li>{{t .Lang "admin.section.forms.maintenance_check_logs"}}</li>
+                <li>{{t .Lang "admin.section.forms.maintenance_check_filesystem"}} <code>df -h</code> {{t .Lang "admin.section.forms.maintenance_and"}} <code>stat</code>.</li>
+            </ol>
+            <p>{{t .Lang "admin.section.forms.maintenance_recovery_retries"}}</p>
+            <p><a href="{{ path "/server/healthz" }}">{{t .Lang "admin.section.forms.maintenance_view_health"}}</a></p>
+        </section>
+        {{end}}
+        {{if .AllowlistSection}}
+        <p>{{t .Lang "admin.allowlist.trust_notice"}}</p>
+        <section class="section-card" aria-labelledby="allowlist-add-heading">
+            <h2 id="allowlist-add-heading">{{t .Lang "admin.allowlist.add_heading"}}</h2>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/allowlist" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="action" value="add">
+                <div class="form-group">
+                    <label for="allowlist-cidr">{{t .Lang "admin.allowlist.ip_label"}}</label>
+                    <input class="input" id="allowlist-cidr" name="cidr" type="text" maxlength="128" placeholder="{{t .Lang "admin.allowlist.ip_placeholder"}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="allowlist-description">{{t .Lang "admin.allowlist.description_label"}}</label>
+                    <input class="input" id="allowlist-description" name="description" type="text" maxlength="512">
+                </div>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin.allowlist.add_button"}}</button>
+            </form>
+        </section>
+        <section class="section-card" aria-labelledby="allowlist-check-heading">
+            <h2 id="allowlist-check-heading">{{t .Lang "admin.allowlist.check_heading"}}</h2>
+            <form method="post" action="{{ path "/server/" .AdminPath "/security/allowlist" }}" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="action" value="check">
+                <div class="form-group">
+                    <label for="allowlist-check-ip">{{t .Lang "admin.allowlist.check_ip_label"}}</label>
+                    <input class="input" id="allowlist-check-ip" name="ip" type="text" maxlength="128" value="{{.AllowlistCheckIP}}" required>
+                </div>
+                <button class="btn btn-secondary" type="submit">{{t .Lang "admin.allowlist.check_button"}}</button>
+            </form>
+            {{if .AllowlistChecked}}
+                {{if .AllowlistCheckEntry}}<p role="status">{{t .Lang "admin.allowlist.result_match"}} <code>{{.AllowlistCheckIP}}</code>. {{t .Lang "admin.allowlist.matching_entry"}}: <code>{{.AllowlistCheckEntry.CIDR}}</code> ({{.AllowlistCheckEntry.Description}}).</p>
+                {{else}}<p role="status">{{t .Lang "admin.allowlist.result_no_match"}} <code>{{.AllowlistCheckIP}}</code>.</p>{{end}}
+            {{end}}
+        </section>
+        <section class="section-card" aria-labelledby="allowlist-entries-heading">
+            <h2 id="allowlist-entries-heading">{{t .Lang "admin.allowlist.entries_heading"}}</h2>
+            {{if .AllowlistEntries}}
+            <div class="table-wrapper"><table class="data-table">
+                <thead><tr><th scope="col">{{t .Lang "admin.allowlist.cidr_header"}}</th><th scope="col">{{t .Lang "admin.allowlist.description_header"}}</th><th scope="col">{{t .Lang "admin.allowlist.added_by_header"}}</th><th scope="col">{{t .Lang "admin.allowlist.added_at_header"}}</th><th scope="col">{{t .Lang "admin.allowlist.action_header"}}</th></tr></thead>
+                <tbody>{{range .AllowlistEntries}}
+                    <tr>
+                        <td><code>{{.CIDR}}</code></td><td>{{.Description}}</td><td>{{.AddedBy}}</td><td><time>{{.AddedAt}}</time></td>
+                        <td>{{if ne .AddedBy "config"}}<form method="post" action="{{ path "/server/" $.AdminPath "/security/allowlist" }}">
+                            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="entry_id" value="{{.ID}}">
+                            <button class="btn btn-danger" type="submit">{{t $.Lang "admin.allowlist.remove_button"}}</button>
+                        </form>{{else}}—{{end}}</td>
+                    </tr>
+                {{end}}</tbody>
+            </table></div>
+            {{else}}<p class="empty-state">{{t .Lang "admin.allowlist.empty_entries"}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if .GeoIPSection}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/geoip" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="save">
+            <fieldset>
+                <legend>{{t .Lang "admin.section.forms.geoip_country_filtering"}}</legend>
+                <p>{{t .Lang "admin.section.forms.geoip_risk_notice"}}</p>
+                <div class="form-group">
+                    <label for="geoip-deny-countries">{{t .Lang "admin.section.forms.geoip_deny_countries"}}</label>
+                    <input class="input" id="geoip-deny-countries" name="deny_countries" type="text" maxlength="512" value="{{.GeoIPDenyCountries}}" placeholder="CN, RU">
+                </div>
+                <div class="form-group">
+                    <label for="geoip-allow-countries">{{t .Lang "admin.section.forms.geoip_allow_countries"}}</label>
+                    <input class="input" id="geoip-allow-countries" name="allow_countries" type="text" maxlength="512" value="{{.GeoIPAllowCountries}}" placeholder="US, CA, GB">
+                </div>
+                <div class="form-group">
+                    <label for="geoip-unknown-behavior">{{t .Lang "admin.section.forms.geoip_unknown_behavior"}}</label>
+                    <select class="input" id="geoip-unknown-behavior" name="unknown_behavior"><option value="allow" {{if eq .GeoIPUnknownBehavior "allow"}}selected{{end}}>{{t .Lang "admin.section.forms.geoip_behavior_allow"}}</option><option value="block" {{if eq .GeoIPUnknownBehavior "block"}}selected{{end}}>{{t .Lang "admin.section.forms.geoip_behavior_block"}}</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="geoip-tor-behavior">{{t .Lang "admin.section.forms.geoip_tor_behavior"}}</label>
+                    <select class="input" id="geoip-tor-behavior" name="tor_behavior"><option value="allow" {{if eq .GeoIPTorBehavior "allow"}}selected{{end}}>{{t .Lang "admin.section.forms.geoip_behavior_allow"}}</option><option value="block" {{if eq .GeoIPTorBehavior "block"}}selected{{end}}>{{t .Lang "admin.section.forms.geoip_behavior_block"}}</option></select>
+                </div>
+                <div class="form-group">
+                    <label for="geoip-content-restrictions">{{t .Lang "admin.section.forms.geoip_content_restrictions"}}</label>
+                    <p>{{t .Lang "admin.section.forms.geoip_content_restrictions_help"}}</p>
+                    <textarea class="input" id="geoip-content-restrictions" name="content_restrictions" rows="5">{{.GeoIPContentRestrictions}}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="geoip-presets">{{t .Lang "admin.section.forms.geoip_presets"}}</label>
+                    <p>{{t .Lang "admin.section.forms.geoip_presets_help"}}</p>
+                    <textarea class="input" id="geoip-presets" name="presets" rows="4">{{.GeoIPPresetDefinitions}}</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="geoip-preset-name-save">{{t .Lang "admin.section.forms.geoip_preset_name"}}</label>
+                    <input class="input" id="geoip-preset-name-save" name="preset_name" type="text" maxlength="64" pattern="[a-z0-9_-]*">
+                    <label for="geoip-preset-source-save">{{t .Lang "admin.section.forms.geoip_preset_source"}}</label>
+                    <select class="input" id="geoip-preset-source-save" name="preset_source"><option value="deny">{{t .Lang "admin.section.forms.geoip_deny_list"}}</option><option value="allow">{{t .Lang "admin.section.forms.geoip_allow_list"}}</option></select>
+                </div>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.geoip_save_policy"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/geoip/update" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <p>{{t .Lang "admin.section.forms.geoip_refresh_help"}}</p>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.geoip_refresh"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/geoip" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="save_preset">
+            <fieldset>
+                <legend>{{t .Lang "admin.section.forms.geoip_save_preset"}}</legend>
+                <label for="geoip-preset-name">{{t .Lang "admin.section.forms.geoip_preset_name"}}</label>
+                <input class="input" id="geoip-preset-name" name="preset_name" type="text" maxlength="64" pattern="[a-z0-9_-]+" required>
+                <label for="geoip-preset-source">{{t .Lang "admin.section.forms.geoip_preset_source"}}</label>
+                <select id="geoip-preset-source" name="preset_source"><option value="deny">{{t .Lang "admin.section.forms.geoip_deny_list"}}</option><option value="allow">{{t .Lang "admin.section.forms.geoip_allow_list"}}</option></select>
+                <input type="hidden" name="deny_countries" value="{{.GeoIPDenyCountries}}">
+                <input type="hidden" name="allow_countries" value="{{.GeoIPAllowCountries}}">
+            </fieldset>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.geoip_save_preset_button"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/geoip" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="apply_preset">
+            <fieldset>
+                <legend>{{t .Lang "admin.section.forms.geoip_load_preset"}}</legend>
+                {{if .GeoIPPresets}}
+                <label for="geoip-preset">{{t .Lang "admin.section.forms.geoip_preset"}}</label>
+                <select id="geoip-preset" name="preset">{{range .GeoIPPresets}}<option value="{{.Name}}">{{.Name}} ({{.Country}})</option>{{end}}</select>
+                <label for="geoip-preset-target">{{t .Lang "admin.section.forms.geoip_load_into"}}</label>
+                <select id="geoip-preset-target" name="preset_target"><option value="deny">{{t .Lang "admin.section.forms.geoip_deny_list"}}</option><option value="allow">{{t .Lang "admin.section.forms.geoip_allow_list"}}</option></select>
+                {{else}}<p class="empty-state">{{t .Lang "admin.section.forms.geoip_no_presets"}}</p>{{end}}
+            </fieldset>
+            {{if .GeoIPPresets}}<button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.geoip_load_preset_button"}}</button>{{end}}
+        </form>
+        <section class="section-card" aria-labelledby="geoip-databases-heading">
+            <h2 id="geoip-databases-heading">{{t .Lang "admin.section.forms.geoip_database_status"}}</h2>
+            {{if .GeoIPDatabases}}
+            <div class="table-wrapper"><table class="data-table"><thead><tr><th scope="col">{{t $.Lang "admin.section.forms.geoip_database"}}</th><th scope="col">{{t $.Lang "admin.section.forms.geoip_availability"}}</th><th scope="col">{{t $.Lang "admin.section.forms.geoip_freshness"}}</th><th scope="col">{{t $.Lang "admin.section.forms.geoip_last_update"}}</th><th scope="col">{{t $.Lang "admin.section.forms.status"}}</th></tr></thead><tbody>
+                {{range .GeoIPDatabases}}<tr><th scope="row">{{.Name}}</th><td>{{if .Available}}{{t $.Lang "admin.section.forms.geoip_available"}}{{else}}{{t $.Lang "admin.section.forms.geoip_unavailable"}}{{end}}</td><td>{{if .Stale}}{{t $.Lang "admin.section.forms.geoip_stale"}}{{else}}{{t $.Lang "admin.section.forms.geoip_current"}}{{end}}</td><td>{{.UpdatedAt}}</td><td>{{.Error}}</td></tr>{{end}}
+            </tbody></table></div>
+            {{else}}<p class="empty-state">{{t .Lang "admin.section.forms.geoip_database_unavailable"}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if .BlocklistsSection}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/blocklists" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="save_settings">
+            <fieldset>
+                <legend>{{t .Lang "admin.blocklists_page.settings"}}</legend>
+                <label><input type="checkbox" name="enabled" value="on" {{if .BlocklistsEnabled}}checked{{end}}> {{t .Lang "admin.blocklists_page.enabled"}}</label>
+                <label><input type="checkbox" name="auto_update" value="on" {{if .BlocklistsAutoUpdate}}checked{{end}}> {{t .Lang "admin.blocklists_page.auto_update"}}</label>
+                <label for="blocklists-action">{{t .Lang "admin.blocklists_page.action"}}</label>
+                <select id="blocklists-action" name="action_mode"><option value="reject" {{if eq .BlocklistsAction "reject"}}selected{{end}}>{{t .Lang "admin.blocklists_page.reject"}}</option><option value="drop" {{if eq .BlocklistsAction "drop"}}selected{{end}}>{{t .Lang "admin.blocklists_page.drop"}}</option></select>
+                <label for="blocklists-reject-message">{{t .Lang "admin.blocklists_page.reject_message"}}</label>
+                <input class="input" id="blocklists-reject-message" name="reject_message" type="text" maxlength="512" value="{{.BlocklistsRejectMessage}}">
+                <label><input type="checkbox" name="log_blocked" value="on" {{if .BlocklistsLogBlocked}}checked{{end}}> {{t .Lang "admin.blocklists_page.log_blocked"}}</label>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.blocklists_page.save"}}</button>
+        </form>
+        <p>{{t .Lang "admin.blocklists_page.rules"}}: {{.BlocklistTotalRules}} · {{t .Lang "admin.blocklists_page.blocked_today"}}: {{.BlocklistBlockedToday}}</p>
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/blocklists" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <button class="btn btn-secondary" formaction="{{ path "/server/" .AdminPath "/network/blocklists/update" }}" type="submit">{{t .Lang "admin.blocklists_page.update_all"}}</button>
+        </form>
+        <section class="section-card" aria-labelledby="blocklists-sources-heading">
+            <h2 id="blocklists-sources-heading">{{t .Lang "admin.blocklists_page.sources"}}</h2>
+            {{if .BlocklistSources}}
+            <div class="table-wrapper"><table class="data-table"><thead><tr><th scope="col">{{t .Lang "admin.blocklists_page.source"}}</th><th scope="col">{{t .Lang "admin.blocklists_page.type"}}</th><th scope="col">{{t .Lang "admin.blocklists_page.rules"}}</th><th scope="col">{{t .Lang "admin.blocklists_page.last_updated"}}</th><th scope="col">{{t .Lang "admin.blocklists_page.status"}}</th><th scope="col">{{t .Lang "admin.blocklists_page.actions"}}</th></tr></thead><tbody>
+                {{range .BlocklistSources}}<tr><th scope="row">{{.ID}}{{if .Builtin}} ({{t $.Lang "admin.blocklists_page.builtin"}}){{end}}<br><code>{{.URL}}</code></th><td>{{if eq .Type "ip"}}{{t $.Lang "admin.blocklists_page.type_ip"}}{{else}}{{t $.Lang "admin.blocklists_page.type_domain"}}{{end}}</td><td>{{.RuleCount}}</td><td>{{.LastUpdated}}</td><td>{{.Health}}{{if .LastError}}: {{.LastError}}{{end}}</td><td>{{if not .Builtin}}<form method="post" action="{{ path "/server/" $.AdminPath "/network/blocklists/update/" .ID }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t $.Lang "admin.blocklists_page.update"}}</button></form><form method="post" action="{{ path "/server/" $.AdminPath "/network/blocklists/sources/" .ID }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="enabled" value="0"><label for="blocklist-url-{{.ID}}">{{t $.Lang "admin.blocklists_page.url"}}</label><input class="input" id="blocklist-url-{{.ID}}" name="url" type="url" maxlength="2048" value="{{.URL}}" required><label for="blocklist-format-{{.ID}}">{{t $.Lang "admin.blocklists_page.format"}}</label><select id="blocklist-format-{{.ID}}" name="format"><option value="auto" {{if eq .Format "auto"}}selected{{end}}>{{t $.Lang "admin.blocklists_page.format_auto"}}</option><option value="plain" {{if eq .Format "plain"}}selected{{end}}>{{t $.Lang "admin.blocklists_page.format_plain"}}</option><option value="cidr" {{if eq .Format "cidr"}}selected{{end}}>{{t $.Lang "admin.blocklists_page.format_cidr"}}</option><option value="hosts" {{if eq .Format "hosts"}}selected{{end}}>{{t $.Lang "admin.blocklists_page.format_hosts"}}</option></select><label><input type="checkbox" name="enabled" value="on" {{if .Enabled}}checked{{end}}> {{t $.Lang "admin.blocklists_page.enabled"}}</label><button class="btn btn-secondary" type="submit">{{t $.Lang "admin.blocklists_page.save"}}</button></form><form method="post" action="{{ path "/server/" $.AdminPath "/network/blocklists/sources/" .ID "/remove" }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><label for="blocklist-remove-{{.ID}}">{{t $.Lang "admin.blocklists_page.confirm_remove"}} {{.ID}}</label><input class="input" id="blocklist-remove-{{.ID}}" name="confirm" autocomplete="off" required><button class="btn btn-danger" type="submit">{{t $.Lang "admin.blocklists_page.remove"}}</button></form>{{else}}<form method="post" action="{{ path "/server/" $.AdminPath "/network/blocklists/update/" .ID }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t $.Lang "admin.blocklists_page.update"}}</button></form>{{end}}</td></tr>{{end}}
+            </tbody></table></div>
+            {{else}}<p class="empty-state">{{t .Lang "admin.blocklists_page.unavailable"}}</p>{{end}}
+        </section>
+        <form method="post" action="{{ path "/server/" .AdminPath "/network/blocklists/sources" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <fieldset><legend>{{t .Lang "admin.blocklists_page.add_source"}}</legend>
+                <label for="blocklist-source-id">{{t .Lang "admin.blocklists_page.source_id"}}</label><input class="input" id="blocklist-source-id" name="id" type="text" maxlength="64" pattern="[a-z0-9][a-z0-9_-]{0,63}" required>
+                <label for="blocklist-source-type">{{t .Lang "admin.blocklists_page.type"}}</label><select id="blocklist-source-type" name="type"><option value="ip">{{t .Lang "admin.blocklists_page.type_ip"}}</option><option value="domain">{{t .Lang "admin.blocklists_page.type_domain"}}</option></select>
+                <label for="blocklist-source-format">{{t .Lang "admin.blocklists_page.format"}}</label><select id="blocklist-source-format" name="format"><option value="auto" selected>{{t .Lang "admin.blocklists_page.format_auto"}}</option><option value="plain">{{t .Lang "admin.blocklists_page.format_plain"}}</option><option value="cidr">{{t .Lang "admin.blocklists_page.format_cidr"}}</option><option value="hosts">{{t .Lang "admin.blocklists_page.format_hosts"}}</option></select>
+                <input type="hidden" name="enabled" value="1">
+                <label for="blocklist-source-url">{{t .Lang "admin.blocklists_page.url"}}</label><input class="input" id="blocklist-source-url" name="url" type="url" maxlength="2048" placeholder="https://example.com/list.txt" required>
+            </fieldset><button class="btn btn-primary" type="submit">{{t .Lang "admin.blocklists_page.add"}}</button>
+        </form>
+        <section class="section-card" aria-labelledby="blocklists-check-heading">
+            <h2 id="blocklists-check-heading">{{t .Lang "admin.blocklists_page.check_heading"}}</h2>
+            <form method="get" action="{{ path "/server/" .AdminPath "/network/blocklists" }}" class="stack">
+                <label for="blocklists-check-ip">{{t .Lang "admin.blocklists_page.ip"}}</label><input class="input" id="blocklists-check-ip" name="ip" type="text" maxlength="64" value="{{.BlocklistIP}}" required>
+                <button class="btn btn-secondary" type="submit">{{t .Lang "admin.blocklists_page.check"}}</button>
+            </form>
+            {{if .BlocklistChecked}}<p role="status">{{.BlocklistIP}}: {{if .BlocklistMatches}}{{t .Lang "admin.blocklists_page.blocked"}} ({{range $index, $id := .BlocklistMatches}}{{if $index}}, {{end}}{{$id}}{{end}}){{else}}{{t .Lang "admin.blocklists_page.not_blocked"}}{{end}}</p>{{end}}
+        </section>
+        {{end}}
+        {{if .BrandingSection}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/branding" }}" enctype="multipart/form-data" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="branding-title">{{t .Lang "admin.section.forms.branding_application_name"}}</label>
+                <input class="input" id="branding-title" name="title" type="text" maxlength="100" value="{{.BrandingTitle}}" required>
+            </div>
+            <div class="form-group">
+                <label for="branding-tagline">{{t .Lang "admin.section.forms.branding_tagline"}}</label>
+                <input class="input" id="branding-tagline" name="tagline" type="text" maxlength="200" value="{{.BrandingTagline}}">
+            </div>
+            <div class="form-group">
+                <label for="branding-logo-file">{{t .Lang "admin.section.forms.branding_logo"}}</label>
+                <input class="input" id="branding-logo-file" name="logo_file" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/svg+xml">
+                <p>{{t .Lang "admin.section.forms.branding_upload_help"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="branding-favicon-file">{{t .Lang "admin.section.forms.branding_favicon"}}</label>
+                <input class="input" id="branding-favicon-file" name="favicon_file" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/svg+xml">
+                <p>{{t .Lang "admin.section.forms.branding_upload_help"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="branding-og-image-file">{{t .Lang "admin.section.forms.branding_og_image"}}</label>
+                <input class="input" id="branding-og-image-file" name="og_image_file" type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,image/svg+xml">
+                <p>{{t .Lang "admin.section.forms.branding_upload_help"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="branding-theme">{{t .Lang "admin.section.forms.branding_default_theme"}}</label>
+                <select class="input" id="branding-theme" name="theme">
+                    <option value="dark" {{if eq .BrandingTheme "dark"}}selected{{end}}>{{t .Lang "admin.section.forms.branding_dark"}}</option>
+                    <option value="light" {{if eq .BrandingTheme "light"}}selected{{end}}>{{t .Lang "admin.section.forms.branding_light"}}</option>
+                    <option value="auto" {{if eq .BrandingTheme "auto"}}selected{{end}}>{{t .Lang "admin.section.forms.branding_auto"}}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="branding-accent">{{t .Lang "admin.section.forms.branding_accent_color"}}</label>
+                <label><input type="checkbox" name="accent_enabled" {{if .BrandingAccentEnabled}}checked{{end}}> {{t .Lang "admin.section.forms.branding_custom_accent"}}</label>
+                <input class="input" id="branding-accent" name="accent" type="color" value="{{.BrandingAccentValue}}" aria-describedby="branding-accent-help">
+                <p id="branding-accent-help">{{t .Lang "admin.section.forms.branding_accent_help"}}</p>
+            </div>
+            <fieldset>
+                <legend>{{t .Lang "admin_seo_page.providers"}}</legend>
+                <div class="form-group"><label for="branding-google-verification">{{t .Lang "admin_seo_page.google"}}</label><input class="input" id="branding-google-verification" name="google" maxlength="43" pattern="[A-Za-z0-9_-]+" value="{{.BrandingVerification.Google}}"></div>
+                <div class="form-group"><label for="branding-bing-verification">{{t .Lang "admin_seo_page.bing"}}</label><input class="input" id="branding-bing-verification" name="bing" maxlength="32" pattern="[A-F0-9]+" value="{{.BrandingVerification.Bing}}"></div>
+                <div class="form-group"><label for="branding-yandex-verification">{{t .Lang "admin_seo_page.yandex"}}</label><input class="input" id="branding-yandex-verification" name="yandex" maxlength="32" pattern="[a-f0-9]+" value="{{.BrandingVerification.Yandex}}"></div>
+                <div class="form-group"><label for="branding-baidu-verification">{{t .Lang "admin_seo_page.baidu"}}</label><input class="input" id="branding-baidu-verification" name="baidu" maxlength="32" pattern="[A-Za-z0-9]+" value="{{.BrandingVerification.Baidu}}"></div>
+                <div class="form-group"><label for="branding-pinterest-verification">{{t .Lang "admin_seo_page.pinterest"}}</label><input class="input" id="branding-pinterest-verification" name="pinterest" maxlength="32" pattern="[a-f0-9]+" value="{{.BrandingVerification.Pinterest}}"></div>
+                <div class="form-group"><label for="branding-facebook-verification">{{t .Lang "admin_seo_page.facebook"}}</label><input class="input" id="branding-facebook-verification" name="facebook" maxlength="64" pattern="[a-z0-9]+" value="{{.BrandingVerification.Facebook}}"></div>
+                <h3>{{t .Lang "admin_seo_page.custom_tags"}}</h3>
+                {{range $index, $tag := .BrandingVerificationCustom}}
+                <div class="form-group">
+                    <label for="branding-custom-name-{{$index}}">{{t $.Lang "admin_seo_page.tag_name"}}</label><input class="input" id="branding-custom-name-{{$index}}" name="custom_name" pattern="[A-Za-z0-9_:-]+" value="{{$tag.Name}}">
+                    <label for="branding-custom-property-{{$index}}">{{t $.Lang "admin_seo_page.tag_property"}}</label><input class="input" id="branding-custom-property-{{$index}}" name="custom_property" pattern="[A-Za-z0-9_:-]+" value="{{$tag.Property}}">
+                    <label for="branding-custom-content-{{$index}}">{{t $.Lang "admin_seo_page.tag_content"}}</label><input class="input" id="branding-custom-content-{{$index}}" name="custom_content" maxlength="256" value="{{$tag.Content}}">
+                </div>
+                {{end}}
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.branding_save"}}</button>
+        </form>
+        {{end}}
+        {{if .UpdateSection}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/updates" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="update-branch">{{t .Lang "admin.section.forms.update_release_channel"}}</label>
+                <select id="update-branch" name="update.branch" required>
+                    <option value="stable" {{if eq .UpdateBranch "stable"}}selected{{end}}>{{t .Lang "admin.section.forms.update_stable"}}</option>
+                    <option value="beta" {{if eq .UpdateBranch "beta"}}selected{{end}}>{{t .Lang "admin.section.forms.update_beta"}}</option>
+                    <option value="devel" {{if eq .UpdateBranch "devel"}}selected{{end}}>{{t .Lang "admin.section.forms.update_development"}}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label><input type="checkbox" name="update.auto_install" {{if .UpdateAutoInstall}}checked{{end}}> {{t .Lang "admin.section.forms.update_auto_install"}}</label>
+                <label for="update-defer-days">{{t .Lang "admin.section.forms.update_defer_days"}}</label>
+                <input class="input" id="update-defer-days" name="update.defer_days" type="number" min="0" max="365" value="{{.UpdateDeferDays}}" required>
+                <label for="update-cli-min-version">{{t .Lang "admin.section.forms.update_cli_min_version"}}</label>
+                <input class="input" id="update-cli-min-version" name="update.cli_min_version" maxlength="128" value="{{.UpdateCLIMinVersion}}">
+                <label for="update-agent-min-version">{{t .Lang "admin.section.forms.update_agent_min_version"}}</label>
+                <input class="input" id="update-agent-min-version" name="update.agent_min_version" maxlength="128" value="{{.UpdateAgentMinVersion}}">
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.update_save"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/updates/check" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.update_check"}}</button>
+        </form>
+        {{if .UpdateNoticeVersion}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/updates/apply" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="update-confirm">{{tf .Lang "admin.section.forms.update_confirm" "version" .UpdateNoticeVersion}}</label>
+            <input class="input" id="update-confirm" name="confirm" autocomplete="off" required>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.section.forms.update_stage_restart"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/updates/dismiss" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="version" value="{{.UpdateNoticeVersion}}">
+            <button class="btn btn-secondary" type="submit">{{tf .Lang "admin.section.forms.update_dismiss" "version" .UpdateNoticeVersion}}</button>
+        </form>
+        {{end}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/restart" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="restart-confirm">{{t .Lang "admin.section.forms.update_restart_confirm"}}</label>
+            <input class="input" id="restart-confirm" name="confirm" autocomplete="off" required>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.section.forms.update_restart"}}</button>
+        </form>
+        {{end}}
+        {{if eq .Active "backup"}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/backup/settings" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <fieldset>
+                <legend>{{t .Lang "admin.backup_page.schedule_heading"}}</legend>
+                <div class="form-group">
+                    <label><input type="checkbox" name="backup.enabled" value="on" {{if .BackupSettings.Enabled}}checked{{end}}> {{t .Lang "admin.backup_page.enable_schedule"}}</label>
+                    <label><input type="checkbox" name="backup.hourly_enabled" value="on" {{if .BackupSettings.HourlyEnabled}}checked{{end}}> {{t .Lang "admin.backup_page.enable_hourly"}}</label>
+                </div>
+                <div class="form-group"><label for="backup-schedule">{{t .Lang "admin.backup_page.daily_schedule"}}</label><input class="input" id="backup-schedule" name="backup.schedule" type="text" value="{{.BackupSettings.Schedule}}" required></div>
+                <div class="form-group">
+                    <label for="backup-max-backups">{{t .Lang "admin.backup_page.max_backups"}}</label>
+                    <input class="input" id="backup-max-backups" name="backup.retention.max_backups" type="number" min="1" value="{{.BackupSettings.Retention.MaxBackups}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="backup-keep-weekly">{{t .Lang "admin.backup_page.keep_weekly"}}</label>
+                    <input class="input" id="backup-keep-weekly" name="backup.retention.keep_weekly" type="number" min="0" value="{{.BackupSettings.Retention.KeepWeekly}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="backup-keep-monthly">{{t .Lang "admin.backup_page.keep_monthly"}}</label>
+                    <input class="input" id="backup-keep-monthly" name="backup.retention.keep_monthly" type="number" min="0" value="{{.BackupSettings.Retention.KeepMonthly}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="backup-keep-yearly">{{t .Lang "admin.backup_page.keep_yearly"}}</label>
+                    <input class="input" id="backup-keep-yearly" name="backup.retention.keep_yearly" type="number" min="0" value="{{.BackupSettings.Retention.KeepYearly}}" required>
+                </div>
+                <div class="form-group">
+                    <label for="backup-max-total-size">{{t .Lang "admin.backup_page.max_total_size"}}</label>
+                    <input class="input" id="backup-max-total-size" name="backup.retention.max_total_size" type="text" value="{{.BackupSettings.Retention.MaxTotalSize}}" required>
+                </div>
+                <p>{{t .Lang "admin.backup_page.encryption_enabled"}}: {{if .BackupSettings.Password}}{{t .Lang "admin.backup_page.yes"}}{{else}}{{t .Lang "admin.backup_page.no"}}{{end}} ({{t .Lang "admin.backup_page.managed_password"}})</p>
+                <div class="form-group"><label for="backup-import-max-archive">{{t .Lang "admin.backup_page.import_max_archive"}}</label><input class="input" id="backup-import-max-archive" name="import.max_archive_size" type="text" value="{{.BackupImportSettings.MaxArchiveSize}}" required></div>
+                <div class="form-group"><label for="backup-import-max-expanded">{{t .Lang "admin.backup_page.import_max_expanded"}}</label><input class="input" id="backup-import-max-expanded" name="import.max_expanded_size" type="text" value="{{.BackupImportSettings.MaxExpandedSize}}" required></div>
+                <div class="form-group"><label for="backup-import-max-files">{{t .Lang "admin.backup_page.import_max_files"}}</label><input class="input" id="backup-import-max-files" name="import.max_files" type="number" min="1" value="{{.BackupImportSettings.MaxFiles}}" required></div>
+                <div class="form-group"><label for="backup-import-max-file-size">{{t .Lang "admin.backup_page.import_max_file_size"}}</label><input class="input" id="backup-import-max-file-size" name="import.max_file_size" type="text" value="{{.BackupImportSettings.MaxFileSize}}" required></div>
+                <div class="form-group"><label for="backup-import-max-ratio">{{t .Lang "admin.backup_page.import_max_ratio"}}</label><input class="input" id="backup-import-max-ratio" name="import.max_ratio" type="number" min="1" value="{{.BackupImportSettings.MaxRatio}}" required></div>
+                <p>{{t .Lang "admin.backup_page.retention_recommendation"}}</p>
+                <label><input type="checkbox" name="confirm_high" value="on"> {{t .Lang "admin.backup_page.confirm_retention"}}</label>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.backup_page.save_settings"}}</button>
+        </form>
+        <form method="post" action="{{ path "/server/" .AdminPath "/backup/password" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <fieldset>
+                <legend>{{t .Lang "admin.backup_page.password_heading"}}</legend>
+                <label for="backup-current-password">{{t .Lang "admin.backup_page.current_admin_password"}}</label>
+                <input class="input" id="backup-current-password" name="current_password" type="password" autocomplete="current-password" required>
+                <label for="backup-encryption-password">{{t .Lang "admin.backup_page.new_password"}}</label>
+                <input class="input" id="backup-encryption-password" name="password" type="password" autocomplete="new-password" minlength="12" required>
+                <label for="backup-encryption-confirm">{{t .Lang "admin.backup_page.confirm_password"}}</label>
+                <input class="input" id="backup-encryption-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="12" required>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.backup_page.save_password"}}</button>
+        </form>
+        {{if .BackupSettings.Password}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/backup/password/remove" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="backup-remove-current-password">{{t .Lang "admin.backup_page.current_admin_password"}}</label>
+            <input class="input" id="backup-remove-current-password" name="current_password" type="password" autocomplete="current-password" required>
+            <button class="btn btn-danger" type="submit">{{t .Lang "admin.backup_page.remove_password"}}</button>
+        </form>
+        {{end}}
+        <form method="post" action="{{ path "/server/" .AdminPath "/backup" }}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="create">
+            <div class="form-group">
+                <label for="backup-password">{{t .Lang "admin.backup_page.create_password"}}</label>
+                <input class="input" id="backup-password" name="password" type="password" autocomplete="new-password">
+                <p>{{t .Lang "admin.backup_page.leave_blank_password"}}</p>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.backup_page.create_now"}}</button>
+        </form>
+        {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+        {{if .BackupTestResult}}<div class="alert alert-success" role="status">{{.BackupTestResult}}</div>{{end}}
+        {{if .BackupTestResults}}<div class="alert" role="status"><ul>{{range .BackupTestResults}}<li>{{.Filename}}: {{if .Verified}}{{t $.Lang "admin.backup_page.notice_verified"}}{{else}}{{t $.Lang "admin.backup_page.error_verification"}}: {{.Reason}}{{end}}{{if .Warnings}}<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul></div>{{end}}
+        <section class="section-card" aria-labelledby="backup-files-heading">
+            <h2 id="backup-files-heading">{{t .Lang "admin.backup_page.available"}}</h2>
+            <form method="post" action="{{ path "/server/" .AdminPath "/backup/test" }}" class="cluster">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="action" value="test">
+                <label for="backup-test-default-password">{{t .Lang "admin.backup_page.password_if_encrypted"}}</label>
+                <input class="input" id="backup-test-default-password" name="password" type="password" autocomplete="new-password">
+                <button class="btn btn-secondary" type="submit">{{t .Lang "admin.backup_page.test_default_set"}}</button>
+            </form>
+            {{if .BackupFiles}}
+            <div class="table-wrapper"><table class="data-table"><thead><tr><th scope="col">{{t .Lang "admin.backup_page.archive"}}</th><th scope="col">{{t .Lang "admin.backup_page.size"}}</th><th scope="col">{{t .Lang "admin.backup_page.modified"}}</th><th scope="col">{{t .Lang "admin.backup_page.test_integrity"}}</th><th scope="col">{{t .Lang "admin.backup_page.restore"}}</th><th scope="col">{{t .Lang "admin.backup_page.delete"}}</th></tr></thead><tbody>
+                {{range .BackupFiles}}
+                <tr><td>{{.Name}}</td><td>{{.Size}} {{t $.Lang "admin.backup_page.bytes"}}</td><td>{{.Modified}}</td>
+                <td>
+                    <form method="post" action="{{ path "/server/" $.AdminPath "/backup/test" }}" class="cluster">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                        <input type="hidden" name="action" value="test">
+                        <input type="hidden" name="backup_file" value="{{.Name}}">
+                        <label class="visually-hidden" for="backup-test-password-{{.Name}}">{{t $.Lang "admin.backup_page.password_if_encrypted"}} {{.Name}}</label>
+                        <input class="input" id="backup-test-password-{{.Name}}" name="password" type="password" autocomplete="new-password">
+                        <button class="btn btn-secondary" type="submit">{{t $.Lang "admin.backup_page.test_backup"}}</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" action="{{ path "/server/" $.AdminPath "/backup/restore" }}" class="stack">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                        <input type="hidden" name="action" value="restore">
+                        <input type="hidden" name="backup_file" value="{{.Name}}">
+                        {{if and $.BackupAcknowledgeVersion (eq $.BackupAcknowledgeFile .Name)}}<input type="hidden" name="acknowledge_version" value="{{$.BackupAcknowledgeVersion}}">{{end}}
+                        <label class="visually-hidden" for="backup-restore-password-{{.Name}}">{{t $.Lang "admin.backup_page.password_if_encrypted"}} {{.Name}}</label>
+                        <input class="input" id="backup-restore-password-{{.Name}}" name="password" type="password" autocomplete="new-password">
+                        {{if .Encrypted}}
+                        <label for="backup-restore-scheduled-password-{{.Name}}">{{t $.Lang "admin.backup_page.scheduled_password"}}</label>
+                        <input class="input" id="backup-restore-scheduled-password-{{.Name}}" name="scheduled_backup_password" type="password" autocomplete="new-password" required>
+                        {{end}}
+                        <label for="backup-restore-confirmation-{{.Name}}">{{t $.Lang "admin.backup_page.confirm_restore"}}</label>
+                        <input class="input" id="backup-restore-confirmation-{{.Name}}" name="confirm" type="text" autocomplete="off" required>
+                        <button class="btn btn-danger" type="submit">{{t $.Lang "admin.backup_page.restore_restart"}}</button>
+                    </form>
+                </td><td>
+                    <form method="post" action="{{ path "/server/" $.AdminPath "/backup/" .Name "/delete" }}" class="stack">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                        <label for="backup-delete-confirm-{{.Name}}">{{tf $.Lang "admin.backup_page.delete_backup_confirm" "name" .Name}}</label>
+                        <input class="input" id="backup-delete-confirm-{{.Name}}" name="confirm" autocomplete="off" required>
+                        <button class="btn btn-danger" type="submit">{{t $.Lang "admin.backup_page.delete"}}</button>
+                    </form>
+                </td></tr>
+                {{end}}
+            </tbody></table></div>
+            {{else}}
+            <p class="empty-state">{{t .Lang "admin.backup_page.empty_state"}}</p>
+            {{end}}
+        </section>
+        {{end}}
+        {{if .TorSection}}
+        <section class="section-card" aria-labelledby="tor-status-heading">
+            <h2 id="tor-status-heading">{{t .Lang "admin.overlay.tor_status_heading"}}</h2>
+            <dl><dt>{{t .Lang "admin.overlay.status"}}</dt><dd>{{overlayState .Lang "tor" .TorStatus.State}}</dd><dt>{{t .Lang "admin.overlay.binary"}}</dt><dd>{{if .TorStatus.BinaryPath}}<code>{{.TorStatus.BinaryPath}}</code>{{else}}{{t .Lang "admin.overlay.not_installed"}}{{end}}</dd><dt>{{t .Lang "admin.overlay.binary_version"}}</dt><dd>{{if .TorStatus.BinaryVersion}}{{.TorStatus.BinaryVersion}}{{else}}{{t .Lang "admin.overlay.unavailable"}}{{end}}</dd><dt>{{t .Lang "admin.overlay.uptime"}}</dt><dd>{{if .TorStatus.UptimeSeconds}}{{plural .Lang "plurals.duration.seconds" .TorStatus.UptimeSeconds}}{{else}}{{t .Lang "admin.overlay.not_running"}}{{end}}</dd><dt>{{t .Lang "admin.overlay.circuits_active"}}</dt><dd>{{.TorStatus.CircuitsActive}}</dd></dl>
+            <label for="tor-onion-address">{{t .Lang "admin.overlay.onion_address"}}</label><input class="input" id="tor-onion-address" type="text" readonly value="{{.TorStatus.OnionAddress}}"><p>{{t .Lang "admin.overlay.address_copy_admin"}}</p>
+            <form method="post" action="{{ path "/server/" .AdminPath "/network/tor" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="restart"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.overlay.restart_tor"}}</button></form>
+            <form method="post" action="{{ path "/server/" .AdminPath "/network/tor" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="regenerate"><label><input type="checkbox" name="confirm_replace" required> {{t .Lang "admin.overlay.confirm_tor_address"}}</label><button class="btn btn-danger" type="submit">{{t .Lang "admin.overlay.regenerate_address"}}</button></form>
+        </section>
+        <section class="section-card" aria-labelledby="tor-vanity-heading">
+            <h2 id="tor-vanity-heading">{{t .Lang "admin.overlay.vanity_heading"}}</h2>
+            <p>{{t .Lang "admin.overlay.status"}}: <strong>{{overlayState .Lang "vanity" .Vanity.State}}</strong>{{if .Vanity.Prefix}} · {{t .Lang "admin.overlay.prefix"}} <code>{{.Vanity.Prefix}}</code> · {{.Vanity.Attempts}} {{t .Lang "admin.overlay.attempts"}} · {{.Vanity.Rate}} {{t .Lang "admin.overlay.attempts_per_second"}} · {{plural .Lang "plurals.duration.seconds" .Vanity.ElapsedSeconds}}{{end}}</p>
+            <form method="post" action="{{ path "/server/" .AdminPath "/network/tor" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="vanity_start"><label for="tor-vanity-prefix">{{t .Lang "admin.overlay.vanity_prefix_label"}}</label><input class="input" id="tor-vanity-prefix" name="prefix" minlength="1" maxlength="6" pattern="[a-z2-7]{1,6}" required><label for="tor-vanity-workers">{{t .Lang "admin.overlay.vanity_workers_label"}}</label><input class="input" id="tor-vanity-workers" name="workers" type="number" min="1"><button class="btn btn-primary" type="submit">{{t .Lang "admin.overlay.generate_vanity"}}</button></form>
+            {{if eq .Vanity.State "running"}}<form method="post" action="{{ path "/server/" .AdminPath "/network/tor" }}"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="vanity_cancel"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.overlay.cancel_generation"}}</button></form>{{end}}
+            {{if .Vanity.Candidates}}<h3>{{t .Lang "admin.overlay.ready_candidates"}}</h3><ul>{{range .Vanity.Candidates}}<li><code>{{.}}</code><form method="post" action="{{ path "/server/" $.AdminPath "/network/tor" }}" class="stack"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="action" value="vanity_apply"><input type="hidden" name="address" value="{{.}}"><label><input type="checkbox" name="confirm_replace" required> {{t $.Lang "admin.overlay.confirm_vanity_candidate"}}</label><button class="btn btn-danger" type="submit">{{t $.Lang "admin.overlay.apply_candidate"}}</button></form></li>{{end}}</ul>{{end}}
+            <details><summary>{{t .Lang "admin.overlay.external_vanity_heading"}}</summary><p>{{t .Lang "admin.overlay.external_vanity_help"}}</p><form method="post" action="{{ path "/server/" .AdminPath "/network/tor" }}" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="import"><label for="tor-key-import">{{t .Lang "admin.overlay.key_file_label"}}</label><input class="input" id="tor-key-import" name="keys" type="file" accept=".zip,hs_ed25519_secret_key" required><label><input type="checkbox" name="confirm_replace" required> {{t .Lang "admin.overlay.confirm_key_import"}}</label><button class="btn btn-danger" type="submit">{{t .Lang "admin.overlay.import_keys"}}</button></form></details>
+        </section>
+        <section class="section-card" aria-labelledby="tor-config-heading">
+            <h2 id="tor-config-heading">{{t .Lang "admin.overlay.tor_config_heading"}}</h2>
+            <form method="post" action="{{ path "/server/" .AdminPath "/network/tor" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="save">
+                <fieldset><legend>{{t .Lang "admin.overlay.network_hidden_service"}}</legend><label><input type="checkbox" name="enabled" {{if .TorConfig.Enabled}}checked{{end}}> {{t .Lang "admin.overlay.enable_tor"}}</label><label><input type="checkbox" name="use_network" {{if .TorConfig.UseNetwork}}checked{{end}}> {{t .Lang "admin.overlay.use_tor_outbound"}}</label><label><input type="checkbox" name="allow_user_preference" {{if .TorConfig.AllowUserPreference}}checked{{end}}> {{t .Lang "admin.overlay.allow_user_preference"}}</label></fieldset>
+                <button class="btn btn-primary" type="submit">{{t .Lang "admin.overlay.save_tor"}}</button>
+            </form><p>{{t .Lang "admin.overlay.tor_restart_notice"}}</p>
+        </section>
+        {{end}}
+        {{if .I2PSection}}
+        <section class="section-card" aria-labelledby="i2p-status-heading"><h2 id="i2p-status-heading">{{t .Lang "admin.overlay.i2p_status_heading"}}</h2><dl><dt>{{t .Lang "admin.overlay.status"}}</dt><dd>{{overlayState .Lang "i2p" .I2PStatus.State}}</dd><dt>{{t .Lang "admin.overlay.provider"}}</dt><dd>{{if .I2PStatus.Provider}}{{.I2PStatus.Provider}}{{else}}{{t .Lang "admin.overlay.none"}}{{end}}</dd><dt>{{t .Lang "admin.overlay.binary_path"}}</dt><dd>{{if .I2PStatus.BinaryPath}}<code>{{.I2PStatus.BinaryPath}}</code>{{else}}{{t .Lang "admin.overlay.not_detected"}}{{end}}</dd><dt>{{t .Lang "admin.overlay.sam_address"}}</dt><dd>{{.I2PStatus.SAMAddress}}</dd><dt>{{t .Lang "admin.overlay.uptime"}}</dt><dd>{{if .I2PStatus.UptimeSeconds}}{{plural .Lang "plurals.duration.seconds" .I2PStatus.UptimeSeconds}}{{else}}{{t .Lang "admin.overlay.not_running"}}{{end}}</dd></dl><label for="i2p-address">{{t .Lang "admin.overlay.i2p_address"}}</label><input class="input" id="i2p-address" type="text" readonly value="{{.I2PStatus.Address}}"><p>{{t .Lang "admin.overlay.address_copy"}}</p><form method="post" action="{{ path "/server/" .AdminPath "/network/i2p" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="restart"><button class="btn btn-secondary" type="submit">{{t .Lang "admin.overlay.restart_i2p"}}</button></form><form method="post" action="{{ path "/server/" .AdminPath "/network/i2p" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="regenerate"><label><input type="checkbox" name="confirm_replace" required> {{t .Lang "admin.overlay.confirm_i2p_address"}}</label><button class="btn btn-danger" type="submit">{{t .Lang "admin.overlay.regenerate_address"}}</button></form></section>
+        <section class="section-card" aria-labelledby="i2p-config-heading"><h2 id="i2p-config-heading">{{t .Lang "admin.overlay.i2p_config_heading"}}</h2><form method="post" action="{{ path "/server/" .AdminPath "/network/i2p" }}" class="stack"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="save"><label><input type="checkbox" name="enabled" {{if .I2PConfig.Enabled}}checked{{end}}> {{t .Lang "admin.overlay.enable_i2p"}}</label><label><input type="checkbox" name="expose" {{if .I2PConfig.Expose}}checked{{end}}> {{t .Lang "admin.overlay.publish_i2p"}}</label><label for="i2p-binary">{{t .Lang "admin.overlay.i2p_binary_path"}}</label><input class="input" id="i2p-binary" name="binary" value="{{.I2PConfig.Binary}}" maxlength="4096"><label for="i2p-sam-address">{{t .Lang "admin.overlay.sam_bridge"}}</label><input class="input" id="i2p-sam-address" name="sam_address" value="{{.I2PConfig.SAMAddress}}" required><label for="i2p-virtual-port">{{t .Lang "admin.overlay.virtual_port_range"}}</label><input class="input" id="i2p-virtual-port" name="virtual_port" type="number" min="1" max="65535" value="{{.I2PConfig.VirtualPort}}" required><label for="i2p-inbound-length">{{t .Lang "admin.overlay.inbound_hops"}}</label><input class="input" id="i2p-inbound-length" name="inbound_length" type="number" min="0" max="7" value="{{.I2PConfig.InboundLength}}" required><label for="i2p-outbound-length">{{t .Lang "admin.overlay.outbound_hops"}}</label><input class="input" id="i2p-outbound-length" name="outbound_length" type="number" min="0" max="7" value="{{.I2PConfig.OutboundLength}}" required><label for="i2p-inbound-quantity">{{t .Lang "admin.overlay.inbound_quantity"}}</label><input class="input" id="i2p-inbound-quantity" name="inbound_quantity" type="number" min="1" max="16" value="{{.I2PConfig.InboundQuantity}}" required><label for="i2p-outbound-quantity">{{t .Lang "admin.overlay.outbound_quantity"}}</label><input class="input" id="i2p-outbound-quantity" name="outbound_quantity" type="number" min="1" max="16" value="{{.I2PConfig.OutboundQuantity}}" required><label for="i2p-signature-type">{{t .Lang "admin.overlay.signature_type"}}</label><input class="input" id="i2p-signature-type" name="signature_type" type="number" min="0" max="7" step="7" value="{{.I2PConfig.SignatureType}}" required><label for="i2p-bootstrap-timeout">{{t .Lang "admin.overlay.bootstrap_timeout"}}</label><input class="input" id="i2p-bootstrap-timeout" name="bootstrap_timeout" type="number" min="30" max="600" value="{{.I2PConfig.BootstrapTimeout}}" required><button class="btn btn-primary" type="submit">{{t .Lang "admin.overlay.save_i2p"}}</button></form></section>
+        {{end}}
+        <p><a href="{{ path "/server/" .AdminPath "/settings" }}">{{t .Lang "admin.overlay.review_settings"}}</a></p>
+    </div>
+</div>
+{{end}}

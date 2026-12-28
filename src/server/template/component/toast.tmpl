@@ -1,0 +1,16 @@
+{{define "toast"}}
+{{/* Toast Component - Toast notifications (NO JS alerts) */}}
+<div class="toast-container" id="toast-container" role="status" aria-label="{{t .Lang "public_nav.notifications"}}" data-toast-duration="{{.ToastDuration}}" data-toast-warning-duration="{{.ToastWarningDuration}}"></div>
+
+{{/* Toast template - will be cloned by JS */}}
+<template id="toast-template">
+    <div class="toast" data-type="info">
+        <div class="toast-icon"></div>
+        <div class="toast-content">
+            <div class="toast-title"></div>
+            <div class="toast-message"></div>
+        </div>
+        <button class="toast-close" data-js-action="toast-close">×</button>
+    </div>
+</template>
+{{end}}

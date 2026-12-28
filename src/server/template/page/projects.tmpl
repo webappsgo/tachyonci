@@ -1,0 +1,44 @@
+{{define "content"}}
+<article class="container container-md">
+  <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/settings" }}">{{t .Lang "projects_pages.account"}}</a></nav>
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "projects_pages.title"}}</h1>
+    <p class="page-lead">{{t .Lang "projects_pages.lead"}}</p>
+  </header>
+  {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "projects_pages.saved"}}</p>{{end}}
+  {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+  <section class="section-card" aria-labelledby="projects-list-heading">
+    <h2 id="projects-list-heading">{{t .Lang "projects_pages.list_heading"}}</h2>
+    {{if .Projects}}
+      <ul class="hub-list">
+        {{range .Projects}}
+        <li>
+          <h3><a href="{{ path "/projects/" .ID }}">{{.Name}}</a></h3>
+          <p><span>{{t $.Lang "projects_pages.repository"}}:</span> <span class="long-string">{{.RepositoryURL}}</span></p>
+          <p><span>{{t $.Lang "projects_pages.branch"}}:</span> <span class="long-string">{{.Branch}}</span></p>
+          <p><span>{{t $.Lang "projects_pages.created"}}:</span> <time datetime="{{.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></p>
+        </li>
+        {{end}}
+      </ul>
+    {{else}}
+      <p>{{t .Lang "projects_pages.empty"}}</p>
+    {{end}}
+  </section>
+  <section class="section-card" aria-labelledby="project-create-heading">
+    <h2 id="project-create-heading">{{t .Lang "projects_pages.create_heading"}}</h2>
+    <form action="{{ path "/projects" }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="project-name">{{t .Lang "projects_pages.name"}}</label>
+      <input id="project-name" name="name" type="text" minlength="3" maxlength="100" autocomplete="off" required>
+      <label for="project-repository">{{t .Lang "projects_pages.repository_url"}}</label>
+      <input id="project-repository" name="repository_url" type="url" maxlength="2048" inputmode="url" required>
+      <label for="project-branch">{{t .Lang "projects_pages.branch"}}</label>
+      <input id="project-branch" name="branch" type="text" maxlength="255" value="main">
+      <label for="project-pipeline">{{t .Lang "projects_pages.pipeline_config"}}</label>
+      <textarea id="project-pipeline" name="pipeline_config" rows="6" spellcheck="false"></textarea>
+      <label><input type="checkbox" name="auto_detect" checked> {{t .Lang "projects_pages.auto_detect"}}</label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">{{t .Lang "projects_pages.create_button"}}</button></div>
+    </form>
+  </section>
+</article>
+{{end}}

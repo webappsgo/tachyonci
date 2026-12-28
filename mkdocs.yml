@@ -1,10 +1,10 @@
-site_name: casci
-site_url: https://webappsgo-casci.readthedocs.io
-site_description: "Single-binary CI/CD platform that runs existing Jenkins, GitHub Actions, GitLab CI, and other pipelines unchanged"
+site_name: TachyonCI
+site_description: "Documentation for the TachyonCI CI/CD application server under active development"
+site_url: https://webappsgo-tachyonci.readthedocs.io
 site_author: webappsgo
 
-repo_name: webappsgo/casci
-repo_url: https://github.com/webappsgo/casci
+repo_name: webappsgo/tachyonci
+repo_url: https://github.com/webappsgo/tachyonci
 edit_uri: edit/main/docs/
 
 theme:
@@ -82,7 +82,7 @@ markdown_extensions:
   - pymdownx.magiclink:
       repo_url_shorthand: true
       user: webappsgo
-      repo: casci
+      repo: tachyonci
   - pymdownx.mark
   - pymdownx.smartsymbols
   - pymdownx.superfences:
@@ -103,15 +103,20 @@ nav:
     - Configuration: configuration.md
   - Usage:
     - API Reference: api.md
+    - API Quick Reference: api-quickref.md
     - CLI Reference: cli.md
     - Admin Panel: admin.md
+    - Agent management: agents.md
     - Security: security.md
     - Integrations: integrations.md
   - Development:
     - Contributing: development.md
+    - Translating: translating.md
+  - Operations:
+    - Service installers: services.md
 
 extra:
   social:
     - icon: fontawesome/brands/git-alt
-      link: https://github.com/webappsgo/casci
+      link: https://github.com/webappsgo/tachyonci
   generator: false

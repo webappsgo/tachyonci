@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "setup_complete_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "setup_complete_page.ready"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="setup-api-token-heading">
+        <h2 id="setup-api-token-heading">{{t .Lang "setup_complete_page.api_token"}}</h2>
+        <div class="form-group">
+            <label for="setup-api-token">{{t .Lang "setup_complete_page.api_token"}}</label>
+            <input class="input api-token copy-value" id="setup-api-token" type="text" readonly value="{{.APIToken}}" autocomplete="off" aria-describedby="setup-token-help">
+            <button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="setup-api-token">{{t .Lang "setup_complete_page.copy_token"}}</button>
+            <span id="setup-api-token-copy-status" class="copy-status" aria-live="polite"></span>
+            <p id="setup-token-help">{{t .Lang "setup_complete_page.token_help"}}</p>
+        </div>
+        <p><a class="btn btn-primary" href="{{ path "/server/" .AdminPath }}">{{t .Lang "setup_complete_page.continue"}}</a></p>
+    </section>
+</div>
+{{end}}

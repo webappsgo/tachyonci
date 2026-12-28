@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{if .DisplayName}}{{.DisplayName}}{{else}}{{.Username}}{{end}}</h1>
+    {{if .Bio}}<p class="page-lead">{{.Bio}}</p>{{end}}
+  </header>
+  <article class="section-card" aria-labelledby="public-profile-heading">
+    {{if .Avatar.URL}}
+      <img src="{{.Avatar.URL}}" alt="{{.Username}} {{t .Lang "public_user_profile_page.avatar_alt"}}" width="128" height="128">
+    {{else if eq .Avatar.Type "upload"}}
+      <img src="{{index .Avatar.URLs "128"}}" alt="{{.Username}} {{t .Lang "public_user_profile_page.avatar_alt"}}" width="128" height="128">
+    {{end}}
+    <h2 id="public-profile-heading">{{t .Lang "user_settings_pages.profile"}}</h2>
+    {{if .Location}}<p><strong>{{t .Lang "public_user_profile_page.location"}}:</strong> {{.Location}}</p>{{end}}
+    {{if .Website}}<p><strong>{{t .Lang "public_user_profile_page.website"}}:</strong> {{if .WebsiteLink}}<a href="{{.Website}}" rel="nofollow noopener noreferrer">{{.Website}}</a>{{else}}{{.Website}}{{end}}</p>{{end}}
+    {{if .Email}}<p><a href="mailto:{{.Email}}">{{.Email}}</a></p>{{end}}
+    <p><small>{{t .Lang "public_user_profile_page.member_since"}} <time datetime="{{.CreatedAt}}">{{.CreatedAt}}</time></small></p>
+  </article>
+</div>
+{{end}}

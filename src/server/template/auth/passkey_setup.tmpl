@@ -1,0 +1,54 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="passkey-title" class="page-title">{{t .Lang "user_security.passkey_setup_title"}}</h1>
+    </header>
+    <section class="section-card" aria-labelledby="passkey-form-title">
+        <h2 id="passkey-form-title">{{t .Lang "user_security.register_passkey"}}</h2>
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        {{if eq .Stage "recovery"}}
+        <h3>{{t .Lang "user_security.passkey_setup_recovery_title"}}</h3>
+        <p>{{t .Lang "user_security.passkey_setup_recovery_intro"}}</p>
+        <ul class="recovery-codes">{{range .RecoveryCodes}}<li><code>{{.}}</code></li>{{end}}</ul>
+        <form action="{{ path "/api/" .APIVersion "/server/" .AdminPath "/" .User.Username "/profile/security/recovery-keys/ack" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="credential_id" value="{{.CredentialID}}">
+            <input type="hidden" name="acknowledgement_id" value="{{.AcknowledgementID}}">
+            <input type="hidden" name="name" value="{{.Name}}">
+            <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+            <label><input type="checkbox" name="recovery_acknowledged" required> {{t .Lang "user_security.passkey_setup_recovery_ack"}}</label>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.passkey_setup_confirm"}}</button>
+        </form>
+        {{else if eq .Stage "register"}}
+        <p>{{t .Lang "user_security.passkey_setup_register_intro"}}</p>
+        <p id="passkey-error" class="alert alert-error" role="alert" hidden></p>
+        <button class="btn btn-primary" id="passkey-register" type="button" data-challenge="{{.Challenge}}" data-return-to="{{.ReturnTo}}" data-name="{{.Name}}" data-setup-path="{{path "/server/" .AdminPath "/setup?step=5"}}" data-profile-path="{{path "/server/" .AdminPath "/" .User.Username "/profile/security"}}">{{t .Lang "user_security.register_passkey"}}</button>
+        <div id="passkey-recovery" hidden>
+            <h3>{{t .Lang "user_security.passkey_setup_recovery_title"}}</h3>
+            <p>{{t .Lang "user_security.passkey_setup_recovery_intro"}}</p>
+            <ul id="passkey-recovery-codes" class="recovery-codes"></ul>
+            <form id="passkey-recovery-ack" action="{{ path "/api/" .APIVersion "/server/" .AdminPath "/" .User.Username "/profile/security/recovery-keys/ack" }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="credential_id" id="passkey-recovery-id">
+                <input type="hidden" name="acknowledgement_id" id="passkey-recovery-ack-id">
+                <input type="hidden" name="name" value="{{.Name}}">
+                <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+                <label><input type="checkbox" name="recovery_acknowledged" required> {{t .Lang "user_security.passkey_setup_recovery_ack"}}</label>
+                <button class="btn btn-primary" type="submit">{{t .Lang "user_security.passkey_setup_confirm"}}</button>
+            </form>
+        </div>
+        <template id="passkey-options">{{.Options}}</template>
+        
+        {{else}}
+        <p>{{t .Lang "user_security.passkey_setup_password_intro"}}</p>
+        <form action="{{ path "/api/" .APIVersion "/server/" .AdminPath "/" .User.Username "/profile/security/passkey/setup" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+            <div class="form-group"><label for="passkey-current-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="passkey-current-password" name="password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="passkey-name">{{t .Lang "user_security.passkey_name"}}</label><input class="input" id="passkey-name" name="name" maxlength="100" value="{{.Name}}" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.continue"}}</button>
+        </form>
+        {{end}}
+    </section>
+</div>
+{{end}}

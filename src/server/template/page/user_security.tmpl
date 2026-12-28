@@ -1,0 +1,115 @@
+{{define "content"}}
+<article class="container container-sm">
+    <header class="page-header">
+        {{if ne .CurrentPath "/users/security"}}<nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/security" }}">{{t .Lang "user_security.title"}}</a></nav>{{end}}
+        <h1 id="security-title" class="page-title">{{t .Lang "user_security.title"}}</h1>
+    </header>
+    {{if .Error}}<p class="alert alert-info" role="status">{{.Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="change-password-heading">
+        <h2 id="change-password-heading">{{t .Lang "user_security.change_password"}}</h2>
+        <form action="{{ path "/users/security" }}" method="post" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="current-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="new-password">{{t .Lang "user_security.new_password"}}</label><input class="input" id="new-password" name="new_password" type="password" autocomplete="new-password" minlength="8" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.update_password"}}</button>
+        </form>
+        <p><a href="{{ path "/users/security/sessions" }}">{{t .Lang "user_security.review_sessions"}}</a></p>
+    </section>
+    <section class="section-card" aria-labelledby="passkeys-heading">
+        <h2 id="passkeys-heading">{{t .Lang "user_security.passkeys"}}</h2>
+        <p>{{t .Lang "user_security.passkeys_intro"}}</p>
+        {{if .Status.Passkeys}}
+        <ul class="passkey-list">
+            {{range .Status.Passkeys}}
+            <li>
+                <strong>{{.Name}}</strong>
+                {{if .Enabled}}<span>{{t $.Lang "user_security.enabled"}}</span>{{else}}<span>{{t $.Lang "user_security.pending_confirmation"}}</span>{{end}}
+                <form action="{{ path "/users/security/passkeys" }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <input type="hidden" name="action" value="revoke">
+                    <input type="hidden" name="credential_id" value="{{.ID}}">
+                    <button class="btn btn-secondary" type="submit">{{t .Lang "user_security.remove"}}</button>
+                </form>
+            </li>
+            {{end}}
+        </ul>
+        {{else}}
+        <p>{{t .Lang "user_security.no_passkeys"}}</p>
+        {{end}}
+        <p><a class="btn btn-primary" href="{{ path "/users/security/passkeys" }}">{{t .Lang "user_security.manage_passkeys"}}</a></p>
+        <h2>{{t .Lang "user_security.register_passkey_heading"}}</h2>
+        <form id="user-passkey-form" method="post" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="passkey-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="passkey-password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="passkey-name">{{t .Lang "user_security.passkey_name"}}</label><input class="input" id="passkey-name" maxlength="100" value="{{t .Lang "user_security.this_device"}}" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.register_passkey"}}</button>
+        </form>
+        <p id="passkey-message" class="alert" role="status" hidden></p>
+        <section id="passkey-recovery" hidden aria-labelledby="recovery-title">
+            <h2 id="recovery-title">{{t .Lang "user_security.save_recovery_codes"}}</h2>
+            <p>{{t .Lang "user_security.recovery_codes_once"}}</p>
+            <ul id="passkey-recovery-codes" class="recovery-codes"></ul>
+            <form action="{{ path "/users/security/recovery-keys/ack" }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="credential_type" value="passkey">
+                <input type="hidden" name="acknowledgement_id" id="passkey-ack-id">
+                <input type="hidden" name="acknowledged" value="true">
+                <div class="form-group"><label><input type="checkbox" name="recovery_keys_saved" required> {{t .Lang "user_security.recovery_codes_saved"}}</label></div>
+                <button class="btn btn-primary" type="submit">{{t .Lang "user_security.continue"}}</button>
+            </form>
+        </section>
+    </section>
+    <section class="section-card" aria-labelledby="recovery-codes-heading">
+        <h2 id="recovery-codes-heading">{{t .Lang "user_security.recovery_codes"}}</h2>
+        {{if .Status.RecoveryAcknowledged}}
+        <p>{{tf .Lang "user_security.recovery_configured" "count" (printf "%d" .Status.RecoveryKeysRemaining)}}</p>
+        {{else}}
+        <p>{{t .Lang "user_security.recovery_unconfirmed"}}</p>
+        {{end}}
+    </section>
+    <section class="section-card" aria-labelledby="two-factor-heading">
+        <h2 id="two-factor-heading">{{t .Lang "user_security.two_factor"}}</h2>
+        {{if .Status.TOTPEnabled}}
+        <p>{{t .Lang "user_security.authenticator_enabled"}}</p>
+        <form id="totp-disable-form" action="{{ path "/users/security/2fa/disable" }}" method="post" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="totp-disable-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="totp-disable-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="totp-disable-code">{{t .Lang "user_security.authenticator_or_recovery"}}</label><input class="input" id="totp-disable-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code"></div>
+            <div class="form-group"><label for="totp-disable-recovery">{{t .Lang "user_security.recovery_or_authenticator"}}</label><input class="input" id="totp-disable-recovery" name="recovery_key" autocomplete="off"></div>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "user_security.disable_two_factor"}}</button>
+        </form>
+        <a class="btn btn-secondary" href="{{ path "/users/security/recovery" }}">{{t .Lang "user_security.regenerate_recovery"}}</a>
+        {{else}}
+        <p>{{t .Lang "user_security.setup_intro"}}</p>
+        <form id="totp-start-form" action="{{ path "/users/security/2fa/start" }}" method="post" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="totp-password">{{t .Lang "user_security.current_password"}}</label><input class="input" id="totp-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_security.setup_authenticator"}}</button>
+        </form>
+        {{end}}
+        <section id="totp-setup" {{if not .TOTPSetup}}hidden{{end}} aria-labelledby="totp-setup-title">
+            <h3 id="totp-setup-title">{{t .Lang "user_security.connect_authenticator"}}</h3>
+            {{if .TOTPQRCode}}<img id="totp-qr" src="{{.TOTPQRCode}}" alt="{{t .Lang "user_security.qr_alt"}}">{{end}}
+            <p>{{t .Lang "user_security.scan_or_enter"}} <code id="totp-secret">{{.TOTPSecret}}</code></p>
+            <form id="totp-confirm-form" action="{{ path "/users/security/2fa/verify" }}" method="post" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <div class="form-group"><label for="totp-confirm-code">{{t .Lang "user_security.authenticator_code"}}</label><input class="input" id="totp-confirm-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></div>
+                <button class="btn btn-primary" type="submit">{{t .Lang "user_security.verify_enable"}}</button>
+            </form>
+        </section>
+        <section id="security-recovery" {{if not .RecoveryKeys}}hidden{{end}} aria-labelledby="security-recovery-title">
+            <h3 id="security-recovery-title">{{t .Lang "user_security.save_recovery_codes"}}</h3>
+            <p>{{t .Lang "user_security.recovery_codes_once"}}</p>
+            <ul id="security-recovery-codes" class="recovery-codes">{{range .RecoveryKeys}}<li><code>{{.}}</code></li>{{end}}</ul>
+            <form action="{{ path "/users/security/recovery-keys/ack" }}" method="post" class="stack">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="credential_type" value="totp">
+                <input type="hidden" name="acknowledgement_id" id="totp-ack-id" value="{{.RecoveryAcknowledgementID}}">
+                <input type="hidden" name="acknowledged" value="true">
+                <div class="form-group"><label><input type="checkbox" name="recovery_keys_saved" required> {{t .Lang "user_security.recovery_codes_saved"}}</label></div>
+                <button class="btn btn-primary" type="submit">{{t .Lang "user_security.continue"}}</button>
+            </form>
+        </section>
+    </section>
+</article>
+{{end}}

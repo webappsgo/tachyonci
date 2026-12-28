@@ -1,0 +1,48 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_security_reports_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_security_reports_page.lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="security-report-list">
+        <h2 id="security-report-list">{{t .Lang "admin_security_reports_page.queue"}}</h2>
+        <form method="get" action="{{ path "/server/" .AdminPath "/security/reports" }}">
+            <label for="report-status-filter">{{t .Lang "admin_security_reports_page.filter_status"}}</label>
+            <select id="report-status-filter" name="status">
+                <option value="">{{t .Lang "admin_security_reports_page.all_statuses"}}</option>
+                <option value="received" {{if eq .FilterStatus "received"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_received"}}</option>
+                <option value="triaged" {{if eq .FilterStatus "triaged"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_triaged"}}</option>
+                <option value="confirmed" {{if eq .FilterStatus "confirmed"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_confirmed"}}</option>
+                <option value="patching" {{if eq .FilterStatus "patching"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_patching"}}</option>
+                <option value="disclosed" {{if eq .FilterStatus "disclosed"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_disclosed"}}</option>
+                <option value="wont_fix" {{if eq .FilterStatus "wont_fix"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_wont_fix"}}</option>
+            </select>
+            <label for="report-sort">{{t .Lang "admin_security_reports_page.sort_by"}}</label>
+            <select id="report-sort" name="sort">
+                <option value="created" {{if eq .SortBy "created"}}selected{{end}}>{{t .Lang "admin_security_reports_page.newest_first"}}</option>
+                <option value="severity" {{if eq .SortBy "severity"}}selected{{end}}>{{t .Lang "admin_security_reports_page.severity_sort"}}</option>
+                <option value="status" {{if eq .SortBy "status"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_sort"}}</option>
+                <option value="summary" {{if eq .SortBy "summary"}}selected{{end}}>{{t .Lang "admin_security_reports_page.summary_sort"}}</option>
+            </select>
+            <button type="submit">{{t .Lang "admin_security_reports_page.apply"}}</button>
+        </form>
+        {{if .Reports}}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th scope="col">{{t .Lang "admin_security_reports_page.tracking_id"}}</th><th scope="col">{{t .Lang "admin_security_reports_page.summary"}}</th><th scope="col">{{t .Lang "admin_security_reports_page.severity"}}</th><th scope="col">{{t .Lang "admin_security_reports_page.component"}}</th><th scope="col">{{t .Lang "admin_security_reports_page.status"}}</th><th scope="col">{{t .Lang "admin_security_reports_page.received"}}</th></tr></thead>
+                <tbody>
+                    {{range .Reports}}
+                    <tr>
+                        <td><a href="{{ path "/server/" $.AdminPath "/security/reports/" .TrackingID }}">{{.TrackingID}}</a></td>
+                        <td>{{.Submission.Summary}}</td><td>{{t $.Lang (printf "admin_security_reports_page.severity_%s" .Severity)}}</td><td>{{.Component}}</td><td>{{t $.Lang (printf "admin_security_reports_page.status_%s" .Status)}}</td><td>{{formatTime .CreatedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        <p>{{t .Lang "admin_security_reports_page.empty"}}</p>
+        {{end}}
+    </section>
+</div>
+{{end}}

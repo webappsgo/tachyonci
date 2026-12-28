@@ -1,0 +1,51 @@
+{{define "content"}}
+<article class="container container-md">
+  <header class="page-header">
+    <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/settings" }}">{{t .Lang "user_settings_pages.account_title"}}</a></nav>
+    <h1 class="page-title">{{t .Lang "user_email_settings_page.title"}}</h1>
+  </header>
+  {{if .Notice}}<p class="alert alert-success" role="status">{{t .Lang .Notice}}</p>{{end}}
+  {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+  <section class="section-card" aria-labelledby="account-email-heading">
+    <h2 id="account-email-heading">{{t .Lang "user_email_settings_page.account_email"}}</h2>
+    <p>{{.AccountEmail}} — {{if .AccountVerified}}{{t .Lang "user_email_settings_page.verified"}}{{else}}{{t .Lang "user_email_settings_page.not_verified"}}{{end}}</p>
+    {{if .PendingAccountEmail}}<p role="status">{{tf .Lang "user_email_settings_page.pending_account" "email" .PendingAccountEmail}}</p>{{end}}
+    <p>{{t .Lang "user_email_settings_page.account_reasons"}}</p>
+    <form action="{{ path "/users/settings/email/account" }}" method="post" data-passkey-challenge-url="{{path "/api/" .APIVersion "/users/reauthenticate/passkey/challenge"}}">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="account-email">{{t .Lang "user_email_settings_page.new_account_email"}}</label>
+      <input class="input" id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="account-email-password">{{t .Lang "user_email_settings_page.current_password"}}</label>
+      <input class="input" id="account-email-password" name="current_password" type="password" autocomplete="current-password" required>
+      <label for="account-email-totp">{{t .Lang "user_email_settings_page.authenticator_code"}}</label>
+      <input class="input" id="account-email-totp" name="totp_code" inputmode="numeric" autocomplete="one-time-code">
+      <p id="account-email-passkey-error" class="alert alert-error" role="alert" hidden></p>
+      <input type="hidden" name="passkey_challenge_id" id="account-email-passkey-challenge" value="">
+      <input type="hidden" name="passkey_proof" id="account-email-passkey-proof" value="">
+      <button class="btn btn-primary" type="submit">{{t .Lang "user_email_settings_page.send_link"}}</button>
+    </form>
+  </section>
+  <section class="section-card" aria-labelledby="notification-email-heading">
+    <h2 id="notification-email-heading">{{t .Lang "user_email_settings_page.notification_email"}}</h2>
+    <p>{{if .NotificationEmail}}{{.NotificationEmail}} — {{if .NotificationVerified}}{{t .Lang "user_email_settings_page.verified"}}{{else}}{{t .Lang "user_email_settings_page.not_verified"}}{{end}}{{else}}{{t .Lang "user_email_settings_page.uses_account_email"}}{{end}}</p>
+    {{if .PendingNotifyEmail}}<p role="status">{{tf .Lang "user_email_settings_page.pending_notification" "email" .PendingNotifyEmail}}</p>{{end}}
+    <p>{{t .Lang "user_email_settings_page.general_notifications"}} {{t .Lang "user_email_settings_page.security_account_email"}}</p>
+    <form action="{{ path "/users/settings/email/notification" }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label for="notification-email">{{t .Lang "user_email_settings_page.notification_email"}}</label>
+      <input class="input" id="notification-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      <button class="btn btn-primary" type="submit">{{t .Lang "user_email_settings_page.send_link"}}</button>
+    </form>
+    <form action="{{ path "/users/settings/email/notification/remove" }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <button class="btn btn-secondary" type="submit">{{t .Lang "user_email_settings_page.remove_notification_email"}}</button>
+    </form>
+    <form action="{{ path "/users/settings/email/use-account" }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <label><input type="checkbox" name="use_account_email" value="on" {{if .UseAccountEmail}}checked{{end}}> {{t .Lang "user_email_settings_page.use_account_for_all"}}</label>
+      <button class="btn btn-secondary" type="submit">{{t .Lang "user_email_settings_page.save_notification_preference"}}</button>
+    </form>
+  </section>
+</article>
+
+{{end}}

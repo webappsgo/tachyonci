@@ -1,0 +1,14 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="verification-title" class="page-title">{{t .Lang "email_verification.title"}}</h1>
+    </header>
+    <section class="section-card" aria-labelledby="verification-form-title">
+        <h2 id="verification-form-title">{{t .Lang "email_verification.confirm"}}</h2>
+        {{if .Message}}<p class="alert alert-info" role="status">{{.Message}}</p>{{end}}
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        {{if .Token}}<form action="{{ path .CurrentPath }}" method="post"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-primary" type="submit">{{t .Lang "email_verification.confirm"}}</button></form>{{end}}
+        <p><a href="{{ path "/server/auth/login" }}">{{t .Lang "email_verification.continue_sign_in"}}</a></p>
+    </section>
+</div>
+{{end}}

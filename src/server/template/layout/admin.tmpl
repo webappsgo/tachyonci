@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}" dir="{{.Dir}}" class="theme-{{.Theme}}" data-font-size="{{.FontSize}}" data-reduce-motion="{{.ReduceMotion}}">
+<head>
+    {{template "head" .}}
+</head>
+<body class="{{if .MaintenanceShell}}page-admin-maintenance{{else}}page-admin-panel{{end}}">
+    <a class="skip-link" href="#main-content">{{t .Lang "public_nav.skip_main"}}</a>
+    {{if not .MaintenanceShell}}
+    <a class="skip-link" href="#admin-nav">{{t .Lang "public_nav.skip_navigation"}}</a>
+    {{template "announcements" .}}
+    <div class="banner-dock" id="banner-dock" aria-live="polite" data-update-available="{{t .Lang "update.available"}}" data-update-now="{{t .Lang "update.now"}}" data-update-later="{{t .Lang "update.later"}}"></div>
+    <input class="admin-nav-checkbox" id="admin-nav-toggle" type="checkbox" aria-label="{{t .Lang "public_nav.admin_navigation"}}">
+    {{template "admin-header" .}}
+    {{else}}
+    <header class="admin-header admin-maintenance-header">
+        <a class="admin-brand" href="{{path "/server/" .AdminPath}}">{{.SiteName}}</a>
+        <span class="badge badge-warning admin-maintenance-status" role="status">{{t .Lang "admin.dashboard_page.status_maintenance"}}</span>
+    </header>
+    {{end}}
+    <div class="admin-layout{{if .MaintenanceShell}} admin-maintenance-layout{{end}}">
+        {{if not .MaintenanceShell}}
+        {{template "admin-sidebar" .}}
+        {{end}}
+        <main id="main-content" class="site-main">
+            {{if not .MaintenanceShell}}
+            {{if .UpdateNoticeVersion}}
+            <aside class="alert alert-info" role="status" aria-label="{{t .Lang "update.available"}}">
+                {{tf .Lang "public_nav.update_notice" "version" .UpdateNoticeVersion}} <a href="{{ path "/server/" .AdminPath "/updates" }}">{{t .Lang "public_nav.review_update"}}</a>.
+            </aside>
+            {{end}}
+            {{end}}
+            {{template "content" .}}
+        </main>
+    </div>
+    {{if not .MaintenanceShell}}
+    <label class="admin-nav-scrim" for="admin-nav-toggle"></label>
+    {{end}}
+    {{template "admin-footer" .}}
+    {{if not .MaintenanceShell}}
+    {{template "toast" .}}
+    {{.TrackingNoscriptHTML}}
+    {{template "scripts" .}}
+    {{end}}
+</body>
+</html>

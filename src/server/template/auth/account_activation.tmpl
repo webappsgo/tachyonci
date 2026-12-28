@@ -1,0 +1,27 @@
+{{define "content"}}
+<article class="container container-sm">
+    <header class="page-header">
+        <h1 id="activation-title" class="page-title">{{t .Lang "account_activation.title"}}</h1>
+    </header>
+    <section class="section-card" aria-labelledby="activation-form-title">
+        <h2 id="activation-form-title">{{t .Lang "account_activation.password"}}</h2>
+        {{if .Message}}<p class="alert alert-info" role="status">{{.Message}}</p>{{end}}
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        {{if .Message}}
+        <p><a href="{{ path "/server/auth/login" }}">{{t .Lang "account_activation.continue_sign_in"}}</a></p>
+        {{else if .Token}}
+        <p>{{t .Lang "account_activation.set_password"}} {{.Username}} ({{.Email}}).</p>
+        <form action="{{ path "/server/auth/activate/" .Token }}" method="post" autocomplete="on">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="activation-password">{{t .Lang "account_activation.password"}}</label>
+                <input class="input" id="activation-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "account_activation.activate"}}</button>
+        </form>
+        {{else}}
+        <p>{{t .Lang "account_activation.error_invalid"}}</p>
+        {{end}}
+    </section>
+</article>
+{{end}}

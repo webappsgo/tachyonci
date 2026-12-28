@@ -1,0 +1,27 @@
+{{define "content"}}
+<div class="container stack">
+    <header class="page-header page-header--hero text-center stack">
+        <h1 class="page-title">{{.SiteName}}</h1>
+        <p class="page-lead">{{.Tagline}}</p>
+    </header>
+    {{range .Sections}}
+    {{$sectionID := .ID}}
+    <section class="stack" id="homepage-section-{{.ID}}" aria-labelledby="homepage-section-title-{{.ID}}">
+        <h2 class="text-center" id="homepage-section-title-{{.ID}}">{{.Title}}</h2>
+        {{if .Description}}<p class="text-muted">{{.Description}}</p>{{end}}
+        {{if .Items}}
+        <ul class="hub-list grid">
+            {{range .Items}}
+            <li class="hub-item">
+                    <a class="hub-link" id="homepage-item-{{$sectionID}}-{{.ID}}" href="{{path .URL}}">
+                    <span class="hub-title">{{.Label}}</span>
+                    <span class="hub-desc">{{.Description}}</span>
+                </a>
+            </li>
+            {{end}}
+        </ul>
+        {{end}}
+    </section>
+    {{end}}
+</div>
+{{end}}

@@ -1,0 +1,69 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{t .Lang "admin_roles.lead"}}</p>
+    </header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Lang .Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+    {{if .Edit}}
+    <section class="section-card" aria-labelledby="edit-role-heading">
+        <h2 id="edit-role-heading">{{t .Lang "admin_roles.edit_title"}}</h2>
+        {{if .Role.Builtin}}<p class="text-muted">{{t .Lang "admin_roles.builtin_locked"}}</p>{{end}}
+        <form method="post" action="{{path "/server/" .AdminPath "/users/roles/" .RoleID}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="role-name">{{t .Lang "admin_roles.name"}}</label>
+            <input class="input" id="role-name" name="name" value="{{.Role.Name}}" maxlength="64" required{{if .Role.Builtin}} readonly{{end}}>
+            <fieldset>
+                <legend>{{t .Lang "admin_roles.permissions"}}</legend>
+                {{range .Permissions}}
+                <label><input type="checkbox" name="permissions" value="{{.Name}}" {{if .Checked}}checked{{end}}{{if .Locked}} disabled{{end}}> {{t $.Lang (printf "admin_roles.permission_%s" .Name)}}</label>
+                {{end}}
+            </fieldset>
+            {{if not .Role.Builtin}}<button class="btn btn-primary" type="submit">{{t .Lang "admin_roles.save"}}</button>{{end}}
+        </form>
+    </section>
+    {{if not .Role.Builtin}}
+    <section class="section-card" aria-labelledby="delete-role-heading">
+        <h2 id="delete-role-heading">{{t .Lang "admin_roles.delete_title"}}</h2>
+        <p>{{t .Lang "admin_roles.delete_reassign"}}</p>
+        <form method="post" action="{{path "/server/" .AdminPath "/users/roles/" .RoleID "/delete"}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="role-confirm">{{tf .Lang "admin_roles.confirm_name" "name" .Role.Name}}</label>
+            <input class="input" id="role-confirm" name="confirm" autocomplete="off" required>
+            <label for="role-replacement">{{t .Lang "admin_roles.replacement"}}</label>
+            <select class="input" id="role-replacement" name="replacement_role_id" required>
+                {{range .Roles}}{{if ne .ID $.RoleID}}<option value="{{.ID}}">{{.Name}}</option>{{end}}{{end}}
+            </select>
+            <button class="btn btn-danger" type="submit">{{t .Lang "admin_roles.delete"}}</button>
+        </form>
+    </section>
+    {{end}}
+    {{else}}
+    <section class="section-card" aria-labelledby="role-create-heading">
+        <h2 id="role-create-heading">{{t .Lang "admin_roles.create_title"}}</h2>
+        <form method="post" action="{{path "/server/" .AdminPath "/users/roles"}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="role-name">{{t .Lang "admin_roles.name"}}</label>
+            <input class="input" id="role-name" name="name" maxlength="64" pattern="[a-z][a-z0-9-]*" required>
+            <fieldset>
+                <legend>{{t .Lang "admin_roles.permissions"}}</legend>
+                {{range .Permissions}}
+                <label><input type="checkbox" name="permissions" value="{{.Name}}" {{if .Checked}}checked{{end}}> {{t $.Lang (printf "admin_roles.permission_%s" .Name)}}</label>
+                {{end}}
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin_roles.create"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="roles-heading">
+        <h2 id="roles-heading">{{t .Lang "admin_roles.list_title"}}</h2>
+        <div class="table-wrapper"><table class="data-table">
+            <thead><tr><th scope="col">{{t .Lang "admin_roles.name"}}</th><th scope="col">{{t .Lang "admin_roles.permissions"}}</th><th scope="col">{{t .Lang "admin_roles.kind"}}</th><th scope="col">{{t .Lang "admin_roles.action"}}</th></tr></thead>
+            <tbody>{{range .Roles}}
+                <tr><th scope="row">{{.Name}}</th><td>{{range $index, $permission := .Permissions}}{{if $index}}, {{end}}{{t $.Lang (printf "admin_roles.permission_%s" $permission)}}{{end}}</td><td>{{if .Builtin}}{{t $.Lang "admin_roles.builtin"}}{{else}}{{t $.Lang "admin_roles.custom"}}{{end}}</td><td><a href="{{path "/server/" $.AdminPath "/users/roles/" .ID}}">{{t $.Lang "admin_roles.edit"}}</a></td></tr>
+            {{end}}</tbody>
+        </table></div>
+    </section>
+    {{end}}
+</div>
+{{end}}

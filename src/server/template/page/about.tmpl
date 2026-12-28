@@ -1,0 +1,48 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{.Title}}</h1>
+        {{if .Tagline}}<p class="page-lead">{{.Tagline}}</p>{{end}}
+    </header>
+
+    <section class="section-card" aria-labelledby="about-description">
+        <h2 id="about-description">{{t .Lang "about.description_title"}}</h2>
+        {{if .Description}}<p>{{.Description}}</p>{{else}}<p>{{t .Lang "about.description"}}</p>{{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="about-capabilities">
+        <h2 id="about-capabilities">{{t .Lang "about.features_title"}}</h2>
+        <ul>
+            <li>{{t .Lang "about.feature_projects"}}</li>
+            <li>{{t .Lang "about.feature_builds"}}</li>
+            <li>{{t .Lang "about.feature_security"}}</li>
+        </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="about-version">
+        <h2 id="about-version">{{t .Lang "about.version_title"}}</h2>
+        <p>{{.Version}}{{if .BuildDate}} ({{.BuildDate}}){{end}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="about-links">
+        <h2 id="about-links">{{t .Lang "about.links_title"}}</h2>
+        <ul>
+            <li><a href="https://github.com/webappsgo/tachyonci">{{t .Lang "about.source_link"}}</a></li>
+            {{if .OfficialSite}}<li><a href="{{.OfficialSite}}">{{t .Lang "about.website_link"}}</a></li>{{end}}
+            <li><a href="{{ path "/server/help" }}">{{t .Lang "about.help_link"}}</a></li>
+        </ul>
+    </section>
+
+    <section class="section-card" aria-labelledby="about-license">
+        <h2 id="about-license">{{t .Lang "about.attribution_title"}}</h2>
+        <p>{{t .Lang "about.license_prefix"}} <a href="https://github.com/webappsgo/tachyonci/blob/main/LICENSE.md">{{t .Lang "about.license_name"}}</a>.</p>
+        <p><a href="https://db-ip.com/">{{t .Lang "about.ip_attribution"}}</a></p>
+    </section>
+    {{if .OperatorContent}}
+    <section class="section-card" aria-labelledby="about-operator-content">
+        <h2 id="about-operator-content">{{t .Lang "about.additional_information"}}</h2>
+        <div>{{.OperatorContent}}</div>
+    </section>
+    {{end}}
+</div>
+{{end}}

@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "admin_security_pages.fail2ban_title"}}</h1>
+    <p class="page-lead">{{t .Lang "admin_security_pages.fail2ban_lead"}}</p>
+  </header>
+  <div class="stack">
+    {{if .Error}}
+    <div class="alert alert-error" role="alert">{{.Error}}</div>
+    {{else}}
+    <p class="alert alert-info" role="note">{{t .Lang "admin_security_pages.fail2ban_install_note"}}</p>
+    <section class="section-card stack" aria-labelledby="fail2ban-filter-heading">
+      <h2 id="fail2ban-filter-heading">{{t .Lang "admin_security_pages.filter_heading"}}</h2>
+      <p><code>{{.Filter.File}}</code> · <code>{{.Filter.InstallTo}}</code></p>
+      <pre class="code-block" tabindex="0"><code id="fail2ban-filter-content">{{.Filter.Content}}</code></pre>
+      <button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="fail2ban-filter-content">{{t .Lang "admin_security_pages.copy"}}</button>
+      <a class="btn btn-secondary" href="{{path "/server/" .AdminPath "/logs/security/fail2ban/download?part=filter"}}">{{t .Lang "admin_security_pages.download"}}</a>
+    </section>
+    <section class="section-card stack" aria-labelledby="fail2ban-jail-heading">
+      <h2 id="fail2ban-jail-heading">{{t .Lang "admin_security_pages.jail_heading"}}</h2>
+      <p><code>{{.Jail.File}}</code> · <code>{{.Jail.InstallTo}}</code></p>
+      <pre class="code-block" tabindex="0"><code id="fail2ban-jail-content">{{.Jail.Content}}</code></pre>
+      <button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="fail2ban-jail-content">{{t .Lang "admin_security_pages.copy"}}</button>
+      <a class="btn btn-secondary" href="{{path "/server/" .AdminPath "/logs/security/fail2ban/download?part=jail"}}">{{t .Lang "admin_security_pages.download"}}</a>
+    </section>
+    {{end}}
+  </div>
+</div>
+{{end}}

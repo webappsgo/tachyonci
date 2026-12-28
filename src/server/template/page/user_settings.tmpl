@@ -1,0 +1,49 @@
+{{define "content"}}
+<article class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "user_settings_pages.account_title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_settings_pages.account_lead"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+    {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "user_settings_pages.saved"}}</p>{{end}}
+    <form action="{{ path "/users/settings" }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <section class="section-card" aria-labelledby="account-settings-title">
+            <h2 id="account-settings-title">{{t .Lang "user_settings_pages.profile"}}</h2>
+            <label for="settings-display-name">{{t .Lang "user_settings_pages.display_name"}}</label>
+            <input id="settings-display-name" name="display_name" type="text" maxlength="100" value="{{.Settings.DisplayName}}">
+            <label for="settings-bio">{{t .Lang "user_settings_pages.bio"}}</label>
+            <textarea id="settings-bio" name="bio" maxlength="500" rows="4">{{.Settings.Bio}}</textarea>
+            <label for="settings-location">{{t .Lang "user_settings_pages.location"}}</label>
+            <input id="settings-location" name="location" type="text" maxlength="255" value="{{.Settings.Location}}">
+            <label for="settings-website">{{t .Lang "user_settings_pages.website"}}</label>
+            <input id="settings-website" name="website" type="url" placeholder="https://example.com" value="{{.Settings.Website}}">
+            <label for="settings-timezone">{{t .Lang "user_settings_pages.timezone"}}</label>
+            <input id="settings-timezone" name="timezone" type="text" list="settings-timezones" placeholder="{{t .Lang "user_settings_pages.timezone_auto"}}" value="{{.Settings.Timezone}}">
+            <datalist id="settings-timezones">
+                <option value="America/New_York">
+                <option value="America/Chicago">
+                <option value="America/Denver">
+                <option value="America/Los_Angeles">
+                <option value="Europe/London">
+                <option value="Europe/Paris">
+                <option value="Asia/Tokyo">
+                <option value="UTC">
+            </datalist>
+            <p>{{t .Lang "user_settings_pages.timezone_note"}}</p>
+        </section>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_settings_pages.save"}}</button>
+        </div>
+    </form>
+    <nav aria-label="{{t .Lang "user_settings_pages.nav_label"}}">
+        <a href="{{ path "/users/settings/privacy" }}">{{t .Lang "user_settings_pages.privacy_nav"}}</a>
+        <a href="{{ path "/users/settings/appearance" }}">{{t .Lang "user_settings_pages.appearance_nav"}}</a>
+        <a href="{{ path "/users/settings/notifications" }}">{{t .Lang "user_settings_pages.notifications_nav"}}</a>
+        <a href="{{ path "/users/settings/email" }}">{{t .Lang "user_settings_pages.email_nav"}}</a>
+        <a href="{{ path "/users/security" }}">{{t .Lang "user_settings_pages.security_nav"}}</a>
+        <a href="{{ path "/users/consents" }}">{{t .Lang "user_settings_pages.consents_nav"}}</a>
+        <a href="{{ path "/users/tokens" }}">{{t .Lang "user_settings_pages.tokens_nav"}}</a>
+    </nav>
+</article>
+{{end}}

@@ -1,0 +1,51 @@
+{{define "content"}}
+<article class="container container-md">
+    <header class="page-header">
+        <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/settings" }}">{{t .Lang "user_settings_pages.account_title"}}</a></nav>
+        <h1 class="page-title">{{t .Lang "user_settings_pages.appearance_title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_settings_pages.appearance_lead"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+    {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "user_settings_pages.saved"}}</p>{{end}}
+    <form action="{{ path "/users/settings/appearance" }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <section class="section-card" aria-labelledby="appearance-settings-title">
+            <h2 id="appearance-settings-title">{{t .Lang "user_settings_pages.display"}}</h2>
+            <label for="settings-theme">{{t .Lang "user_settings_pages.theme"}}</label>
+            <select id="settings-theme" name="theme">
+                <option value="dark" {{if eq .Settings.Theme "dark"}}selected{{end}}>{{t .Lang "user_settings_pages.dark"}}</option>
+                <option value="light" {{if eq .Settings.Theme "light"}}selected{{end}}>{{t .Lang "user_settings_pages.light"}}</option>
+                <option value="auto" {{if eq .Settings.Theme "auto"}}selected{{end}}>{{t .Lang "user_settings_pages.automatic"}}</option>
+            </select>
+            <label for="settings-font-size">{{t .Lang "user_settings_pages.font_size"}}</label>
+            <select id="settings-font-size" name="font_size">
+                <option value="small" {{if eq .Settings.FontSize "small"}}selected{{end}}>{{t .Lang "user_settings_pages.small"}}</option>
+                <option value="medium" {{if eq .Settings.FontSize "medium"}}selected{{end}}>{{t .Lang "user_settings_pages.medium"}}</option>
+                <option value="large" {{if eq .Settings.FontSize "large"}}selected{{end}}>{{t .Lang "user_settings_pages.large"}}</option>
+            </select>
+            <label for="settings-date-format">{{t .Lang "user_settings_pages.date_format"}}</label>
+            <select id="settings-date-format" name="date_format">
+                <option value="auto" {{if eq .Settings.DateFormat "auto"}}selected{{end}}>{{t .Lang "user_settings_pages.automatic"}}</option>
+                <option value="YYYY-MM-DD" {{if eq .Settings.DateFormat "YYYY-MM-DD"}}selected{{end}}>YYYY-MM-DD</option>
+                <option value="MM/DD/YYYY" {{if eq .Settings.DateFormat "MM/DD/YYYY"}}selected{{end}}>MM/DD/YYYY</option>
+                <option value="DD/MM/YYYY" {{if eq .Settings.DateFormat "DD/MM/YYYY"}}selected{{end}}>DD/MM/YYYY</option>
+            </select>
+            <label for="settings-time-format">{{t .Lang "user_settings_pages.time_format"}}</label>
+            <select id="settings-time-format" name="time_format">
+                <option value="auto" {{if eq .Settings.TimeFormat "auto"}}selected{{end}}>{{t .Lang "user_settings_pages.automatic"}}</option>
+                <option value="12h" {{if eq .Settings.TimeFormat "12h"}}selected{{end}}>{{t .Lang "user_settings_pages.twelve_hour"}}</option>
+                <option value="24h" {{if eq .Settings.TimeFormat "24h"}}selected{{end}}>{{t .Lang "user_settings_pages.twenty_four_hour"}}</option>
+            </select>
+            <label><input type="checkbox" name="reduce_motion" {{if .Settings.ReduceMotion}}checked{{end}}> {{t .Lang "user_settings_pages.reduce_motion"}}</label>
+            <p>{{t .Lang "user_settings_pages.motion_note"}}</p>
+        </section>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_settings_pages.save"}}</button>
+        </div>
+    </form>
+    <nav aria-label="{{t .Lang "user_settings_pages.nav_label"}}">
+        <a href="{{ path "/users/settings" }}">{{t .Lang "user_settings_pages.account_title"}}</a>
+        <a href="{{ path "/users/settings/privacy" }}">{{t .Lang "user_settings_pages.privacy_nav"}}</a>
+    </nav>
+</article>
+{{end}}

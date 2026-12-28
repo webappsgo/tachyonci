@@ -1,0 +1,51 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin.ssl.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin.ssl.description"}}</p>
+    </header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    <section class="section-card" aria-labelledby="ssl-status">
+        <h2 id="ssl-status">{{t .Lang "admin.ssl.certificate_status"}}</h2>
+        <dl>
+            <dt>{{t .Lang "admin.ssl.source"}}</dt><dd>{{if eq .Settings.CertificateSource "system"}}{{t .Lang "admin.ssl.source_system"}}{{else if eq .Settings.CertificateSource "app"}}{{t .Lang "admin.ssl.source_letsencrypt"}}{{else if eq .Settings.CertificateSource "user"}}{{t .Lang "admin.ssl.source_user"}}{{else}}{{t .Lang "admin.ssl.source_none"}}{{end}}</dd>
+            <dt>{{t .Lang "admin.ssl.expires"}}</dt><dd>{{if .Settings.ExpiresAt}}{{.Settings.ExpiresAt}}{{else}}{{t .Lang "admin.ssl.unavailable"}}{{end}}</dd>
+            <dt>{{t .Lang "admin.ssl.last_attempt"}}</dt><dd>{{if .Settings.LastAttemptAt}}{{.Settings.LastAttemptAt}}{{else}}{{t .Lang "admin.ssl.no_recorded_attempt"}}{{end}}</dd>
+            <dt>{{t .Lang "admin.ssl.last_error"}}</dt><dd>{{if .Settings.LastErrorCode}}{{.Settings.LastErrorCode}}{{else}}{{t .Lang "admin.ssl.none"}}{{end}}</dd>
+        </dl>
+    </section>
+    <section class="section-card" aria-labelledby="ssl-config">
+        <h2 id="ssl-config">{{t .Lang "admin.ssl.listener_settings"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/ssl" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label><input type="checkbox" name="enabled" {{if .Settings.Enabled}}checked{{end}}> {{t .Lang "admin.ssl.enable_https"}}</label></div>
+            <div class="form-group"><label for="ssl-domains">{{t .Lang "admin.ssl.server_domains"}}</label><input class="input" id="ssl-domains" name="domains" value="{{range $i, $domain := .Settings.Domains}}{{if $i}}, {{end}}{{$domain}}{{end}}" maxlength="2048" required><small>{{t .Lang "admin.ssl.domains_help"}}</small></div>
+            <div class="form-group"><label><input type="checkbox" name="letsencrypt_enabled" {{if .Settings.LetsEncrypt.Enabled}}checked{{end}}> {{t .Lang "admin.ssl.manage_letsencrypt"}}</label></div>
+            <div class="form-group"><label for="ssl-email">{{t .Lang "admin.ssl.acme_account_email"}}</label><input class="input" id="ssl-email" name="email" type="email" value="{{.Settings.LetsEncrypt.Email}}" maxlength="320"></div>
+            <div class="form-group"><label for="ssl-challenge">{{t .Lang "admin.ssl.challenge"}}</label><select class="input" id="ssl-challenge" name="challenge"><option value="http-01" {{if eq .Settings.LetsEncrypt.Challenge "http-01"}}selected{{end}}>{{t .Lang "admin.ssl.challenge_http"}}</option><option value="tls-alpn-01" {{if eq .Settings.LetsEncrypt.Challenge "tls-alpn-01"}}selected{{end}}>{{t .Lang "admin.ssl.challenge_tls_alpn"}}</option><option value="dns-01" {{if eq .Settings.LetsEncrypt.Challenge "dns-01"}}selected{{end}}>{{t .Lang "admin.ssl.challenge_dns"}}</option></select></div>
+            <div class="form-group"><label for="ssl-provider">{{t .Lang "admin.ssl.dns_provider"}}</label><select class="input" id="ssl-provider" name="dns_provider"><option value="">{{t .Lang "admin.ssl.select_provider"}}</option>{{range .Providers}}<option value="{{.}}" {{if eq $.Settings.LetsEncrypt.DNSProvider .}}selected{{end}}>{{.}}</option>{{end}}</select></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "admin.ssl.save_settings"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="dns-credentials">
+        <h2 id="dns-credentials">{{t .Lang "admin.ssl.dns_credentials"}}</h2>
+        <p>{{t .Lang "admin.ssl.credential_security"}}</p>
+        <form method="post" action="{{ path "/server/" .AdminPath "/ssl/dns-credentials" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        {{if .Settings.LetsEncrypt.DNSProvider}}{{if .CommonProvider}}{{range .CredentialNames}}<div class="form-group"><label for="ssl-credential-{{.}}">{{.}}</label><input class="input" id="ssl-credential-{{.}}" name="credential_{{.}}" type="password" maxlength="4096" autocomplete="new-password"></div>{{end}}{{else}}<p>{{t $.Lang "admin.ssl.provider_docs_help"}}</p><p><a href="{{$.ProviderDocsURL}}" rel="noopener noreferrer">{{t $.Lang "admin.ssl.provider_docs_link"}}</a></p>{{range .CredentialNames}}<div class="form-group"><label for="ssl-credential-{{.}}">{{.}}</label><input class="input" id="ssl-credential-{{.}}" name="credential_{{.}}" type="password" maxlength="4096" autocomplete="new-password"></div>{{end}}<div class="form-group"><label for="ssl-additional-credentials">{{t $.Lang "admin.ssl.additional_variables"}}</label><textarea class="input" id="ssl-additional-credentials" name="additional_credentials" rows="6" autocomplete="off" spellcheck="false" placeholder="{{t $.Lang "admin.ssl.additional_variables_placeholder"}}"></textarea><small>{{t $.Lang "admin.ssl.additional_variables_help"}}</small></div>{{end}}{{else}}<p>{{t .Lang "admin.ssl.select_provider_above"}}</p>{{end}}
+            <div class="form-group"><label><input type="checkbox" name="clear"> {{t .Lang "admin.ssl.clear_credentials"}}</label></div>
+            <div class="form-group"><label for="ssl-current-password">{{t .Lang "admin.ssl.current_password"}}</label><input class="input" id="ssl-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.ssl.save_dns_credentials"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="ssl-renew">
+        <h2 id="ssl-renew">{{t .Lang "admin.ssl.certificate_renewal"}}</h2>
+        <form method="post" action="{{ path "/server/" .AdminPath "/ssl/renew" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="renew">
+            <button class="btn btn-secondary" type="submit">{{t .Lang "admin.ssl.renew_now"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

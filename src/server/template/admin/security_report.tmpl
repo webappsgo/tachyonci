@@ -1,0 +1,65 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_security_reports_page.detail_title"}} {{.Report.TrackingID}}</h1>
+        <p class="page-lead">{{t .Lang "admin_security_reports_page.detail_lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="report-triage">
+        <h2 id="report-triage">{{t .Lang "admin_security_reports_page.triage"}}</h2>
+        {{if .Notice}}<p role="status">{{t .Lang .Notice}}</p>{{end}}
+        {{if .Error}}<p role="alert">{{t .Lang .Error}}</p>{{end}}
+        <dl>
+            <dt>{{t .Lang "admin_security_reports_page.status"}}</dt><dd>{{t .Lang (printf "admin_security_reports_page.status_%s" .Report.Status)}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.severity"}}</dt><dd>{{t .Lang (printf "admin_security_reports_page.severity_%s" .Report.Severity)}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.component"}}</dt><dd>{{.Report.Component}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.endpoint"}}</dt><dd>{{.Report.Submission.Endpoint}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.received"}}</dt><dd>{{formatTime .Report.CreatedAt .Lang .TimeZone .DateFormat .TimeFormat}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.version"}}</dt><dd>{{.Report.Version}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.commit"}}</dt><dd>{{.Report.CommitID}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.researcher"}}</dt><dd>{{.Report.Submission.Name}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.researcher_email"}}</dt><dd>{{.Report.Email}}</dd>
+            {{if .Report.ResearcherGPG}}<dt>{{t .Lang "admin_security_reports_page.public_key"}}</dt><dd><pre>{{.Report.ResearcherGPG}}</pre></dd>{{end}}
+            <dt>{{t .Lang "admin_security_reports_page.credit_preference"}}</dt><dd>{{.Report.Submission.CreditPreference}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.credit_handle"}}</dt><dd>{{.Report.Submission.CreditHandle}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.cve_requested"}}</dt><dd>{{.Report.Submission.CVERequested}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.disclosure_window"}}</dt><dd>{{.Report.Submission.DisclosureDays}} {{t .Lang "admin_security_reports_page.days"}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.expected_date"}}</dt><dd>{{.Report.DisclosureDate}}</dd>
+            <dt>{{t .Lang "admin_security_reports_page.researcher_update"}}</dt><dd>{{.Report.ResearcherComment}}</dd>
+        </dl>
+        <form method="post" action="{{ path "/server/" .AdminPath "/security/reports/" .Report.TrackingID }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="report-status">{{t .Lang "admin_security_reports_page.status"}}</label>
+            <select id="report-status" name="status" required>
+                <option value="received" {{if eq .Report.Status "received"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_received"}}</option>
+                <option value="triaged" {{if eq .Report.Status "triaged"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_triaged"}}</option>
+                <option value="confirmed" {{if eq .Report.Status "confirmed"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_confirmed"}}</option>
+                <option value="patching" {{if eq .Report.Status "patching"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_patching"}}</option>
+                <option value="disclosed" {{if eq .Report.Status "disclosed"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_disclosed"}}</option>
+                <option value="wont_fix" {{if eq .Report.Status "wont_fix"}}selected{{end}}>{{t .Lang "admin_security_reports_page.status_wont_fix"}}</option>
+            </select>
+            <label for="report-severity">{{t .Lang "admin_security_reports_page.severity"}}</label>
+            <select id="report-severity" name="severity" required>
+                <option value="critical" {{if eq .Report.Severity "critical"}}selected{{end}}>{{t .Lang "admin_security_reports_page.severity_critical"}}</option>
+                <option value="high" {{if eq .Report.Severity "high"}}selected{{end}}>{{t .Lang "admin_security_reports_page.severity_high"}}</option>
+                <option value="medium" {{if eq .Report.Severity "medium"}}selected{{end}}>{{t .Lang "admin_security_reports_page.severity_medium"}}</option>
+                <option value="low" {{if eq .Report.Severity "low"}}selected{{end}}>{{t .Lang "admin_security_reports_page.severity_low"}}</option>
+                <option value="informational" {{if eq .Report.Severity "informational"}}selected{{end}}>{{t .Lang "admin_security_reports_page.severity_informational"}}</option>
+            </select>
+            <label for="researcher-comment">{{t .Lang "admin_security_reports_page.researcher_update"}}</label>
+            <textarea id="researcher-comment" name="researcher_comment" maxlength="2000">{{.Report.ResearcherComment}}</textarea>
+            <label for="disclosure-date">{{t .Lang "admin_security_reports_page.expected_date"}}</label>
+            <input id="disclosure-date" type="date" name="disclosure_date" value="{{.Report.DisclosureDate}}">
+            <button type="submit">{{t .Lang "admin_security_reports_page.save_triage"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="report-content">
+        <h2 id="report-content">{{t .Lang "admin_security_reports_page.report_content"}}</h2>
+        <h3>{{t .Lang "admin_security_reports_page.summary"}}</h3><p>{{.Report.Submission.Summary}}</p>
+        <h3>{{t .Lang "admin_security_reports_page.reproduction"}}</h3><pre>{{.Report.Submission.Reproduction}}</pre>
+        <h3>{{t .Lang "admin_security_reports_page.impact"}}</h3><pre>{{.Report.Submission.Impact}}</pre>
+        {{if .Report.Submission.SuggestedFix}}<h3>{{t .Lang "admin_security_reports_page.suggested_fix"}}</h3><pre>{{.Report.Submission.SuggestedFix}}</pre>{{end}}
+        <h3>{{t .Lang "admin_security_reports_page.user_agent"}}</h3><pre>{{.Report.UserAgent}}</pre>
+    </section>
+    <p><a href="{{ path "/server/" .AdminPath "/security/reports" }}">{{t .Lang "admin_security_reports_page.return_to_list"}}</a></p>
+</div>
+{{end}}

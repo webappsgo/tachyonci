@@ -1139,10 +1139,11 @@ requests suppress tracking. `/server/tracking.js` is not cached and returns
 `security.allowlist` accepts IP addresses and CIDR ranges. Entries with
 empty descriptions display as `(no description)`. Invalid addresses and
 overly broad IPv4 prefixes (`/0` through `/7`) or IPv6 prefixes (`/0` through
-`/15`) are skipped with a warning. Duplicate and overlapping entries are
-preserved. The admin allowlist page manages entries stored in the database;
-YAML entries are refreshed from configuration at startup while administrator
-entries remain intact.
+`/15`) are skipped with a warning. Duplicate normalized CIDRs are listed once;
+overlapping CIDRs remain separate entries. Configuration entries are read-only
+and take precedence over a database row with the same normalized CIDR. The
+admin allowlist page manages administrator entries stored in the database;
+YAML entries are refreshed from configuration at startup.
 
 `proxy.trusted` accepts proxy IP addresses, CIDR ranges, or
 DNS names. Loopback, private, link-local, and the configured listen-address

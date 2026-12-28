@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "admin_tokens.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_tokens.lead"}}</p>
+    </header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    {{if .Issued}}
+    <section class="section-card" aria-labelledby="issued-token-heading">
+        <h2 id="issued-token-heading">{{t .Lang "admin_tokens.copy_heading"}}</h2>
+        <p>{{t .Lang "admin_tokens.copy_lead"}}</p>
+        <label for="issued-admin-token">{{t .Lang "admin_tokens.token_label"}}</label>
+        <input class="input api-token copy-value" id="issued-admin-token" type="text" readonly value="{{.Issued}}" autocomplete="off">
+        <button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="issued-admin-token">{{t .Lang "admin_tokens.copy_button"}}</button>
+        <span class="copy-status" aria-live="polite"></span>
+    </section>
+    {{end}}
+    <section class="section-card" aria-labelledby="create-token-heading">
+        <h2 id="create-token-heading">{{t .Lang "admin_tokens.profile_heading"}}</h2>
+        <p>{{t .Lang "admin_tokens.profile_hint"}}</p>
+    </section>
+    <section class="section-card" aria-labelledby="token-list-heading">
+        <h2 id="token-list-heading">{{t .Lang "admin_tokens.list_heading"}}</h2>
+        {{if .Tokens}}
+        <div class="table-wrapper"><table class="data-table">
+            <caption>{{t .Lang "admin_tokens.caption"}}</caption>
+            <thead><tr><th scope="col">{{t .Lang "admin_tokens.name"}}</th><th scope="col">{{t .Lang "admin_tokens.prefix"}}</th><th scope="col">{{t .Lang "admin_tokens.scope"}}</th><th scope="col">{{t .Lang "admin_tokens.expires"}}</th><th scope="col">{{t .Lang "admin_tokens.created"}}</th><th scope="col">{{t .Lang "admin_tokens.last_used"}}</th><th scope="col">{{t .Lang "admin_tokens.actions"}}</th></tr></thead>
+            <tbody>{{range .Tokens}}<tr>
+                <th scope="row">{{.Name}}</th><td><code>{{.Prefix}}…</code></td><td>{{.Scope}}</td><td>{{if .ExpiresAt}}{{.ExpiresAt.Format "2006-01-02 15:04 UTC"}}{{else}}{{t $.Lang "admin_tokens.never"}}{{end}}</td>
+                <td>{{.CreatedAt.Format "2006-01-02 15:04 UTC"}}</td>
+                <td>{{if .LastUsedAt}}{{.LastUsedAt.Format "2006-01-02 15:04 UTC"}}{{else}}{{t $.Lang "admin_tokens.never"}}{{end}}</td>
+                <td>
+                    <form method="post" action="{{ path "/server/" $.AdminPath "/security/tokens/" .ID "/rotate" }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t $.Lang "admin_tokens.rotate"}}</button></form>
+                    <form method="post" action="{{ path "/server/" $.AdminPath "/security/tokens/" .ID "/revoke" }}"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-danger" type="submit">{{t $.Lang "admin_tokens.revoke"}}</button></form>
+                </td>
+            </tr>{{end}}</tbody>
+        </table></div>
+        {{else}}<p class="empty-state">{{t .Lang "admin_tokens.empty"}}</p>{{end}}
+    </section>
+</div>
+{{end}}

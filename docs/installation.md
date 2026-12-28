@@ -106,6 +106,13 @@ The installer stops with an error if an old path is a symlink or both old and
 new directories exist; reconcile those paths before rerunning it. Review the
 installer and unit before using them on an existing machine.
 
+The system service starts with the privileges required for setup and then the
+binary drops to the dedicated `tachyonci` account. The unit sets `HOME` to
+`/var/lib/casapps/tachyonci`, which the installer assigns to that account.
+`ProtectSystem=true` leaves the required account-management paths writable;
+the unit lists the service data, configuration, cache, log, runtime, backup,
+and binary paths explicitly.
+
 ## macOS launchd and Windows services
 
 The repository includes `scripts/install-launchd.sh`,

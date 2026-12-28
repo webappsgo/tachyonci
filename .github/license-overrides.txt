@@ -1,0 +1,9 @@
+# module SPDX id maintainer review evidence and date
+github.com/alibabacloud-go/darabonba-array Apache-2.0 casjay reviewed upstream LICENSE, 2026-12-12
+github.com/alibabacloud-go/darabonba-encode-util Apache-2.0 casjay reviewed upstream LICENSE, 2026-12-12
+github.com/alibabacloud-go/darabonba-map Apache-2.0 casjay reviewed upstream LICENSE, 2026-12-12
+github.com/alibabacloud-go/darabonba-signature-util Apache-2.0 casjay reviewed upstream LICENSE, 2026-12-12
+github.com/alibabacloud-go/darabonba-string Apache-2.0 casjay reviewed upstream README.md license declaration, 2026-12-12
+github.com/alibabacloud-go/endpoint-util Apache-2.0 casjay reviewed upstream README.md license declaration, 2026-12-12
+modernc.org/mathutil BSD-3-Clause casjay reviewed module LICENSE, 2026-12-12
+github.com/tinylib/msgp MIT casjay reviewed upstream LICENSE and msgp/json.go Go Authors BSD-3-Clause notice, 2026-12-22

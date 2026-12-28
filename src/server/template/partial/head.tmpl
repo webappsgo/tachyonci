@@ -1,0 +1,82 @@
+{{define "head"}}
+{{/* MANDATORY PARTIAL - head.tmpl - <head> contents */}}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{if .Title}}{{.Title}}{{.TitleSeparator}}{{end}}{{.SiteName}}</title>
+<meta name="description" content="{{.Description}}">
+{{if .Keywords}}<meta name="keywords" content="{{.Keywords}}">{{end}}
+{{if .SEOAuthor}}<meta name="author" content="{{.SEOAuthor}}">{{end}}
+{{if .CanonicalURL}}<link rel="canonical" href="{{.CanonicalURL}}">{{end}}
+{{range $name, $content := .MetaTags}}<meta name="{{$name}}" content="{{$content}}">{{end}}
+{{range .VerificationMetaTags}}{{if .Name}}<meta name="{{.Name}}" content="{{.Content}}">{{else}}<meta property="{{.Property}}" content="{{.Content}}">{{end}}{{end}}
+{{if .OpenGraphEnabled}}
+<meta property="og:type" content="{{.OpenGraphType}}">
+<meta property="og:site_name" content="{{.OpenGraphSiteName}}">
+<meta property="og:title" content="{{if .Title}}{{.Title}}{{else}}{{.SiteName}}{{end}}">
+<meta property="og:description" content="{{.Description}}">
+{{if .CanonicalURL}}<meta property="og:url" content="{{.CanonicalURL}}">{{end}}
+{{if .OpenGraphImage}}<meta property="og:image" content="{{.OpenGraphImage}}">{{end}}
+{{end}}
+{{if .TwitterEnabled}}
+<meta name="twitter:card" content="{{.TwitterCard}}">
+{{if .TwitterHandle}}<meta name="twitter:site" content="{{.TwitterHandle}}">{{end}}
+<meta name="twitter:title" content="{{if .Title}}{{.Title}}{{else}}{{.SiteName}}{{end}}">
+<meta name="twitter:description" content="{{.Description}}">
+{{if .OpenGraphImage}}<meta name="twitter:image" content="{{.OpenGraphImage}}">{{end}}
+{{if .TwitterCreator}}<meta name="twitter:creator" content="{{.TwitterCreator}}">{{end}}
+{{end}}
+<meta name="theme-color" content="#000000">
+<meta name="build-stamp" content="{{.BuildStamp}}">
+<meta name="offline-variant" content="{{.OfflineVariant}}">
+<meta name="offline-title" content="{{t .Lang "offline.title"}}">
+<meta name="offline-heading" content="{{t .Lang "offline.heading"}}">
+<meta name="offline-message" content="{{t .Lang "offline.message"}}">
+<meta name="offline-unavailable-title" content="{{t .Lang "offline.unavailable_title"}}">
+<meta name="offline-unavailable-heading" content="{{t .Lang "offline.unavailable_heading"}}">
+<meta name="offline-unavailable-message" content="{{t .Lang "offline.unavailable_message"}}">
+<meta name="offline-reload" content="{{t .Lang "offline.reload"}}">
+<meta data-translation="pwa.update_unsaved" content="{{t .Lang "pwa.update_unsaved"}}">
+<meta data-translation="pwa.update_reload" content="{{t .Lang "pwa.update_reload"}}">
+<meta data-translation="user_security.js_browser_unsupported" content="{{t .Lang "user_security.js_browser_unsupported"}}">
+<meta data-translation="user_security.js_request_failed" content="{{t .Lang "user_security.js_request_failed"}}">
+<meta data-translation="user_security.js_registration_failed" content="{{t .Lang "user_security.js_registration_failed"}}">
+<meta data-translation="frontend.copy_success" content="{{t .Lang "frontend.copy_success"}}">
+<meta data-translation="frontend.copy_manual" content="{{t .Lang "frontend.copy_manual"}}">
+<meta data-translation="frontend.passkey_username_required" content="{{t .Lang "frontend.passkey_username_required"}}">
+<meta data-translation="frontend.passkey_signin_unavailable" content="{{t .Lang "frontend.passkey_signin_unavailable"}}">
+<meta data-translation="frontend.passkey_signin_failed" content="{{t .Lang "frontend.passkey_signin_failed"}}">
+<meta data-translation="frontend.passkey_verification_unavailable" content="{{t .Lang "frontend.passkey_verification_unavailable"}}">
+<meta data-translation="frontend.passkey_verification_failed" content="{{t .Lang "frontend.passkey_verification_failed"}}">
+<meta data-translation="frontend.passkey_registration_failed" content="{{t .Lang "frontend.passkey_registration_failed"}}">
+<meta data-translation="frontend.passkey_proof_prompt" content="{{t .Lang "frontend.passkey_proof_prompt"}}">
+<meta data-translation="frontend.modal_close" content="{{t .Lang "frontend.modal_close"}}">
+<meta data-translation="frontend.toast_dismiss" content="{{t .Lang "frontend.toast_dismiss"}}">
+<meta data-translation="frontend.consent_saved" content="{{t .Lang "frontend.consent_saved"}}">
+<meta data-translation="frontend.consent_save_failed" content="{{t .Lang "frontend.consent_save_failed"}}">
+<link rel="manifest" href="{{ path "/manifest.json" }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="{{.SiteName}}">
+<link rel="apple-touch-icon" href="{{asset "icons/icon-180.png"}}">
+<link rel="apple-touch-startup-image" href="{{asset "splash/iphone-1179x2556.png"}}" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="{{asset "splash/iphone-1284x2778.png"}}" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+{{if .NoIndex}}<meta name="robots" content="noindex,nofollow">{{else}}<meta name="robots" content="{{.Robots}}">{{end}}
+{{if .StructuredData}}<script type="application/ld+json">{{.StructuredData}}</script>{{end}}
+{{.TrackingHTML}}
+
+{{/* Route prefixes the operator can rename. Published here so the static
+     scripts never hardcode /api/v1 or /server/administration. */}}
+<meta name="api-version" content="{{.APIVersion}}">
+<meta name="admin-path" content="{{.AdminPath}}">
+<meta name="base-url" content="{{.BaseURL}}">
+
+{{/* Favicon */}}
+{{if .BrandingFavicon}}<link rel="icon" href="{{.BrandingFavicon}}">{{else}}<link rel="icon" type="image/x-icon" href="{{asset "images/favicon.ico"}}">{{end}}
+
+{{/* Stylesheets */}}
+<link rel="stylesheet" href="{{asset "css/common.css"}}">
+{{if .RuntimeCSS}}<link rel="stylesheet" href="{{ path (printf "/static/css/runtime.css?v=%s" .RuntimeCSSVersion) }}">{{end}}
+<link rel="stylesheet" href="{{asset "css/components.css"}}">
+{{if and .User .User.IsAdmin}}<link rel="stylesheet" href="{{asset "css/admin.css"}}">{{else}}<link rel="stylesheet" href="{{asset "css/public.css"}}">{{end}}
+{{range .ExtraStyles}}<link rel="stylesheet" href="{{asset .}}">{{end}}
+{{end}}

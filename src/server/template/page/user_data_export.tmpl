@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "user_data_pages.export_title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_data_pages.export_lead"}}</p>
+    </header>
+    <section class="section-card" aria-labelledby="export-request">
+        <h2 id="export-request">{{t .Lang "user_data_pages.export_heading"}}</h2>
+        <p>{{t .Lang "user_data_pages.export_details"}}</p>
+        <form method="post" action="{{ path "/users/data/export" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="export-password">{{t .Lang "user_data_pages.password"}}</label>
+                <input class="input" id="export-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <div class="form-group">
+                <label for="export-totp">{{t .Lang "user_data_pages.second_factor"}}</label>
+                <input class="input" id="export-totp" name="totp_code" type="text" autocomplete="one-time-code">
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_data_pages.export_submit"}}</button>
+        </form>
+        <p><a href="{{ path "/users/consents" }}">{{t .Lang "user_data_pages.consent_link"}}</a></p>
+    </section>
+</div>
+{{end}}

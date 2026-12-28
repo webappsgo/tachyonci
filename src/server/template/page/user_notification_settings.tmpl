@@ -1,0 +1,29 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/settings" }}">{{t .Lang "user_settings_pages.account_title"}}</a></nav>
+    <h1 class="page-title">{{t .Lang "user_notification_settings.title"}}</h1>
+    <p class="page-lead">{{t .Lang "user_notification_settings.description"}}</p>
+  </header>
+  {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "user_notification_settings.saved"}}</p>{{end}}
+  <section class="section-card" aria-labelledby="notification-settings-form-heading">
+  <h2 id="notification-settings-form-heading">{{t .Lang "user_notification_settings.save"}}</h2>
+  <form action="{{ path "/users/settings/notifications" }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <div class="table-wrapper"><table class="data-table">
+      <thead><tr><th scope="col">{{t .Lang "user_notification_settings.event"}}</th><th scope="col">{{t .Lang "user_notification_settings.webui"}}</th><th scope="col">{{t .Lang "user_notification_settings.email"}}</th></tr></thead>
+      <tbody>
+      {{range .Rows}}
+        <tr>
+          <th scope="row">{{t $.Lang .Label}}{{if .Required}} <span>({{t $.Lang "user_notification_settings.required"}})</span>{{end}}</th>
+          <td><input type="checkbox" aria-label="{{tf $.Lang "user_notification_settings.webui_event" "event" (t $.Lang .Label)}}" name="webui_{{.Event}}" {{if .WebUI}}checked{{end}} {{if .Required}}disabled{{end}}></td>
+          <td>{{if .EmailAvailable}}<input type="checkbox" aria-label="{{tf $.Lang "user_notification_settings.email_event" "event" (t $.Lang .Label)}}" name="email_{{.Event}}" {{if .Email}}checked{{end}} {{if .Required}}disabled{{end}}>{{else}}—{{end}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit">{{t .Lang "user_notification_settings.save"}}</button>
+  </form>
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,317 @@
+name: Docker Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+    tags:
+      - 'v*'
+      - 'V*'
+      - '*.*.*'
+      - '*-beta'
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ gitea.ref }}-${{ gitea.event_name }}
+  cancel-in-progress: ${{ gitea.ref == 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_NAME: tachyonci
+  REGISTRY_HOST: ${{ gitea.server_url }}
+
+jobs:
+  build-standard:
+    if: gitea.event_name != 'schedule'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Normalize registry host
+        id: registry
+        env:
+          REGISTRY_URL: ${{ env.REGISTRY_HOST }}
+        run: |
+          REGISTRY_HOST="${REGISTRY_URL#https://}"
+          REGISTRY_HOST="${REGISTRY_HOST#http://}"
+          printf 'REGISTRY_HOST=%s\n' "$REGISTRY_HOST" >> "$GITEA_ENV"
+          printf 'registry_host=%s\n' "$REGISTRY_HOST" >> "$GITEA_OUTPUT"
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
+        with:
+          registry: ${{ steps.registry.outputs.registry_host }}
+          username: ${{ gitea.actor }}
+          password: ${{ secrets.GITEA_TOKEN }}
+
+      - name: Set build info
+        id: build_info
+        env:
+          REPOSITORY: ${{ gitea.repository }}
+          REF: ${{ gitea.ref }}
+          OFFICIAL_SITE_SECRET: ${{ secrets.OFFICIAL_SITE }}
+        run: |
+          IMAGE_NAME=$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          COMMIT_ID=$(git rev-parse --short=7 HEAD)
+          YYMM=$(date -u +'%y%m')
+          BUILD_EPOCH=$(date -u +%s)
+          BUILD_DATE=$(date -u -d "@$BUILD_EPOCH" +'%Y-%m-%dT%H:%M:%SZ')
+          # OFFICIAL_SITE (optional): site.txt wins; otherwise use repository secrets or leave empty
+          # Never guess or assume - must be explicitly defined by user
+          if [ -f site.txt ]; then SITE="$(head -n 1 site.txt)"; else SITE="${OFFICIAL_SITE_SECRET}"; fi
+          case "$SITE" in ''|http://*|https://*) ;; *) echo "::error::OFFICIAL_SITE must be an http(s) URL"; exit 1 ;; esac
+          if printf '%s' "$SITE" | grep -q '[^A-Za-z0-9._~:/?#@!&()*+,;=%-]'; then echo "::error::OFFICIAL_SITE has characters outside a URL"; exit 1; fi
+          if [ "$(printf '%s' "$SITE" | wc -l)" -ne 0 ]; then echo "::error::OFFICIAL_SITE must be one line"; exit 1; fi
+          OFFICIAL_SITE="$SITE"
+          VERSION="$COMMIT_ID"
+          IS_TAG=false
+          if [[ "$REF" == refs/tags/* ]]; then
+            TAG_NAME="${REF#refs/tags/}"
+            VERSION="${TAG_NAME#[vV]}"
+            IS_TAG=true
+          fi
+          {
+            printf 'IMAGE_NAME=%s\n' "$IMAGE_NAME"
+            printf 'COMMIT_ID=%s\n' "$COMMIT_ID"
+            printf 'YYMM=%s\n' "$YYMM"
+            printf 'VERSION=%s\n' "$VERSION"
+            printf 'IS_TAG=%s\n' "$IS_TAG"
+            printf 'BUILD_EPOCH=%s\n' "$BUILD_EPOCH"
+            printf 'BUILD_DATE=%s\n' "$BUILD_DATE"
+            printf 'OFFICIAL_SITE=%s\n' "$OFFICIAL_SITE"
+          } >> "$GITEA_ENV"
+          {
+            printf 'image_name=%s\n' "$IMAGE_NAME"
+            printf 'commit_id=%s\n' "$COMMIT_ID"
+            printf 'yymm=%s\n' "$YYMM"
+            printf 'version=%s\n' "$VERSION"
+            printf 'is_tag=%s\n' "$IS_TAG"
+            printf 'build_epoch=%s\n' "$BUILD_EPOCH"
+            printf 'build_date=%s\n' "$BUILD_DATE"
+            printf 'official_site=%s\n' "$OFFICIAL_SITE"
+          } >> "$GITEA_OUTPUT"
+
+      - name: Determine tags (standard)
+        id: tags
+        env:
+          REGISTRY_HOST: ${{ steps.registry.outputs.registry_host }}
+          IMAGE_NAME: ${{ steps.build_info.outputs.image_name }}
+          COMMIT_ID: ${{ steps.build_info.outputs.commit_id }}
+          VERSION: ${{ steps.build_info.outputs.version }}
+          YYMM: ${{ steps.build_info.outputs.yymm }}
+          REF: ${{ gitea.ref }}
+        run: |
+          TAGS="$REGISTRY_HOST/$IMAGE_NAME:$COMMIT_ID"
+          if [[ "$REF" == refs/tags/*-beta ]]; then
+            TAGS="$TAGS,$REGISTRY_HOST/$IMAGE_NAME:beta"
+          elif [[ "$REF" == refs/tags/* ]]; then
+            TAGS="$TAGS,$REGISTRY_HOST/$IMAGE_NAME:$VERSION"
+            TAGS="$TAGS,$REGISTRY_HOST/$IMAGE_NAME:latest"
+            TAGS="$TAGS,$REGISTRY_HOST/$IMAGE_NAME:$YYMM"
+          fi
+          printf 'tags=%s\n' "$TAGS" >> "$GITEA_OUTPUT"
+
+      - name: Build and push (standard)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.tags.outputs.tags }}
+          build-args: |
+            VERSION=${{ steps.build_info.outputs.version }}
+            BUILD_DATE=${{ steps.build_info.outputs.build_date }}
+            BUILD_EPOCH=${{ steps.build_info.outputs.build_epoch }}
+            COMMIT_ID=${{ steps.build_info.outputs.commit_id }}
+            OFFICIAL_SITE=${{ steps.build_info.outputs.official_site }}
+          labels: |
+            org.opencontainers.image.vendor=webappsgo
+            org.opencontainers.image.authors=webappsgo
+            org.opencontainers.image.title=${{ env.PROJECT_NAME }}
+            org.opencontainers.image.base.name=${{ env.PROJECT_NAME }}
+            org.opencontainers.image.description=${{ env.PROJECT_NAME }} - standard image (alpine)
+            org.opencontainers.image.version=${{ steps.build_info.outputs.version }}
+            org.opencontainers.image.created=${{ steps.build_info.outputs.build_date }}
+            org.opencontainers.image.revision=${{ steps.build_info.outputs.commit_id }}
+            org.opencontainers.image.url=${{ gitea.server_url }}/${{ gitea.repository }}
+            org.opencontainers.image.source=${{ gitea.server_url }}/${{ gitea.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
+            org.opencontainers.image.licenses=MIT
+          annotations: |
+            manifest:org.opencontainers.image.vendor=webappsgo
+            manifest:org.opencontainers.image.authors=webappsgo
+            manifest:org.opencontainers.image.title=${{ env.PROJECT_NAME }}
+            manifest:org.opencontainers.image.base.name=${{ env.PROJECT_NAME }}
+            manifest:org.opencontainers.image.description=${{ env.PROJECT_NAME }} - standard image (alpine)
+            manifest:org.opencontainers.image.version=${{ steps.build_info.outputs.version }}
+            manifest:org.opencontainers.image.created=${{ steps.build_info.outputs.build_date }}
+            manifest:org.opencontainers.image.revision=${{ steps.build_info.outputs.commit_id }}
+            manifest:org.opencontainers.image.url=${{ gitea.server_url }}/${{ gitea.repository }}
+            manifest:org.opencontainers.image.source=${{ gitea.server_url }}/${{ gitea.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
+            manifest:org.opencontainers.image.licenses=MIT
+
+      - name: Log in to third-party registry
+        if: vars.DOCKER_USERNAME != ''
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
+        with:
+          registry: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
+          username: ${{ vars.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Copy to third-party registry
+        if: vars.DOCKER_USERNAME != ''
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+          THIRD_PARTY: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}/${{ vars.DOCKER_ORG || vars.DOCKER_USERNAME }}
+        run: |
+          DEST="$(printf '%s' "$THIRD_PARTY/${GITHUB_REPOSITORY##*/}" | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "$TAGS" | tr ',' '\n' | while IFS= read -r ref; do
+            [ -n "$ref" ] || continue
+            docker buildx imagetools create -t "$DEST:${ref##*:}" "$ref"
+          done
+
+      - name: Check standard image
+        env:
+          IMAGE: ${{ steps.registry.outputs.registry_host }}/${{ steps.build_info.outputs.image_name }}:${{ steps.build_info.outputs.commit_id }}
+        run: tests/image.sh "$IMAGE"
+
+  build-devel:
+    runs-on: ubuntu-26.04
+    if: gitea.event_name == 'schedule' || gitea.event_name == 'workflow_dispatch' || (gitea.event_name == 'push' && gitea.ref == 'refs/heads/main')
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Normalize registry host
+        id: registry
+        env:
+          REGISTRY_URL: ${{ env.REGISTRY_HOST }}
+        run: |
+          REGISTRY_HOST="${REGISTRY_URL#https://}"
+          REGISTRY_HOST="${REGISTRY_HOST#http://}"
+          printf 'REGISTRY_HOST=%s\n' "$REGISTRY_HOST" >> "$GITEA_ENV"
+          printf 'registry_host=%s\n' "$REGISTRY_HOST" >> "$GITEA_OUTPUT"
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
+        with:
+          registry: ${{ steps.registry.outputs.registry_host }}
+          username: ${{ gitea.actor }}
+          password: ${{ secrets.GITEA_TOKEN }}
+
+      - name: Set build info
+        id: build_info
+        env:
+          REPOSITORY: ${{ gitea.repository }}
+        run: |
+          IMAGE_NAME=$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')
+          COMMIT_ID=$(git rev-parse --short=7 HEAD)
+          BUILD_EPOCH=$(date -u +%s)
+          BUILD_DATE=$(date -u -d "@$BUILD_EPOCH" +'%Y-%m-%dT%H:%M:%SZ')
+          {
+            printf 'IMAGE_NAME=%s\n' "$IMAGE_NAME"
+            printf 'COMMIT_ID=%s\n' "$COMMIT_ID"
+            printf 'BUILD_EPOCH=%s\n' "$BUILD_EPOCH"
+            printf 'BUILD_DATE=%s\n' "$BUILD_DATE"
+          } >> "$GITEA_ENV"
+          {
+            printf 'image_name=%s\n' "$IMAGE_NAME"
+            printf 'commit_id=%s\n' "$COMMIT_ID"
+            printf 'build_epoch=%s\n' "$BUILD_EPOCH"
+            printf 'build_date=%s\n' "$BUILD_DATE"
+          } >> "$GITEA_OUTPUT"
+
+      - name: Build and push (devel)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile.dev
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          tags: ${{ steps.registry.outputs.registry_host }}/${{ steps.build_info.outputs.image_name }}:devel
+          build-args: |
+            VERSION=devel
+            BUILD_DATE=${{ steps.build_info.outputs.build_date }}
+            BUILD_EPOCH=${{ steps.build_info.outputs.build_epoch }}
+            COMMIT_ID=${{ steps.build_info.outputs.commit_id }}
+            OFFICIAL_SITE=${{ steps.build_info.outputs.official_site }}
+          labels: |
+            org.opencontainers.image.vendor=webappsgo
+            org.opencontainers.image.authors=webappsgo
+            org.opencontainers.image.title=${{ env.PROJECT_NAME }}-devel
+            org.opencontainers.image.base.name=${{ env.PROJECT_NAME }}
+            org.opencontainers.image.description=${{ env.PROJECT_NAME }} - development image (alpine, debug mode)
+            org.opencontainers.image.version=devel
+            org.opencontainers.image.created=${{ steps.build_info.outputs.build_date }}
+            org.opencontainers.image.revision=${{ steps.build_info.outputs.commit_id }}
+            org.opencontainers.image.url=${{ gitea.server_url }}/${{ gitea.repository }}
+            org.opencontainers.image.source=${{ gitea.server_url }}/${{ gitea.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
+            org.opencontainers.image.licenses=MIT
+          annotations: |
+            manifest:org.opencontainers.image.vendor=webappsgo
+            manifest:org.opencontainers.image.authors=webappsgo
+            manifest:org.opencontainers.image.title=${{ env.PROJECT_NAME }}-devel
+            manifest:org.opencontainers.image.base.name=${{ env.PROJECT_NAME }}
+            manifest:org.opencontainers.image.description=${{ env.PROJECT_NAME }} - development image (alpine, debug mode)
+            manifest:org.opencontainers.image.version=devel
+            manifest:org.opencontainers.image.created=${{ steps.build_info.outputs.build_date }}
+            manifest:org.opencontainers.image.revision=${{ steps.build_info.outputs.commit_id }}
+            manifest:org.opencontainers.image.url=${{ gitea.server_url }}/${{ gitea.repository }}
+            manifest:org.opencontainers.image.source=${{ gitea.server_url }}/${{ gitea.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
+            manifest:org.opencontainers.image.licenses=MIT
+
+      - name: Log in to third-party registry
+        if: vars.DOCKER_USERNAME != ''
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f  # v4.6.0
+        with:
+          registry: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
+          username: ${{ vars.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Copy to third-party registry
+        if: vars.DOCKER_USERNAME != ''
+        env:
+          TAGS: ${{ steps.registry.outputs.registry_host }}/${{ steps.build_info.outputs.image_name }}:devel
+          THIRD_PARTY: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}/${{ vars.DOCKER_ORG || vars.DOCKER_USERNAME }}
+        run: |
+          DEST="$(printf '%s' "$THIRD_PARTY/${GITHUB_REPOSITORY##*/}" | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "$TAGS" | tr ',' '\n' | while IFS= read -r ref; do
+            [ -n "$ref" ] || continue
+            docker buildx imagetools create -t "$DEST:${ref##*:}" "$ref"
+          done
+      - name: Check development image
+        env:
+          IMAGE: ${{ steps.registry.outputs.registry_host }}/${{ steps.build_info.outputs.image_name }}:devel
+        run: tests/image.sh "$IMAGE"

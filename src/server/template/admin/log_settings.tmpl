@@ -1,0 +1,70 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "admin_log_settings_page.title"}}</h1>
+    <p class="page-lead">{{t .Lang "admin_log_settings_page.lead"}}</p>
+  </header>
+  <div class="stack">
+    {{if .Notice}}<div class="alert alert-success" role="status">{{.Notice}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error" role="alert">{{.Error}}</div>{{end}}
+    <form method="post" action="{{path "/server/" .AdminPath "/logs/settings"}}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+      <input type="hidden" name="action" value="save">
+      <section class="section-card stack" aria-labelledby="log-formats-heading">
+        <h2 id="log-formats-heading">{{t .Lang "admin_log_settings_page.formats"}}</h2>
+        <label for="log-access-type">{{t .Lang "admin_log_settings_page.access"}}</label>
+        <select class="input" id="log-access-type" name="access_type">
+          <option value="apache" {{if eq .Settings.Access.Format "apache"}}selected{{end}}>Apache</option>
+          <option value="nginx" {{if eq .Settings.Access.Format "nginx"}}selected{{end}}>Nginx</option>
+          <option value="json" {{if eq .Settings.Access.Format "json"}}selected{{end}}>JSON Lines</option>
+          <option value="custom" {{if eq .Settings.Access.Format "custom"}}selected{{end}}>{{t .Lang "admin_log_settings_page.custom_format"}}</option>
+        </select>
+        <label for="log-access-custom">{{t .Lang "admin_log_settings_page.custom"}}</label>
+        <input class="input" id="log-access-custom" name="access_custom" type="text" maxlength="4096" value="{{.Settings.Access.Custom}}">
+        <label for="log-default-custom">{{t .Lang "admin_log_settings_page.default_custom"}}</label>
+        <input class="input" id="log-default-custom" name="default_custom" type="text" maxlength="4096" value="{{.Settings.Defaults.Custom}}">
+        <label for="log-server-type">{{t .Lang "admin_log_settings_page.server"}}</label>
+        <select class="input" id="log-server-type" name="server_type"><option value="text" {{if eq .Settings.Server.Format "text"}}selected{{end}}>Text</option><option value="json" {{if eq .Settings.Server.Format "json"}}selected{{end}}>JSON Lines</option></select>
+        <label for="log-error-type">{{t .Lang "admin_log_settings_page.error"}}</label>
+        <select class="input" id="log-error-type" name="error_type"><option value="text" {{if eq .Settings.Error.Format "text"}}selected{{end}}>Text</option><option value="json" {{if eq .Settings.Error.Format "json"}}selected{{end}}>JSON Lines</option></select>
+        <label for="log-audit-type">{{t .Lang "admin_log_settings_page.audit"}}</label>
+        <select class="input" id="log-audit-type" name="audit_type"><option value="json" selected>JSON Lines</option></select>
+        <label for="log-security-type">{{t .Lang "admin_log_settings_page.security"}}</label>
+        <select class="input" id="log-security-type" name="security_type">
+          <option value="fail2ban" {{if eq .Settings.Security.Format "fail2ban"}}selected{{end}}>Fail2ban</option><option value="syslog" {{if eq .Settings.Security.Format "syslog"}}selected{{end}}>Syslog format</option><option value="cef" {{if eq .Settings.Security.Format "cef"}}selected{{end}}>CEF</option><option value="json" {{if eq .Settings.Security.Format "json"}}selected{{end}}>JSON Lines</option><option value="text" {{if eq .Settings.Security.Format "text"}}selected{{end}}>Text</option>
+        </select>
+        <label for="log-debug-type">{{t .Lang "admin_log_settings_page.debug"}}</label>
+        <select class="input" id="log-debug-type" name="debug_type"><option value="text" {{if eq .Settings.Debug.Format "text"}}selected{{end}}>Text</option><option value="json" {{if eq .Settings.Debug.Format "json"}}selected{{end}}>JSON Lines</option></select>
+        <label><input type="hidden" name="compress" value="false"><input type="checkbox" name="compress" value="true" {{if .Settings.Compress}}checked{{end}}> {{t .Lang "admin_log_settings_page.compress"}}</label>
+      </section>
+      <section class="section-card stack" aria-labelledby="syslog-heading">
+        <h2 id="syslog-heading">{{t .Lang "admin_log_settings_page.syslog"}}</h2>
+        <label><input type="hidden" name="syslog_enabled" value="false"><input type="checkbox" name="syslog_enabled" value="true" {{if .Settings.Syslog.Enabled}}checked{{end}}> {{t .Lang "admin_log_settings_page.enabled"}}</label>
+        <label><input type="hidden" name="syslog_forward_debug" value="false"><input type="checkbox" name="syslog_forward_debug" value="true" {{if .Settings.Syslog.ForwardDebug}}checked{{end}}> {{t .Lang "admin_log_settings_page.forward_debug"}}</label>
+        <label for="syslog-address">{{t .Lang "admin_log_settings_page.address"}}</label><input class="input" id="syslog-address" name="syslog_address" type="text" maxlength="1024" value="{{.Settings.Syslog.Address}}">
+        <p class="text-muted">{{t .Lang "admin_log_settings_page.syslog_address_help"}}</p>
+        <label for="syslog-transport">{{t .Lang "admin_log_settings_page.transport"}}</label><select class="input" id="syslog-transport" name="syslog_transport"><option value="udp" {{if eq .Settings.Syslog.Transport "udp"}}selected{{end}}>UDP</option><option value="tcp" {{if eq .Settings.Syslog.Transport "tcp"}}selected{{end}}>TCP</option><option value="tls" {{if eq .Settings.Syslog.Transport "tls"}}selected{{end}}>TLS</option></select>
+        <label for="syslog-app-name">{{t .Lang "admin_log_settings_page.app_name"}}</label><input class="input" id="syslog-app-name" name="syslog_app_name" type="text" maxlength="48" value="{{.Settings.Syslog.AppName}}">
+        <label for="syslog-facility">{{t .Lang "admin_log_settings_page.facility"}}</label><input class="input" id="syslog-facility" name="syslog_facility" type="text" maxlength="16" value="{{.Settings.Syslog.Facility}}">
+        <label><input type="hidden" name="syslog_tls_verify_peer" value="false"><input type="checkbox" name="syslog_tls_verify_peer" value="true" {{if .Settings.Syslog.TLSVerifyPeer}}checked{{end}}> {{t .Lang "admin_log_settings_page.tls_verify_peer"}}</label>
+        <label for="syslog-ca-file">{{t .Lang "admin_log_settings_page.tls_ca_file"}}</label><input class="input" id="syslog-ca-file" name="syslog_tls_ca_file" type="text" maxlength="255" value="{{.Settings.Syslog.TLSCAFile}}">
+        <label for="syslog-client-cert">{{t .Lang "admin_log_settings_page.tls_client_cert_file"}}</label><input class="input" id="syslog-client-cert" name="syslog_tls_client_cert_file" type="text" maxlength="255" value="{{.Settings.Syslog.TLSClientCert}}">
+        <label for="syslog-client-key">{{t .Lang "admin_log_settings_page.tls_client_key_file"}}</label><input class="input" id="syslog-client-key" name="syslog_tls_client_key_file" type="text" maxlength="255" value="{{.Settings.Syslog.TLSClientKey}}">
+      </section>
+      <button class="btn btn-primary" type="submit">{{t .Lang "admin_log_settings_page.save"}}</button>
+    </form>
+    <section class="section-card stack" aria-labelledby="log-test-heading">
+      <h2 id="log-test-heading">{{t .Lang "admin_log_settings_page.test_heading"}}</h2>
+      <form method="post" action="{{path "/server/" .AdminPath "/logs/settings"}}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="action" value="test_format">
+        <label for="sample-kind">{{t .Lang "admin_log_settings_page.sample_kind"}}</label>
+        <select class="input" id="sample-kind" name="sample_kind"><option value="access">{{t .Lang "admin_log_settings_page.access"}}</option><option value="server">{{t .Lang "admin_log_settings_page.server"}}</option><option value="error">{{t .Lang "admin_log_settings_page.error"}}</option><option value="audit">{{t .Lang "admin_log_settings_page.audit"}}</option><option value="security">{{t .Lang "admin_log_settings_page.security"}}</option><option value="debug">{{t .Lang "admin_log_settings_page.debug"}}</option></select>
+        <label for="sample-type">{{t .Lang "admin_log_settings_page.type"}}</label><select class="input" id="sample-type" name="sample_type"><option>text</option><option>json</option><option>fail2ban</option><option>syslog</option><option>cef</option><option>apache</option><option>nginx</option><option>custom</option></select>
+        <input type="hidden" name="access_custom" value="{{.Settings.Access.Custom}}">
+        <button class="btn btn-secondary" type="submit">{{t .Lang "admin_log_settings_page.test_format"}}</button>
+      </form>
+      {{if .Sample}}<pre class="code-block" tabindex="0"><code>{{.Sample}}</code></pre>{{end}}
+    </section>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,65 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{.Config.Server.Title}} {{t .Lang "admin_settings_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "admin_settings_page.lead"}}</p>
+    </header>
+
+    <section class="section-card" aria-labelledby="settings-server">
+        <h2 id="settings-server">{{t .Lang "admin_settings_page.server"}}</h2>
+        {{if .Saved}}<p class="alert alert-success" role="status">{{t .Lang "admin_settings_page.saved"}}</p>{{end}}
+        {{if .RestartRequired}}<p class="alert alert-warning" role="status">{{t .Lang "admin_settings_page.restart_required"}}</p>{{end}}
+        <form method="post" action="{{path "/server/" .AdminPath "/settings"}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <label for="server-fqdn">{{t .Lang "admin_settings_page.configured_fqdn"}}</label>
+            <input id="server-fqdn" name="server.fqdn" type="text" value="{{.Settings.FQDN}}" autocomplete="url">
+            <label for="server-port">{{t .Lang "admin_settings_page.port"}}</label>
+            <input id="server-port" name="server.port" type="text" value="{{.Settings.Port}}" required>
+            <label for="server-address">{{t .Lang "admin_settings_page.listen_address"}}</label>
+            <input id="server-address" name="server.address" type="text" value="{{.Settings.Address}}" required>
+            <label for="server-mode">{{t .Lang "admin_settings_page.mode"}}</label>
+            <select id="server-mode" name="server.mode">
+                <option value="production" {{if eq .Settings.Mode "production"}}selected{{end}}>production</option>
+                <option value="development" {{if eq .Settings.Mode "development"}}selected{{end}}>development</option>
+                <option value="debug" {{if eq .Settings.Mode "debug"}}selected{{end}}>debug</option>
+            </select>
+            <label><input name="server.daemonize" type="checkbox" value="1" {{if .Settings.Daemonize}}checked{{end}}> {{t .Lang "admin_settings_page.daemonize"}}</label>
+            <label><input name="server.pid" type="checkbox" value="1" {{if .Settings.PID}}checked{{end}}> {{t .Lang "admin_settings_page.pid"}}</label>
+            <button type="submit">{{t .Lang "admin_settings_page.save"}}</button>
+        </form>
+        <dl>
+            <dt>{{t .Lang "admin_settings_page.application_name"}}</dt><dd>{{.Config.Server.Title}}</dd>
+            <dt>{{t .Lang "admin_settings_page.fqdn"}}</dt><dd>{{.Config.Server.FQDN}}</dd>
+            <dt>{{t .Lang "admin_settings_page.tagline"}}</dt><dd>{{.Config.Server.Tagline}}</dd>
+            <dt>{{t .Lang "admin_settings_page.admin_path"}}</dt><dd>{{.Config.Server.AdminPath}}</dd>
+            <dt>{{t .Lang "admin_settings_page.api_version"}}</dt><dd>{{.Config.Server.APIVersion}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="settings-security">
+        <h2 id="settings-security">{{t .Lang "admin_settings_page.transport_security"}}</h2>
+        <dl>
+            <dt>{{t .Lang "admin_settings_page.tls_enabled"}}</dt><dd>{{.Config.Server.SSL.Enabled}}</dd>
+            <dt>{{t .Lang "admin_settings_page.tls_minimum"}}</dt><dd>{{.Config.Server.SSL.MinVersion}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="settings-database">
+        <h2 id="settings-database">{{t .Lang "admin_settings_page.database"}}</h2>
+        <dl>
+            <dt>{{t .Lang "admin_settings_page.driver"}}</dt><dd>{{.Config.Server.Database.Driver}}</dd>
+            <dt>{{t .Lang "admin_settings_page.maximum_connections"}}</dt><dd>{{.Config.Server.Database.MaxConns}}</dd>
+            <dt>{{t .Lang "admin_settings_page.maximum_idle_connections"}}</dt><dd>{{.Config.Server.Database.MaxIdleConn}}</dd>
+        </dl>
+        <p>{{t .Lang "admin_settings_page.database_secret_note"}}</p>
+    </section>
+
+    <section class="section-card" aria-labelledby="settings-web">
+        <h2 id="settings-web">{{t .Lang "admin_settings_page.web"}}</h2>
+        <dl>
+            <dt>{{t .Lang "admin_settings_page.cors_origins"}}</dt><dd>{{.Config.Web.CORS}}</dd>
+            <dt>{{t .Lang "admin_settings_page.cookie_consent"}}</dt><dd>{{.Config.Web.CookieConsentEnabled}}</dd>
+        </dl>
+    </section>
+</div>
+{{end}}

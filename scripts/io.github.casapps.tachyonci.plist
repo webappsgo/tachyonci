@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.github.casapps.tachyonci</string>
+    
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/tachyonci</string>
+    </array>
+    
+    <key>RunAtLoad</key>
+    <true/>
+    
+    <key>KeepAlive</key>
+    <true/>
+    
+    <key>StandardOutPath</key>
+    <string>/Library/Logs/casapps/tachyonci/stdout.log</string>
+    
+    <key>StandardErrorPath</key>
+    <string>/Library/Logs/casapps/tachyonci/stderr.log</string>
+    
+    <key>WorkingDirectory</key>
+    <string>/Library/Application Support/casapps/tachyonci/data</string>
+    
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>DATABASE_DRIVER</key>
+        <string>sqlite</string>
+        <key>DATABASE_URL</key>
+        <string>/Library/Application Support/casapps/tachyonci/data/db/server.db</string>
+    </dict>
+    
+    <key>UserName</key>
+    <string>_tachyonci</string>
+    
+    <key>GroupName</key>
+    <string>_tachyonci</string>
+    
+    <key>ProcessType</key>
+    <string>Adaptive</string>
+    
+    <key>Nice</key>
+    <integer>0</integer>
+    
+    <key>SoftResourceLimits</key>
+    <dict>
+        <key>NumberOfFiles</key>
+        <integer>4096</integer>
+    </dict>
+    
+    <key>HardResourceLimits</key>
+    <dict>
+        <key>NumberOfFiles</key>
+        <integer>8192</integer>
+    </dict>
+</dict>
+</plist>

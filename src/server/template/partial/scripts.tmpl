@@ -1,0 +1,5 @@
+{{define "scripts"}}
+{{/* MANDATORY PARTIAL - scripts.tmpl - JavaScript includes */}}
+<script src="{{asset "js/app.js"}}"></script>
+{{range .PageScripts}}<script src="{{asset (printf "js/pages/%s.js" .)}}" defer></script>{{end}}
+{{end}}

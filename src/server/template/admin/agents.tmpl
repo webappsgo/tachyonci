@@ -1,0 +1,189 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 class="page-title">{{if eq .Mode "add"}}{{t .Lang "agent_page.title_add"}}{{else if eq .Mode "remove"}}{{t .Lang "agent_page.title_remove"}}{{else if eq .Mode "detail"}}{{t .Lang "agent_page.title_detail"}}{{else}}{{t .Lang "agent_page.title_list"}}{{end}}</h1>
+        <p class="page-lead">{{t .Lang "agent_page.lead"}}</p>
+    </header>
+
+    {{if ne .Mode "list"}}<p><a href="{{if .User.IsAdmin}}/server/{{.AdminPath}}/agents{{else}}/users/agents{{end}}">{{t .Lang "agent_page.back"}}</a></p>{{else}}
+    <p class="cluster"><a class="btn btn-primary" href="{{if .User.IsAdmin}}/server/{{.AdminPath}}/agents/add{{else}}/users/agents{{end}}">{{t .Lang "agent_page.add_agent"}}</a>{{if .User.IsAdmin}} <a class="btn btn-secondary" href="{{ path "/server/" .AdminPath "/agents/remove" }}">{{t .Lang "agent_page.remove_agent"}}</a>{{end}}</p>
+    {{end}}
+
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+    {{if .AgentToken}}
+    <section class="section-card" aria-labelledby="agent-token-heading">
+        <h2 id="agent-token-heading">{{t .Lang "agent_page.token_command_title"}}</h2>
+        <p>{{t .Lang "agent_page.token_once"}}</p>
+        <pre><code>{{.InstallCommand}}</code></pre>
+    </section>
+    {{end}}
+
+    {{if and (eq .Mode "confirm_remove") .SelectedAgent}}
+    <section class="section-card" aria-labelledby="agent-remove-heading">
+        <h2 id="agent-remove-heading">{{t .Lang "agent_page.title_remove"}}</h2>
+        <p>{{tf .Lang "agent_page.confirm_named" "name" .SelectedAgent.Name}}</p>
+        <ul>
+            <li>{{t .Lang "agent_page.remove_effects"}}</li>
+            <li>{{t .Lang "agent_page.remove_history"}}</li>
+        </ul>
+        <p>{{t .Lang "agent_page.remote_uninstall"}} <code>tachyonci-agent --service --uninstall</code></p>
+        <div class="cluster">
+            <a class="btn btn-secondary" href="{{ path "/server/" .AdminPath "/agents/remove" }}">{{t .Lang "agent_page.cancel"}}</a>
+            <form method="post" action="{{.ActionURL}}">
+                <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="agent_id" value="{{.SelectedAgent.ID}}">
+                <input type="hidden" name="confirm" value="yes">
+                <button class="btn btn-danger" type="submit">{{t .Lang "agent_page.confirm_remove"}}</button>
+            </form>
+        </div>
+    </section>
+    {{end}}
+
+    {{if eq .Mode "detail"}}
+    {{with .SelectedAgent}}
+    <section class="section-card" aria-labelledby="agent-detail-heading">
+        <div class="cluster">
+            <h2 id="agent-detail-heading">{{.Name}}</h2>
+            <span class="badge">{{if eq $.Connection "Online"}}{{t $.Lang "agent_page.status_online"}}{{else if eq $.Connection "Offline"}}{{t $.Lang "agent_page.status_offline"}}{{else}}{{t $.Lang "agent_page.status_pending"}}{{end}}</span>
+        </div>
+        <h3>{{t $.Lang "agent_page.system_info"}}</h3>
+        <dl class="info-list">
+            <dt>{{t $.Lang "agent_page.hostname"}}</dt><dd>{{if .Hostname}}{{.Hostname}}{{else}}{{t $.Lang "agent_page.not_reported"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.operating_system"}}</dt><dd>{{if .OS}}{{.OS}}{{else}}{{t $.Lang "agent_page.not_reported"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.architecture"}}</dt><dd>{{if .Arch}}{{.Arch}}{{else}}{{t $.Lang "agent_page.not_reported"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.agent_version"}}</dt><dd>{{if .Version}}{{.Version}}{{else}}{{t $.Lang "agent_page.not_reported"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.uptime"}}</dt><dd>{{if $.Uptime}}{{formatDuration $.Uptime $.Lang}}{{else}}{{t $.Lang "agent_page.not_reported"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.tags"}}</dt><dd>{{if $.AgentTags}}{{$.AgentTags}}{{else}}{{t $.Lang "agent_page.none"}}{{end}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="agent-connection-heading">
+        <h2 id="agent-connection-heading">{{t $.Lang "agent_page.connection"}}</h2>
+        <dl class="info-list">
+            <dt>{{t $.Lang "agent_page.status"}}</dt><dd>{{if eq $.Connection "Online"}}{{t $.Lang "agent_page.status_online"}}{{else if eq $.Connection "Offline"}}{{t $.Lang "agent_page.status_offline"}}{{else}}{{t $.Lang "agent_page.status_pending"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.connected"}}</dt><dd>{{if .ConnectedDuration}}{{formatDuration .ConnectedDuration $.Lang}} {{t $.Lang "agent_page.ago"}}{{else}}{{t $.Lang "agent_page.not_registered"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.first_connected"}}</dt><dd>{{if .ConnectedAt.IsZero}}{{t $.Lang "agent_page.not_registered"}}{{else}}{{formatTime .ConnectedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.last_report"}}</dt><dd>{{if .LastSeen.IsZero}}{{t $.Lang "agent_page.not_reported"}}{{else}}{{formatTime .LastSeen $.Lang $.TimeZone $.DateFormat $.TimeFormat}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.ip_address"}}</dt><dd>{{if .IPAddress}}{{.IPAddress}}{{else}}{{t $.Lang "agent_page.not_reported"}}{{end}}</dd>
+            <dt>{{t $.Lang "agent_page.health"}}</dt><dd>{{if eq $.HealthLevel "Good"}}{{t $.Lang "agent_page.health_good"}}{{else if eq $.HealthLevel "Warn"}}{{t $.Lang "agent_page.health_warn"}}{{else}}{{t $.Lang "agent_page.health_error"}}{{end}}</dd>
+        </dl>
+    </section>
+
+    <section class="section-card" aria-labelledby="agent-metrics-heading">
+        <h2 id="agent-metrics-heading">{{t $.Lang "agent_page.metrics"}}</h2>
+        {{if $.MetricsPresent}}
+        <dl class="info-list">
+            <dt>{{t $.Lang "agent_page.cpu"}}</dt><dd>{{formatPercent $.AgentMetrics.CPUPercent $.Lang}}</dd>
+            <dt>{{t $.Lang "agent_page.memory"}}</dt><dd>{{formatPercent $.AgentMetrics.MemoryPercent $.Lang}} ({{formatSize $.AgentMetrics.MemoryUsedBytes $.Lang}} / {{formatSize $.AgentMetrics.MemoryTotalBytes $.Lang}})</dd>
+            <dt>{{t $.Lang "agent_page.disk"}}</dt><dd>{{formatPercent $.AgentMetrics.DiskPercent $.Lang}} ({{formatSize $.AgentMetrics.DiskUsedBytes $.Lang}} / {{formatSize $.AgentMetrics.DiskTotalBytes $.Lang}})</dd>
+            <dt>{{t $.Lang "agent_page.network_received"}}</dt><dd>{{formatSize $.AgentMetrics.NetworkRXBytes $.Lang}}</dd>
+            <dt>{{t $.Lang "agent_page.network_sent"}}</dt><dd>{{formatSize $.AgentMetrics.NetworkTXBytes $.Lang}}</dd>
+            <dt>{{t $.Lang "agent_page.load_averages"}}</dt><dd>{{formatNumber $.AgentMetrics.Load1 $.Lang}} / {{formatNumber $.AgentMetrics.Load5 $.Lang}} / {{formatNumber $.AgentMetrics.Load15 $.Lang}}</dd>
+        </dl>
+        {{else}}<p>{{t $.Lang "agent_page.no_metrics"}}</p>{{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="agent-actions-heading">
+        <h2 id="agent-actions-heading">{{t $.Lang "agent_page.actions"}}</h2>
+        <form method="post" action="{{$.ActionURL}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <input type="hidden" name="action" value="update">
+            <input type="hidden" name="agent_id" value="{{.ID}}">
+            <div class="form-group">
+                <label for="agent-detail-tags">{{t $.Lang "agent_page.tags"}}</label>
+                <input class="input" id="agent-detail-tags" name="tags" type="text" maxlength="2048" value="{{$.AgentTags}}">
+            </div>
+            <button class="btn btn-primary" type="submit">{{t $.Lang "agent_page.save_tags"}}</button>
+        </form>
+        <form method="post" action="{{$.ActionURL}}">
+            <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+            <input type="hidden" name="agent_id" value="{{.ID}}">
+            <input type="hidden" name="action" value="rotate">
+            <input type="hidden" name="expiration" value="24h">
+            <button class="btn btn-secondary" type="submit">{{t $.Lang "agent_page.regenerate_token"}}</button>
+        </form>
+        <a class="btn btn-danger" href="{{ path "/server/" $.AdminPath "/agents/remove" }}">{{t $.Lang "agent_page.remove_agent"}}</a>
+    </section>
+    {{end}}
+    {{else if ne .Mode "confirm_remove"}}
+
+    {{if or (eq .Mode "add") (eq .Mode "list")}}<section class="section-card" aria-labelledby="agent-create-heading">
+        <h2 id="agent-create-heading">{{t .Lang "agent_page.add_agent"}}</h2>
+        <form method="post" action="{{.ActionURL}}" class="stack">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="create">
+            <div class="form-group">
+                <label for="agent-name">{{t .Lang "agent_page.agent_name"}}</label>
+                <input class="input" id="agent-name" name="name" type="text" maxlength="255" autocomplete="off">
+                <p class="form-group-help">{{t .Lang "agent_page.hostname_help"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="agent-tags">{{t .Lang "agent_page.tags"}}</label>
+                <input class="input" id="agent-tags" name="tags" type="text" maxlength="2048" autocomplete="off">
+                <p class="form-group-help">{{t .Lang "agent_page.comma_tags"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="agent-expiration">{{t .Lang "agent_page.token_expiry"}}</label>
+                <select class="input" id="agent-expiration" name="expiration">
+                    <option value="1h">{{t .Lang "agent_page.expiry_1h"}}</option>
+                    <option value="24h" selected>{{t .Lang "agent_page.expiry_24h"}}</option>
+                    <option value="7d">{{t .Lang "agent_page.expiry_7d"}}</option>
+                    <option value="never">{{t .Lang "agent_page.expiry_never"}}</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "agent_page.generate_token"}}</button>
+        </form>
+    </section>{{end}}
+
+    {{if ne .Mode "add"}}<section class="section-card" aria-labelledby="agent-list-heading">
+        <h2 id="agent-list-heading">{{t .Lang "agent_page.registered_agents"}}</h2>
+        {{if .Agents}}
+        {{if eq .Mode "remove"}}<form id="agent-remove-selection" method="post" action="{{.ActionURL}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="select_remove">
+        {{end}}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <caption>{{t $.Lang "agent_page.associated_agents"}}</caption>
+                <thead><tr><th scope="col">{{t $.Lang "agent_page.name"}}</th><th scope="col">{{t $.Lang "agent_page.status"}}</th>{{if $.User.IsAdmin}}<th scope="col">{{t $.Lang "agent_page.connected"}}</th>{{end}}<th scope="col">{{t $.Lang "agent_page.platform"}}</th><th scope="col">{{t $.Lang "agent_page.version"}}</th><th scope="col">{{t $.Lang "agent_page.last_seen"}}</th><th scope="col">{{t $.Lang "agent_page.health"}}</th><th scope="col">{{t $.Lang "agent_page.table_actions"}}</th></tr></thead>
+                <tbody>
+                    {{range .Agents}}
+                    <tr>
+                        <th scope="row">{{if $.User.IsAdmin}}<a href="{{ path "/server/" $.AdminPath "/agents/" .DetailPath }}">{{.Name}}</a>{{else}}{{.Name}}{{end}} <span class="text-muted">{{.Hostname}}</span></th>
+                        <td>{{if eq .Status "online"}}{{t $.Lang "agent_page.status_online"}}{{else if eq .Status "offline"}}{{t $.Lang "agent_page.status_offline"}}{{else}}{{t $.Lang "agent_page.status_pending"}}{{end}}</td>
+                        {{if $.User.IsAdmin}}<td>{{if and .ConnectedDuration (ne .Status "offline")}}{{formatDuration .ConnectedDuration $.Lang}}{{else}}—{{end}}</td>{{end}}
+                        <td>{{if .OS}}{{.OS}}/{{.Arch}}{{else}}{{t $.Lang "agent_page.waiting_registration"}}{{end}}</td>
+                        <td>{{if .Version}}{{.Version}}{{else}}—{{end}}</td>
+                        <td>{{if .LastSeen.IsZero}}—{{else}}{{formatTime .LastSeen $.Lang $.TimeZone $.DateFormat $.TimeFormat}}{{end}}</td>
+                        <td>{{if eq .HealthLevel "Good"}}{{t $.Lang "agent_page.health_good"}}{{else if eq .HealthLevel "Warn"}}{{t $.Lang "agent_page.health_warn"}}{{else}}{{t $.Lang "agent_page.health_error"}}{{end}}</td>
+                        <td>
+                            {{if eq $.Mode "remove"}}
+                            <label><input type="radio" name="agent_id" value="{{.ID}}" required> {{t $.Lang "agent_page.select_agent"}}</label>
+                            {{else}}
+                            <form method="post" action="{{$.ActionURL}}">
+                                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                                <input type="hidden" name="agent_id" value="{{.ID}}">
+                                <input type="hidden" name="action" value="rotate">
+                                <input type="hidden" name="expiration" value="24h">
+                                <button class="btn btn-secondary" type="submit">{{t $.Lang "agent_page.rotate_token"}}</button>
+                            </form>
+                            {{end}}
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{if eq .Mode "remove"}}</form>
+            <button class="btn btn-danger" type="submit" form="agent-remove-selection">{{t .Lang "agent_page.remove_selected"}}</button>
+        {{end}}
+        {{else}}
+        <p class="empty-state">{{t .Lang "agent_page.no_agents"}}</p>
+        {{end}}
+        <p class="text-muted" role="status">{{t .Lang "agent_page.summary"}} {{.OnlineAgents}} {{t .Lang "agent_page.online"}}, {{.OfflineAgents}} {{t .Lang "agent_page.offline"}}, {{.PendingAgents}} {{t .Lang "agent_page.pending"}}.</p>
+    </section>{{end}}
+    {{end}}
+</div>
+{{end}}

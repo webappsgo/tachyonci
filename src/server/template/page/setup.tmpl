@@ -1,0 +1,182 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="setup-title" class="page-title">{{if .Recovery}}{{t .Lang "setup_page.title_recovery"}}{{else}}{{t .Lang "setup_page.title_setup"}}{{end}}</h1>
+        {{if .Recovery}}
+        <p class="page-lead">{{t .Lang "setup_page.recovery_intro"}}</p>
+        {{else}}
+        <p class="page-lead">{{t .Lang "setup_page.setup_intro"}}</p>
+        <nav aria-label="{{t .Lang "setup_page.progress"}}">
+            <ol>
+                <li{{if eq .Step 1}} aria-current="step"{{end}}>{{t .Lang "setup_page.administrator"}}</li>
+                <li{{if eq .Step 2}} aria-current="step"{{end}}>{{t .Lang "setup_page.api_token"}}</li>
+                <li{{if eq .Step 3}} aria-current="step"{{end}}>{{t .Lang "setup_page.server"}}</li>
+                <li{{if eq .Step 4}} aria-current="step"{{end}}>{{t .Lang "setup_page.security"}}</li>
+                <li{{if eq .Step 5}} aria-current="step"{{end}}>{{t .Lang "setup_page.services"}}</li>
+                <li{{if eq .Step 6}} aria-current="step"{{end}}>{{t .Lang "setup_page.complete"}}</li>
+            </ol>
+        </nav>
+        {{end}}
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+
+    <section class="section-card" aria-labelledby="setup-step-heading">
+        {{if eq .Step 0}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.verify_token_title"}}</h2>
+        <form id="setup-token-form" action="{{ path "/server/" .AdminPath "/setup" }}" method="post">
+            <div class="form-group">
+                <label for="setup-token">{{t .Lang "setup_page.one_time_token"}}</label>
+                <input class="input" id="setup-token" name="setup_token" type="text" inputmode="text" autocomplete="off" minlength="32" maxlength="32" required>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.continue_setup"}}</button>
+        </form>
+        {{else if or .Recovery (eq .Step 1)}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.create_account"}}</h2>
+        {{if and .Recovery .APIToken}}
+            <h2 id="setup-step-heading">{{t .Lang "setup_page.restore_access"}}</h2>
+            <p>{{t .Lang "setup_page.notice_token_once"}}</p>
+            <div class="form-group">
+                <label for="setup-recovery-api-token">{{t .Lang "setup_page.admin_api_token"}}</label>
+                <input class="input api-token copy-value" id="setup-recovery-api-token" type="text" readonly value="{{.APIToken}}" autocomplete="off">
+                <button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="setup-recovery-api-token">{{t .Lang "setup_page.copy_token"}}</button>
+                <span class="copy-status" aria-live="polite"></span>
+            </div>
+            <p><a href="{{ path "/server/auth/login" }}">{{t .Lang "setup_page.continue_setup"}}</a></p>
+        {{else}}
+        <form id="setup-form" action="{{if .Recovery}}{{path "/server/" .AdminPath "/setup/recovery"}}{{else}}{{path "/server/" .AdminPath "/setup/account"}}{{end}}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            {{if not .Recovery}}<div class="form-group">
+                <label for="setup-username">{{t .Lang "setup_page.username"}}</label>
+                <input class="input" id="setup-username" name="username" type="text" value="steward" autocomplete="username" minlength="3" required>
+            </div>
+            <div class="form-group">
+                <label for="setup-email">{{t .Lang "setup_page.email_optional"}}</label>
+                <input class="input" id="setup-email" name="email" type="email" autocomplete="email">
+            </div>{{end}}
+            <div class="form-group">
+                <label for="setup-password">{{t .Lang "setup_page.password"}}</label>
+                <input class="input" id="setup-password" name="password" type="password" autocomplete="new-password" minlength="8">
+            </div>
+            <div class="form-group">
+                <label for="setup-password-confirm">{{t .Lang "setup_page.confirm_password"}}</label>
+                <input class="input" id="setup-password-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="8">
+            </div>
+            <p>{{t .Lang "setup_page.password_help"}}</p>
+            <label><input type="checkbox" name="generate_password"> {{t .Lang "setup_page.generate_password"}}</label>
+            <button class="btn btn-primary" type="submit">{{if .Recovery}}{{t .Lang "setup_page.restore_access"}}{{else}}{{t .Lang "setup_page.create_continue"}}{{end}}</button>
+        </form>
+        {{end}}
+        {{else if eq .Step 2}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.step2_title"}}</h2>
+        {{if .GeneratedPassword}}<div class="form-group"><label for="setup-generated-password">{{t .Lang "setup_page.generated_password"}}</label><input class="input api-token copy-value" id="setup-generated-password" type="text" readonly value="{{.GeneratedPassword}}" autocomplete="off"><button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="setup-generated-password">{{t .Lang "setup_page.copy_password"}}</button><span class="copy-status" aria-live="polite"></span></div>{{end}}
+        {{if .APIToken}}
+        <p>{{t .Lang "setup_page.token_once"}}</p>
+        <div class="form-group">
+            <label for="setup-api-token">{{t .Lang "setup_page.admin_api_token"}}</label>
+            <input class="input api-token copy-value" id="setup-api-token" type="text" readonly value="{{.APIToken}}" autocomplete="off">
+            <button class="btn btn-secondary copy-btn" type="button" data-js-copy data-copy-target="setup-api-token">{{t .Lang "setup_page.copy_token"}}</button>
+            <span id="setup-api-token-copy-status" class="copy-status" aria-live="polite"></span>
+        </div>
+        {{else}}
+        <p>{{t .Lang "setup_page.generate_token_intro"}}</p>
+        {{end}}
+        {{if .APIToken}}<form action="{{ path "/server/" .AdminPath "/setup/config" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <label><input type="checkbox" name="token_ack" value="1" required> {{t .Lang "setup_page.saved_token"}}</label>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.continue"}}</button>
+        </form>{{else}}<form action="{{ path "/server/" .AdminPath "/setup/token" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.generate_api_token"}}</button>
+        </form>{{end}}
+        {{else if eq .Step 3}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.step3_title"}}</h2>
+        <form action="{{ path "/server/" .AdminPath "/setup/config" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <input type="hidden" name="token_ack" value="1">
+            <div class="form-group"><label for="setup-app-name">{{t .Lang "setup_page.application_name"}}</label><input class="input" id="setup-app-name" name="application_name" maxlength="100" required value="{{.ApplicationName}}"></div>
+            <div class="form-group"><label for="setup-domain">{{t .Lang "setup_page.domain"}}</label><input class="input" id="setup-domain" name="domain" autocomplete="url" value="{{.Domain}}"></div>
+            <div class="form-group"><label for="setup-mode">{{t .Lang "setup_page.mode"}}</label><select class="input" id="setup-mode" name="mode"><option value="production"{{if eq .Mode "production"}} selected{{end}}>{{t .Lang "setup_page.production"}}</option><option value="development"{{if eq .Mode "development"}} selected{{end}}>{{t .Lang "setup_page.development"}}</option></select></div>
+            <div class="form-group"><label for="setup-timezone">{{t .Lang "setup_page.timezone"}}</label><input class="input" id="setup-timezone" value="{{.Timezone}}" readonly aria-readonly="true"></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.save_server"}}</button>
+        </form>
+        {{else if eq .Step 4}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.step4_title"}}</h2>
+        {{if eq .TOTPStage "start"}}
+        <p>{{t .Lang "setup_page.security_intro"}}</p>
+        <form action="{{ path "/server/" .AdminPath "/setup/totp/setup" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.start_totp"}}</button>
+        </form>
+        <h3>{{t .Lang "setup_page.or_passkey"}}</h3>
+        <form action="{{ path "/api/" .APIVersion "/server/" .AdminPath "/" .User.Username "/profile/security/passkey/setup" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="return_to" value="setup">
+            <div class="form-group"><label for="setup-passkey-password">{{t .Lang "setup_page.confirm_admin_password"}}</label><input class="input" id="setup-passkey-password" name="password" type="password" autocomplete="current-password" required></div>
+            <div class="form-group"><label for="setup-passkey-name">{{t .Lang "setup_page.passkey_name"}}</label><input class="input" id="setup-passkey-name" name="name" maxlength="100" required></div>
+            <button class="btn btn-secondary" type="submit">{{t .Lang "setup_page.register_passkey"}}</button>
+        </form>
+        {{else if eq .TOTPStage "verify"}}
+        <h3>{{t .Lang "setup_page.enroll_authenticator"}}</h3>
+        {{if .TOTPQRCode}}<img class="totp-qr" src="{{.TOTPQRCode}}" alt="{{t .Lang "setup_page.qr_alt"}}">{{end}}
+        <p>{{t .Lang "setup_page.scan_qr"}} <code>{{.TOTPSecret}}</code></p>
+        <p>{{t .Lang "setup_page.authenticator_uri"}} <code>{{.TOTPURI}}</code></p>
+        <form action="{{ path "/server/" .AdminPath "/setup/totp/verify" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <div class="form-group"><label for="setup-totp-code">{{t .Lang "setup_page.six_digit_code"}}</label><input class="input" id="setup-totp-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.verify_totp"}}</button>
+        </form>
+        {{else if eq .TOTPStage "recovery"}}
+        <h3>{{t .Lang "setup_page.recovery_title"}}</h3>
+        <p>{{t .Lang "setup_page.recovery_codes_intro"}}</p>
+        <ul class="recovery-codes">{{range .RecoveryCodes}}<li><code>{{.}}</code></li>{{end}}</ul>
+        <form action="{{ path "/server/" .AdminPath "/setup/totp/recovery-keys/ack" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <input type="hidden" name="acknowledgement_id" value="{{.AcknowledgementID}}">
+            <label><input type="checkbox" name="recovery_acknowledged" required> {{t .Lang "setup_page.recovery_ack"}}</label>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.confirm_recovery"}}</button>
+        </form>
+        {{else}}
+        <form action="{{ path "/server/" .AdminPath "/setup/security" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <div class="form-group"><label for="setup-backup-password">{{t .Lang "setup_page.backup_password"}}</label><input class="input" id="setup-backup-password" name="backup_password" type="password" autocomplete="new-password"><p>{{t .Lang "setup_page.backup_password_help"}}</p></div>
+            <div class="form-group"><label for="setup-backup-password-confirm">{{t .Lang "setup_page.confirm_backup_password"}}</label><input class="input" id="setup-backup-password-confirm" name="confirm_password" type="password" autocomplete="new-password"></div>
+            <fieldset class="form-group">
+                <legend>{{t .Lang "setup_page.second_factor"}}</legend>
+                <label><input type="radio" name="two_factor" value="skip" checked> {{t .Lang "setup_page.skip_factor"}}</label>
+                <label><input type="radio" name="two_factor" value="totp"> {{t .Lang "setup_page.totp_factor"}}</label>
+                <label><input type="radio" name="two_factor" value="passkey"> {{t .Lang "setup_page.passkey_factor"}}</label>
+                <p>{{t .Lang "setup_page.factor_help"}}</p>
+            </fieldset>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.save_security"}}</button>
+        </form>
+        {{end}}
+        {{else if eq .Step 5}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.step5_title"}}</h2>
+        <form action="{{ path "/server/" .AdminPath "/setup/services" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <div class="form-group"><label><input type="checkbox" name="tls_configured"{{if .TLSConfigured}} checked{{end}}> {{t .Lang "setup_page.enable_https"}}</label><p>{{t .Lang "setup_page.tls_help"}}</p></div>
+            <div class="form-group"><label for="setup-tls-cert">{{t .Lang "setup_page.tls_certificate"}}</label><input class="input" id="setup-tls-cert" name="tls_cert_path" autocomplete="off" value="{{.TLSCertPath}}"></div>
+            <div class="form-group"><label for="setup-tls-key">{{t .Lang "setup_page.tls_private_key"}}</label><input class="input" id="setup-tls-key" name="tls_key_path" autocomplete="off" value="{{.TLSKeyPath}}"></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.save_services"}}</button>
+        </form>
+        {{else}}
+        <h2 id="setup-step-heading">{{t .Lang "setup_page.step6_title"}}</h2>
+        <p>{{t .Lang "setup_page.complete_intro"}}</p>
+        <form action="{{ path "/server/" .AdminPath "/setup/complete" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="setup_token" value="{{.SetupToken}}">
+            <button class="btn btn-primary" type="submit">{{t .Lang "setup_page.complete_setup"}}</button>
+        </form>
+        {{end}}
+    </section>
+</div>
+{{end}}

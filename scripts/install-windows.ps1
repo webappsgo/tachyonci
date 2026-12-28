@@ -1,15 +1,17 @@
-# CASCI Windows Service Installer
+# TachyonCI Windows Service Installer
 # Run this script with PowerShell as Administrator
 
-$ServiceName = "CASCI"
-$DisplayName = "CASCI - CI/CD Application Server"
+$ServiceName = "TachyonCI"
+$DisplayName = "TachyonCI - CI/CD Application Server"
 $Description = "CI/CD Application Server for Continuous Integration"
-$BinaryName = "casci.exe"
-$InstallDir = "$env:ProgramFiles\CASCI"
-$DataDir = "$env:ProgramData\CASCI"
-$LogDir = "$env:ProgramData\CASCI\logs"
+$BinaryName = "tachyonci.exe"
+$InstallDir = "$env:ProgramFiles\TachyonCI"
+$ConfigDir = "$env:ProgramData\casapps\tachyonci"
+$LegacyConfigDir = "$env:ProgramData\casapps\casci"
+$DataDir = "$ConfigDir\data"
+$LogDir = "$ConfigDir\logs"
 
-Write-Host "Installing CASCI Windows Service..." -ForegroundColor Cyan
+Write-Host "Installing TachyonCI Windows Service..." -ForegroundColor Cyan
 
 # Check if running as Administrator
 $isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -29,16 +31,45 @@ foreach ($path in $SearchPaths) {
 }
 
 if (-not $BinaryPath) {
-    Write-Host "Error: CASCI binary ($BinaryName) not found" -ForegroundColor Red
+    Write-Host "Error: TachyonCI binary ($BinaryName) not found" -ForegroundColor Red
     exit 1
 }
 
 Write-Host "Found binary: $BinaryPath" -ForegroundColor Green
 
+# Validate the legacy data path before stopping the existing service.
+if (Test-Path -LiteralPath $LegacyConfigDir) {
+    $legacyItem = Get-Item -LiteralPath $LegacyConfigDir -Force
+    if ($legacyItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing to migrate a symlinked legacy directory: $LegacyConfigDir"
+    }
+    if (Test-Path -LiteralPath $ConfigDir) {
+        throw "Both legacy and TachyonCI directories exist: $LegacyConfigDir and $ConfigDir"
+    }
+}
+
+$legacyService = Get-Service -Name "casci" -ErrorAction SilentlyContinue
+if ($legacyService) {
+    Write-Host "Stopping the legacy casci service..." -ForegroundColor Yellow
+    Stop-Service -Name "casci" -ErrorAction Stop
+    Start-Sleep -Seconds 2
+    sc.exe delete "casci"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Unable to remove the legacy casci service (exit $LASTEXITCODE)"
+    }
+}
+
+if (Test-Path -LiteralPath $LegacyConfigDir) {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ConfigDir) | Out-Null
+    Move-Item -LiteralPath $LegacyConfigDir -Destination $ConfigDir
+    Write-Host "Migrated $LegacyConfigDir to $ConfigDir" -ForegroundColor Green
+}
+
 # Create directories
 Write-Host "Creating directories..."
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+New-Item -ItemType Directory -Force -Path "$DataDir\db" | Out-Null
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 New-Item -ItemType Directory -Force -Path "$DataDir\artifacts" | Out-Null
 New-Item -ItemType Directory -Force -Path "$DataDir\cache" | Out-Null
@@ -48,8 +79,8 @@ Write-Host "Installing binary to $InstallDir..."
 Copy-Item $BinaryPath "$InstallDir\$BinaryName" -Force
 
 # Set environment variables for the service
-$env:CASCI_DB_TYPE = "sqlite"
-$env:CASCI_DB_DSN = "$DataDir\casci.db"
+$env:DATABASE_DRIVER = "sqlite"
+$env:DATABASE_URL = "$DataDir\db\server.db"
 
 # Check if service already exists
 $existingService = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
@@ -65,7 +96,7 @@ if ($existingService) {
 Write-Host "Creating Windows service..."
 $BinaryPathWithArgs = "`"$InstallDir\$BinaryName`""
 
-# Create service with Virtual Service Account (NT SERVICE\CASCI)
+# Create service with Virtual Service Account (NT SERVICE\TachyonCI)
 $result = New-Service -Name $ServiceName `
     -BinaryPathName $BinaryPathWithArgs `
     -DisplayName $DisplayName `
@@ -77,6 +108,17 @@ if ($result) {
     Write-Host "Service created successfully" -ForegroundColor Green
 }
 
+# Persist service-specific paths and database settings in the service registry.
+$ServiceRegistryPath = "HKLM:\SYSTEM\CurrentControlSet\Services\$ServiceName"
+$ServiceEnvironment = @(
+    "CONFIG_DIR=$ConfigDir",
+    "DATA_DIR=$DataDir",
+    "LOG_DIR=$LogDir",
+    "DATABASE_DRIVER=sqlite",
+    "DATABASE_URL=$DataDir\db\server.db"
+)
+New-ItemProperty -Path $ServiceRegistryPath -Name Environment -PropertyType MultiString -Value $ServiceEnvironment -Force | Out-Null
+
 # Grant Virtual Service Account permissions to data directories
 Write-Host "Setting directory permissions for NT SERVICE\$ServiceName..."
 $acl = Get-Acl $DataDir
@@ -84,6 +126,10 @@ $permission = "NT SERVICE\$ServiceName","FullControl","ContainerInherit,ObjectIn
 $accessRule = New-Object System.Security.AccessControl.FileSystemAccessRule $permission
 $acl.SetAccessRule($accessRule)
 Set-Acl $DataDir $acl
+
+$acl = Get-Acl $ConfigDir
+$acl.SetAccessRule($accessRule)
+Set-Acl $ConfigDir $acl
 
 $acl = Get-Acl $LogDir
 $acl.SetAccessRule($accessRule)

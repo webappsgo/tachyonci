@@ -1,0 +1,101 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "scheduler_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "scheduler_page.lead"}}</p>
+    </header>
+
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+
+    <section class="section-card" aria-labelledby="scheduler-tasks-heading">
+        <h2 id="scheduler-tasks-heading">{{t .Lang "scheduler_page.tasks"}}</h2>
+        {{if .Tasks}}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr><th scope="col">{{t $.Lang "scheduler_page.task"}}</th><th scope="col">{{t $.Lang "scheduler_page.status"}}</th><th scope="col">{{t $.Lang "scheduler_page.last_run"}}</th><th scope="col">{{t $.Lang "scheduler_page.next_run"}}</th><th scope="col">{{t $.Lang "scheduler_page.schedule_actions"}}</th></tr>
+                </thead>
+                <tbody>
+                    {{range .Tasks}}
+                    <tr id="task-{{.ID}}">
+                        <th scope="row">
+                            <a href="{{ path "/server/" $.AdminPath "/scheduler?task=" .ID }}">{{.Name}}</a>
+                            <span class="text-muted">{{.ID}}</span>
+                        </th>
+                        <td>
+                            {{if eq .LastStatus "success"}}{{t $.Lang "scheduler_page.success"}}{{else if eq .LastStatus "failed"}}{{t $.Lang "scheduler_page.failed"}}{{else if eq .LastStatus "running"}}{{t $.Lang "scheduler_page.running"}}{{else if eq .LastStatus "skipped"}}{{t $.Lang "scheduler_page.skipped"}}{{else if .LastStatus}}{{t $.Lang "scheduler_page.unknown_status"}}{{else}}{{t $.Lang "scheduler_page.not_run"}}{{end}}
+                            {{if .LastError}}<details><summary>{{t $.Lang "scheduler_page.last_error"}}</summary><pre>{{.LastError}}</pre></details>{{end}}
+                        </td>
+                        <td>{{if .LastRun}}{{formatTime .LastRun $.Lang $.TimeZone $.DateFormat $.TimeFormat}}{{else}}{{t $.Lang "scheduler_page.never"}}{{end}}</td>
+                        <td>{{formatTime .NextRun $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</td>
+                        <td>
+                            <form method="post" action="{{ path "/server/" $.AdminPath "/scheduler" }}" class="cluster">
+                                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                                <input type="hidden" name="task_id" value="{{.ID}}">
+                                <input type="hidden" name="action" value="update">
+                                <label for="schedule-{{.ID}}">{{t $.Lang "scheduler_page.schedule"}}</label>
+                                <input class="input" id="schedule-{{.ID}}" name="schedule" type="text" value="{{.Schedule}}" required>
+                                {{if .Skippable}}
+                                <label for="enabled-{{.ID}}">{{t $.Lang "scheduler_page.enabled"}}</label>
+                                <select class="input" id="enabled-{{.ID}}" name="enabled">
+                                    <option value="true" {{if .Enabled}}selected{{end}}>{{t $.Lang "scheduler_page.enabled"}}</option>
+                                    <option value="false" {{if not .Enabled}}selected{{end}}>{{t $.Lang "scheduler_page.disabled"}}</option>
+                                </select>
+                                {{else}}
+                                <input type="hidden" name="enabled" value="true">
+                                <span>{{t $.Lang "scheduler_page.required"}}</span>
+                                {{end}}
+                                <button class="btn btn-primary" type="submit">{{t $.Lang "scheduler_page.save"}}</button>
+                            </form>
+                            <form method="post" action="{{ path "/server/" $.AdminPath "/scheduler" }}" class="cluster">
+                                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                                <input type="hidden" name="task_id" value="{{.ID}}">
+                                <input type="hidden" name="action" value="run">
+                                <button class="btn btn-secondary" type="submit">{{t $.Lang "scheduler_page.run_now"}}</button>
+                            </form>
+                            {{if .Skippable}}
+                            <form method="post" action="{{ path "/server/" $.AdminPath "/scheduler" }}" class="cluster">
+                                <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                                <input type="hidden" name="task_id" value="{{.ID}}">
+                                {{if .Enabled}}<input type="hidden" name="action" value="disable"><button class="btn btn-secondary" type="submit">{{t $.Lang "scheduler_page.disable"}}</button>{{else}}<input type="hidden" name="action" value="enable"><button class="btn btn-secondary" type="submit">{{t $.Lang "scheduler_page.enable"}}</button>{{end}}
+                            </form>
+                            {{end}}
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else}}
+        <p class="empty-state">{{t .Lang "scheduler_page.no_tasks"}}</p>
+        {{end}}
+    </section>
+
+    <section class="section-card" aria-labelledby="scheduler-history-heading">
+        <h2 id="scheduler-history-heading">{{t .Lang "scheduler_page.history"}}{{if .SelectedTask}}: {{.SelectedTask}}{{end}}</h2>
+        {{if .History}}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead><tr><th scope="col">{{t $.Lang "scheduler_page.started"}}</th><th scope="col">{{t $.Lang "scheduler_page.finished"}}</th><th scope="col">{{t $.Lang "scheduler_page.status"}}</th><th scope="col">{{t $.Lang "scheduler_page.duration"}}</th><th scope="col">{{t $.Lang "scheduler_page.error"}}</th></tr></thead>
+                <tbody>
+                    {{range .History}}
+                    <tr>
+                        <td>{{formatTime .StartedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</td>
+                        <td>{{if .FinishedAt}}{{formatTime .FinishedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}{{else}}{{t $.Lang "scheduler_page.running"}}{{end}}</td>
+                        <td>{{if eq .Status "success"}}{{t $.Lang "scheduler_page.success"}}{{else if eq .Status "failed"}}{{t $.Lang "scheduler_page.failed"}}{{else if eq .Status "running"}}{{t $.Lang "scheduler_page.running"}}{{else if eq .Status "skipped"}}{{t $.Lang "scheduler_page.skipped"}}{{else}}{{t $.Lang "scheduler_page.unknown_status"}}{{end}}</td>
+                        <td>{{.DurationMillis}} {{t $.Lang "scheduler_page.milliseconds"}}</td>
+                        <td>{{if .Error}}<details><summary>{{t $.Lang "scheduler_page.details"}}</summary><pre>{{.Error}}</pre></details>{{else}}—{{end}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{else if .SelectedTask}}
+        <p class="empty-state">{{t .Lang "scheduler_page.no_runs"}}</p>
+        {{else}}
+        <p class="empty-state">{{t .Lang "scheduler_page.choose_task"}}</p>
+        {{end}}
+    </section>
+</div>
+{{end}}

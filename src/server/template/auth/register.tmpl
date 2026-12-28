@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="register-title" class="page-title">{{tf .Lang "register.title" "site_name" .SiteName}}</h1>
+    </header>
+    <section class="section-card" aria-labelledby="register-form-title">
+        <h2 id="register-form-title">{{t .Lang "register.form_heading"}}</h2>
+        {{if .Message}}<p class="alert alert-info" role="status">{{.Message}}</p>{{end}}
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        {{if not .Message}}
+        <form action="{{ path "/server/auth/register" }}" method="post" autocomplete="on">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="register-username">{{t .Lang "register.username"}}</label>
+                <input class="input" id="register-username" name="username" type="text" value="{{.Username}}" autocomplete="username" minlength="3" required>
+            </div>
+            <div class="form-group">
+                <label for="register-email">{{t .Lang "register.email"}}</label>
+                <input class="input" id="register-email" name="email" type="email" value="{{.Email}}" autocomplete="email" required>
+            </div>
+            <div class="form-group">
+                <label for="register-password">{{t .Lang "register.password"}}</label>
+                <input class="input" id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <div class="form-group">
+                <label for="register-confirm-password">{{t .Lang "setup_page.confirm_password"}}</label>
+                <input class="input" id="register-confirm-password" name="confirm_password" type="password" autocomplete="new-password" minlength="8" required>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "register.create_account"}}</button>
+        </form>
+        {{end}}
+    </section>
+    <p>{{t .Lang "register.existing_account"}} <a href="{{ path "/server/auth/login" }}">{{t .Lang "register.sign_in"}}</a>.</p>
+</div>
+{{end}}

@@ -1,0 +1,26 @@
+{{/* Base Layout - Used by all pages */}}
+<!DOCTYPE html>
+<html lang="{{.Lang}}" dir="{{.Dir}}" class="theme-{{.Theme}}" data-font-size="{{.FontSize}}" data-reduce-motion="{{.ReduceMotion}}">
+<head>
+    {{template "head" .}}
+</head>
+<body{{with .PageClass}} class="{{.}}"{{end}}>
+    <a class="skip-link" href="#main-content">{{t .Lang "public_nav.skip_main"}}</a>
+    <a class="skip-link" href="#navigation">{{t .Lang "public_nav.skip_navigation"}}</a>
+    {{template "announcements" .}}
+    <div class="banner-dock" id="banner-dock" aria-live="polite" data-update-available="{{t .Lang "update.available"}}" data-update-now="{{t .Lang "update.now"}}" data-update-later="{{t .Lang "update.later"}}">
+        {{template "cookie-consent" .}}
+    </div>
+    {{template "header" .}}
+    <main id="main-content" class="site-main">
+        {{template "content" .}}
+    </main>
+    {{template "footer" .}}
+    {{template "nav-panel" .}}
+    {{if .MultiUser}}<label for="nav-toggle" class="nav-overlay"></label>{{end}}
+    {{template "toast" .}}
+    {{if and .CookieConsentShowPreferences (not .IsPrivacyPage)}}{{template "cookie-preferences-dialog" .}}{{end}}
+    {{.TrackingNoscriptHTML}}
+    {{template "scripts" .}}
+</body>
+</html>

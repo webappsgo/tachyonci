@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="login-title" class="page-title">{{tf .Lang "login.title" "site_name" .SiteName}}</h1>
+    </header>
+    <section class="section-card" aria-labelledby="login-form-title">
+        <h2 id="login-form-title">{{t .Lang "login.form_heading"}}</h2>
+        {{if .Error}}<p class="alert alert-error" role="alert">{{.Error}}</p>{{end}}
+        <form id="login-form" action="{{ path "/server/auth/login" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="login-username">{{t .Lang "login.identifier"}}</label>
+                <input class="input" id="login-username" name="identifier" type="text" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label for="login-password">{{t .Lang "login.password"}}</label>
+                <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "login.submit"}}</button>
+        </form>
+            <p><a href="{{ path "/server/auth/password/forgot" }}">{{t .Lang "login.forgot_password"}}</a> · <a href="{{ path "/server/auth/username/forgot" }}">{{t .Lang "login.forgot_username"}}</a></p>
+        {{if .AllowRegistration}}<p>{{t .Lang "login.new_here"}} <a href="{{ path "/server/auth/register" }}">{{t .Lang "login.create_account"}}</a>.</p>{{end}}
+        {{if .ExternalProviders}}<section aria-labelledby="external-signin"><h3 id="external-signin">{{t .Lang "login.external_heading"}}</h3><ul>{{range .ExternalProviders}}<li><a href="{{ path "/server/auth/" .Type "/" .Name }}">{{.DisplayName}}</a></li>{{end}}</ul></section>{{end}}
+        <p><button class="btn btn-secondary" id="passkey-login" type="button" data-success-path="{{path "/server/" .AdminPath}}">{{t .Lang "login.passkey_sign_in"}}</button></p>
+        <p id="passkey-login-error" class="alert alert-error" role="alert" hidden></p>
+        
+    </section>
+    <p class="text-muted">{{.Version}}</p>
+</div>
+{{end}}

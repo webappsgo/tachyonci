@@ -1,0 +1,56 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <h1 class="page-title">{{t .Lang "user_tokens.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_tokens.lead"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-info" role="status">{{.Error}}</p>{{end}}
+    {{if .CreatedToken}}
+    <section class="section-card" aria-labelledby="new-token-value">
+        <h2 id="new-token-value">{{t .Lang "user_tokens.new_token_heading"}}</h2>
+        <p>{{t .Lang "user_tokens.new_token_lead"}}</p>
+        <label for="created-token">{{t .Lang "user_tokens.token_label"}}</label>
+        <input class="input" id="created-token" type="text" readonly value="{{.CreatedToken}}" autocomplete="off">
+    </section>
+    {{end}}
+    <section class="section-card" aria-labelledby="create-token-heading">
+        <h2 id="create-token-heading">{{t .Lang "user_tokens.create_heading"}}</h2>
+        <form action="{{.CurrentPath}}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group"><label for="token-name">{{t .Lang "user_tokens.name_label"}}</label><input class="input" id="token-name" name="name" maxlength="255" required></div>
+            <div class="form-group"><label for="token-scope">{{t .Lang "user_tokens.scope_label"}}</label><select class="input" id="token-scope" name="scope"><option value="global">{{t .Lang "user_tokens.scope_global"}}</option><option value="read-write">{{t .Lang "user_tokens.scope_read_write"}}</option><option value="read">{{t .Lang "user_tokens.scope_read"}}</option></select></div>
+            <div class="form-group"><label for="token-expires">{{t .Lang "user_tokens.expires_label"}}</label><input class="input" id="token-expires" type="date" name="expires_at"></div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_tokens.create_button"}}</button>
+        </form>
+    </section>
+    <section class="section-card" aria-labelledby="existing-tokens-heading">
+        <h2 id="existing-tokens-heading">{{t .Lang "user_tokens.list_heading"}}</h2>
+        {{if .Tokens}}
+        <ul class="hub-list">
+            {{range .Tokens}}
+            <li class="result-item">
+                <h3>{{.Name}}</h3>
+                <p><code>{{.Prefix}}…</code> · {{if eq .Scope "global"}}{{t $.Lang "user_tokens.scope_global"}}{{else if eq .Scope "read-write"}}{{t $.Lang "user_tokens.scope_read_write"}}{{else if eq .Scope "read"}}{{t $.Lang "user_tokens.scope_read"}}{{else}}{{.Scope}}{{end}} · {{t $.Lang "user_tokens.created_label"}}: <time datetime="{{.CreatedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.CreatedAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></p>
+                {{if .LastUsedAt}}<p>{{t $.Lang "user_tokens.last_used_label"}}: <time datetime="{{.LastUsedAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.LastUsedAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></p>{{else}}<p>{{t $.Lang "user_tokens.not_used"}}</p>{{end}}
+                {{if .ExpiresAt}}<p>{{t $.Lang "user_tokens.expires"}}: <time datetime="{{.ExpiresAt.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{.ExpiresAt.UTC.Format "2006-01-02 15:04 UTC"}}</time></p>{{else}}<p>{{t $.Lang "user_tokens.never_expires"}}</p>{{end}}
+                <button class="btn btn-secondary" type="button" popovertarget="rotate-token-{{.ID}}">{{t $.Lang "user_tokens.rotate"}}</button>
+                <div class="reset-popover" id="rotate-token-{{.ID}}" popover>
+                    <h4>{{t $.Lang "user_tokens.rotate"}}</h4>
+                    <p>{{t $.Lang "user_tokens.rotate_confirmation"}}</p>
+                    <form action="{{path "/users/tokens/" .ID "/rotate"}}" method="post">
+                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                        <button class="btn btn-danger" type="submit">{{t $.Lang "user_tokens.confirm_rotation"}}</button>
+                        <button class="btn btn-secondary" type="button" popovertarget="rotate-token-{{.ID}}" popovertargetaction="hide">{{t $.Lang "user_tokens.cancel_rotation"}}</button>
+                    </form>
+                </div>
+                <form action="{{path "/users/tokens/" .ID "/delete"}}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <button class="btn btn-danger" type="submit">{{t $.Lang "user_tokens.revoke"}}</button>
+                </form>
+            </li>
+            {{end}}
+        </ul>
+        {{else}}<p>{{t .Lang "user_tokens.empty"}}</p>{{end}}
+    </section>
+</div>
+{{end}}

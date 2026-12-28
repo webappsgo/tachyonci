@@ -1,0 +1,43 @@
+{{define "content"}}
+<header class="page-header">
+  <h1 class="page-title">{{.Title}}</h1>
+  <p class="page-lead">{{t .Lang "identity_provider_admin.lead"}}</p>
+</header>
+{{if .Error}}<div class="alert alert-error" role="alert">{{t .Lang .Error}}</div>{{end}}
+{{if .Notice}}<div class="alert alert-success" role="status">{{t .Lang .Notice}}</div>{{end}}
+{{if .Warning}}<div class="alert alert-warning" role="alert">{{t .Lang .Warning}}</div>{{end}}
+{{if .Provider}}
+{{if .SAMLSPCertificateFingerprint}}<section class="section-card" aria-labelledby="saml-certificate-heading">
+  <h2 id="saml-certificate-heading">{{t .Lang "identity_provider_admin.saml_certificate_heading"}}</h2>
+  <dl class="info-list">
+    <dt>{{t .Lang "identity_provider_admin.saml_certificate_fingerprint"}}</dt><dd><code>{{.SAMLSPCertificateFingerprint}}</code></dd>
+    <dt>{{t .Lang "identity_provider_admin.saml_certificate_expiry"}}</dt><dd><time datetime="{{.SAMLSPCertificateExpiry}}">{{.SAMLSPCertificateExpiry}}</time></dd>
+  </dl>
+</section>{{end}}
+<section class="section-card" aria-labelledby="provider-settings-heading">
+  <h2 id="provider-settings-heading">{{t .Lang "identity_provider_admin.provider_settings_heading"}}</h2>
+<form method="post" action="{{ path "/server/" .AdminPath "/security/auth/" .Kind "/" .Provider }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <div class="form-group"><label for="provider-config">{{t .Lang "identity_provider_admin.provider_settings_json"}}</label><textarea class="input" id="provider-config" name="config_json" rows="22" required spellcheck="false">{{.ConfigJSON}}</textarea></div>
+  <button class="btn btn-primary" type="submit">{{t .Lang "identity_provider_admin.save_provider"}}</button>
+  <button class="btn btn-secondary" type="submit" name="action" value="test">{{t .Lang "identity_provider_admin.test_connection"}}</button>
+  <button class="btn btn-secondary" type="submit" name="action" value="delete">{{t .Lang "identity_provider_admin.delete_provider"}}</button>
+</form>
+</section>
+{{else if eq .ConfigJSON ""}}
+<section class="section-card" aria-labelledby="provider-catalog-heading">
+  <h2 id="provider-catalog-heading">{{t .Lang "identity_provider_admin.catalog_heading"}}</h2>
+<p><a class="btn btn-primary" href="{{ path "/server/" .AdminPath "/security/auth/" .Kind "/new" }}">{{t .Lang "identity_provider_admin.add_provider"}}</a></p>
+{{if .Providers}}<div class="table-wrapper"><table class="data-table"><thead><tr><th scope="col">{{t .Lang "identity_provider_admin.name"}}</th><th scope="col">{{t .Lang "identity_provider_admin.display_name"}}</th><th scope="col">{{t .Lang "identity_provider_admin.enabled"}}</th><th scope="col">{{t .Lang "identity_provider_admin.action"}}</th></tr></thead><tbody>{{range .Providers}}<tr><td>{{.Name}}</td><td>{{.DisplayName}}</td><td>{{if .Enabled}}{{t $.Lang "identity_provider_admin.enabled"}}{{else}}{{t $.Lang "identity_provider_admin.disabled"}}{{end}}</td><td><a href="{{ path "/server/" $.AdminPath "/security/auth/" $.Kind "/" .Name }}">{{t $.Lang "identity_provider_admin.configure"}}</a></td></tr>{{end}}</tbody></table></div>{{else}}<p>{{t .Lang "identity_provider_admin.no_providers"}}</p>{{end}}
+</section>
+{{else}}
+<section class="section-card" aria-labelledby="provider-new-heading">
+  <h2 id="provider-new-heading">{{t .Lang "identity_provider_admin.new_provider_heading"}}</h2>
+<form method="post" action="{{ path "/server/" .AdminPath "/security/auth/" .Kind "/new" }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+  <div class="form-group"><label for="provider-config">{{t .Lang "identity_provider_admin.new_provider_settings_json"}}</label><textarea class="input" id="provider-config" name="config_json" rows="22" required spellcheck="false">{{.ConfigJSON}}</textarea></div>
+  <button class="btn btn-primary" type="submit">{{t .Lang "identity_provider_admin.create_provider"}}</button>
+</form>
+</section>
+{{end}}
+{{end}}

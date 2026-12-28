@@ -1,0 +1,33 @@
+{{define "content"}}
+<article class="container container-sm">
+    <header class="page-header">
+        <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/users/security" }}">{{t .Lang "user_security.sessions_security_link"}}</a></nav>
+        <h1 class="page-title">{{t .Lang "user_security.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_security.sessions_intro"}}</p>
+    </header>
+    {{if .Notice}}<p class="alert alert-success" role="status">{{.Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="sessions-title">
+        <h2 id="sessions-title">{{t .Lang "user_security.sessions_title"}}</h2>
+        {{if .Sessions}}
+        <ul>
+            {{range .Sessions}}
+            <li>
+                {{if .Current}}<strong>{{t $.Lang "user_security.current_session"}}</strong>{{else}}<strong>{{t $.Lang "user_security.other_session"}}</strong>{{end}}
+                <p>{{tf $.Lang "user_security.sessions_created" "value" (formatTime .CreatedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat)}}</p>
+                <p>{{tf $.Lang "user_security.sessions_last_used" "value" (formatTime .LastActive $.Lang $.TimeZone $.DateFormat $.TimeFormat)}}</p>
+                <p>{{tf $.Lang "user_security.sessions_expires" "value" (formatTime .ExpiresAt $.Lang $.TimeZone $.DateFormat $.TimeFormat)}}</p>
+                <p>{{t $.Lang "user_security.session_ip"}} <code>{{.IPAddress}}</code></p>
+                <p>{{t $.Lang "user_security.session_user_agent"}} {{.UserAgent}}</p>
+                <form action="{{ path (printf "/users/security/sessions/%s/revoke" .ID) }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <button class="btn btn-secondary" type="submit">{{t $.Lang "user_security.sessions_revoke"}}</button>
+                </form>
+            </li>
+            {{end}}
+        </ul>
+        {{else}}
+        <p>{{t .Lang "user_security.sessions_empty"}}</p>
+        {{end}}
+    </section>
+</article>
+{{end}}

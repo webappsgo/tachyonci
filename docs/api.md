@@ -777,9 +777,9 @@ endpoint returns `404` when no public key is present.
 | GET, PUT | `https://YOUR_SERVER/api/v1/security/config` | Administrator |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/locked-accounts` | Administrator Bearer token; list locked user and administrator accounts with `kind`, `id`, and `locked_until` |
 | DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/locked-accounts/{kind}/{id}` | Administrator Bearer token; unlock a `user` or `admin` account |
-| GET, POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist` | Administrator Bearer token; list entries or add an IP/CIDR with an optional description |
-| DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist/{id}` | Administrator Bearer token; remove an entry by its ID |
-| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist/check/{ip}` | Administrator Bearer token; check an IPv4 or IPv6 address against configured entries |
+| GET, POST | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist` | Administrator Bearer token; list entries or add an IP/CIDR with an optional description. Each `id` is unpadded base64url of the normalized CIDR; duplicate normalized CIDRs return `409 CONFLICT` |
+| DELETE | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist/{id}` | Administrator Bearer token; decode and normalize the ID to remove the exact database entry. Configuration entries are read-only and return `409 CONFLICT` |
+| GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/security/allowlist/check/{ip}` | Administrator Bearer token; check an IPv4 or IPv6 address; return `allowlisted` and, when matched, `cidr` and `description` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs` | Administrator Bearer token; list log files |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}` | Administrator Bearer token; read newest-first entries with `limit` (default 100, maximum 500), opaque `cursor`, literal-substring `q`, and optional UTC RFC 3339 `since`/`until` filters; response includes `entries` and `next_cursor` |
 | GET | `https://YOUR_SERVER/api/v1/server/{admin_path}/logs/{type}/download` | Administrator Bearer token; download a log file |
@@ -851,7 +851,7 @@ GraphQL `mcpHelp` field.
 | GET, POST | `https://YOUR_SERVER/api/graphql` | Unversioned GraphQL alias |
 | GET | `https://YOUR_SERVER/server/docs/graphql` | GraphQL playground |
 | GET, POST | `https://YOUR_SERVER/api/json` | Authenticated Jenkins discovery response; full Jenkins REST compatibility is incomplete |
-| POST | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json` and a provider delivery id, caps bodies at 1 MiB (`413`), returns `400` for a missing id, `200` for a duplicate, `503` with `Retry-After` when storage or queueing fails, `415` for other media types, and an empty `401` for failed verification |
+| POST | `https://YOUR_SERVER/api/{api_version}/webhooks/{provider}` | Provider-signature verified webhook; requires `Content-Type: application/json`, caps bodies at 1 MiB (`413`), derives `sha256:` plus the raw-body SHA-256 when the provider delivery id is missing, returns `200` for a duplicate, `202` when queued, `503` with `Retry-After` when storage or queueing fails, `415` for other media types, and an empty `401` for failed verification |
 
 The OpenAPI document is served as JSON; there is no YAML endpoint. Individual
 operations can declare other request media types, including multipart avatar

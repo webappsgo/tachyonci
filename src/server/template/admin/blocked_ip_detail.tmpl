@@ -1,0 +1,55 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header">
+    <h1 class="page-title">{{t .Lang "admin_security_pages.block_title"}}</h1>
+    <p class="page-lead">{{t .Lang "admin_security_pages.block_lead"}}</p>
+  </header>
+  <div class="stack">
+    <section class="section-card stack" aria-labelledby="blocked-ip-details-heading">
+      <h2 id="blocked-ip-details-heading">{{t .Lang "admin_security_pages.block_details"}}</h2>
+      <dl class="info-list">
+        <dt>{{t .Lang "admin_security_pages.address"}}</dt><dd><code>{{if .Entry.CIDR}}{{.Entry.CIDR}}{{else}}{{.Entry.IP}}{{end}}</code></dd>
+        <dt>{{t .Lang "admin_security_pages.type"}}</dt><dd>{{.Entry.Type}}</dd>
+        <dt>{{t .Lang "admin_security_pages.reason"}}</dt><dd>{{.Entry.Reason}}</dd>
+        <dt>{{t .Lang "admin_security_pages.blocked_at"}}</dt><dd>{{.Entry.BlockedAt.Format "2006-01-02 15:04 MST"}}</dd>
+        <dt>{{t .Lang "admin_security_pages.expires"}}</dt><dd>{{if .Entry.ExpiresAt}}{{.Entry.ExpiresAt.Format "2006-01-02 15:04 MST"}}{{else}}{{t .Lang "admin_security_pages.never"}}{{end}}</dd>
+        <dt>{{t .Lang "admin_security_pages.offenses"}}</dt><dd>{{.Entry.OffenseCount}}</dd>
+        <dt>{{t .Lang "admin_security_pages.blocked_by"}}</dt><dd>{{if .Entry.AutoBlocked}}{{t .Lang "admin_security_pages.system"}}{{else}}{{.Entry.BlockedBy}}{{end}}</dd>
+      </dl>
+    </section>
+    {{if or .Entry.ExpiresAt (eq .Entry.Type "permanent")}}
+    <section class="section-card stack" aria-labelledby="blocked-ip-actions-heading">
+      <h2 id="blocked-ip-actions-heading">{{t .Lang "admin_security_pages.actions"}}</h2>
+      <form method="post" action="{{path "/server/" .AdminPath "/security/blocked-ips/" (pathSegment .AddressPath) "/delete"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <button class="btn btn-danger" type="submit">{{t .Lang "admin_security_pages.unblock"}}</button>
+      </form>
+      {{if .Entry.ExpiresAt}}
+      <form method="post" action="{{path "/server/" .AdminPath "/security/blocked-ips/" (pathSegment .AddressPath) "/extend"}}" class="stack">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <label for="blocked-ip-extension">{{t .Lang "admin_security_pages.extend_duration"}}</label>
+        <input class="input" id="blocked-ip-extension" name="duration" type="text" value="24h" pattern="[0-9]+[mhd]" required>
+        <button class="btn btn-secondary" type="submit">{{t .Lang "admin_security_pages.extend"}}</button>
+      </form>
+      <form method="post" action="{{path "/server/" .AdminPath "/security/blocked-ips/" (pathSegment .AddressPath) "/permanent"}}">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+        <button class="btn btn-secondary" type="submit">{{t .Lang "admin_security_pages.make_permanent"}}</button>
+      </form>
+      {{end}}
+    </section>
+    {{end}}
+    <section class="section-card stack" aria-labelledby="blocked-ip-events-heading">
+      <h2 id="blocked-ip-events-heading">{{t .Lang "admin_security_pages.related_events"}}</h2>
+      {{if .Events}}
+      <div class="table-wrapper" role="region" aria-label="{{t .Lang "admin_security_pages.related_events"}}" tabindex="0">
+        <table class="data-table"><thead><tr><th scope="col">{{t .Lang "admin_security_pages.time"}}</th><th scope="col">{{t .Lang "admin_security_pages.event"}}</th><th scope="col">{{t .Lang "admin_security_pages.actor"}}</th><th scope="col">{{t .Lang "admin_security_pages.details"}}</th></tr></thead><tbody>
+        {{range .Events}}<tr><td>{{.Timestamp.Format "2006-01-02 15:04 MST"}}</td><td>{{.Action}}</td><td>{{.Username}}</td><td>{{.Details}}</td></tr>{{end}}
+        </tbody></table>
+      </div>
+      {{else}}<p class="empty-state">{{t .Lang "admin_security_pages.no_events"}}</p>{{end}}
+      <p><a href="{{path "/server/" .AdminPath "/logs/audit?q=" .Entry.IP}}">{{t .Lang "admin_security_pages.open_audit"}}</a></p>
+    </section>
+    <p><a href="{{path "/server/" .AdminPath "/security/blocked-ips"}}">{{t .Lang "admin_security_pages.back_to_blocks"}}</a></p>
+  </div>
+</div>
+{{end}}

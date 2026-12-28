@@ -1,7 +1,7 @@
 # nginx proxy address - http://172.17.0.1:64580
-# casci - self-hosted CI/CD server
+# TachyonCI self-hosted CI/CD server
 
-name: casci
+name: tachyonci
 
 x-logging: &default-logging
   driver: json-file
@@ -12,18 +12,18 @@ x-logging: &default-logging
     max-file: "1"
 
 services:
-  casci:
-    image: ghcr.io/webappsgo/casci:latest
-    container_name: casci-app
-    hostname: casci
+  tachyonci:
+    image: ghcr.io/webappsgo/tachyonci:latest
+    container_name: tachyonci-app
+    hostname: tachyonci
     restart: always
     pull_policy: always
     logging: *default-logging
     environment:
       PORT: 80
       TZ: ${TZ:-America/New_York}
-      CONTAINER_NAME: casci-app
-      CACHE_URL: valkey://casci-cache:6379
+      CONTAINER_NAME: tachyonci-app
+      CACHE_URL: valkey://tachyonci-cache:6379
     volumes:
       - ./volumes/config:/config:z
       - ./volumes/data:/data:z
@@ -31,20 +31,20 @@ services:
       # Production: bound to Docker bridge only (reverse proxy handles external)
       - "172.17.0.1:64580:80"
     healthcheck:
-      test: ["CMD", "/usr/local/bin/casci", "--status"]
+      test: ["CMD", "/usr/local/bin/tachyonci", "--status"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 90s
     depends_on:
-      casci-cache:
+      tachyonci-cache:
         condition: service_healthy
     networks:
-      - casci
+      - tachyonci
 
-  casci-cache:
+  tachyonci-cache:
     image: valkey/valkey:alpine
-    container_name: casci-cache
+    container_name: tachyonci-cache
     restart: always
     pull_policy: always
     logging: *default-logging
@@ -57,9 +57,9 @@ services:
       retries: 3
       start_period: 30s
     networks:
-      - casci
+      - tachyonci
 
 networks:
-  casci:
-    name: casci
+  tachyonci:
+    name: tachyonci
     external: false

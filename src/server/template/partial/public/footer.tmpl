@@ -1,0 +1,47 @@
+{{define "footer"}}
+{{/* MANDATORY PARTIAL - footer.tmpl - Site footer */}}
+
+<footer class="site-footer">
+    {{if .FooterCustomHTML}}{{.FooterCustomHTML}}{{end}}
+    {{if and .TorEnabled .TorRunning .OnionAddress .TorExpose}}
+    <p class="footer-onion">
+        <a href="{{path "/server/help#tor-access"}}" aria-label="{{t .Lang "footer_pages.tor_support"}}">🧅</a>
+        <code class="onion-address">{{.OnionAddress}}</code>
+        <button type="button" class="copy-btn" data-js-copy data-copy="{{.OnionAddress}}" data-copied-label="{{t .Lang "frontend.copy_success"}}" data-copy-failed-label="{{t .Lang "frontend.copy_manual"}}" aria-live="polite" aria-label="{{t .Lang "footer_pages.copy_onion_address"}}">📋</button>
+    </p>
+    {{end}}
+    {{if and .I2PEnabled .I2PRunning .I2PAddress}}
+    <p class="footer-i2p">
+        <a href="{{path "/server/help#i2p-access"}}" aria-label="{{t .Lang "footer_pages.i2p_support"}}">🔗</a>
+        <code class="i2p-address">{{.I2PAddress}}</code>
+        <button type="button" class="copy-btn" data-js-copy data-copy="{{.I2PAddress}}" data-copied-label="{{t .Lang "frontend.copy_success"}}" data-copy-failed-label="{{t .Lang "frontend.copy_manual"}}" aria-live="polite" aria-label="{{t .Lang "footer_pages.copy_i2p_address"}}">📋</button>
+    </p>
+    {{end}}
+    <p class="footer-links">
+        <a href="{{ path "/server/about" }}">{{t .Lang "footer_pages.about"}}</a>
+        <span>•</span>
+        <a href="{{ path "/server/privacy" }}">{{t .Lang "footer_pages.privacy"}}</a>
+        <span>•</span>
+        <a href="{{ path "/server/terms" }}">{{t .Lang "footer_pages.terms"}}</a>
+        <span>•</span>
+        <a href="{{ path "/server/help" }}">{{t .Lang "footer_pages.help"}}</a>
+        <span>•</span>
+        <a href="{{ path "/server/docs/swagger" }}">{{t .Lang "footer_pages.api"}}</a>
+        <span>•</span>
+        <a href="{{ path "/server/preferences" }}">{{t .Lang "footer_pages.preferences"}}</a>
+        <span>•</span>
+        <a href="{{ path "/server/preferences#language" }}" lang="{{.Lang}}">{{.LanguageName}}</a>
+    </p>
+    <p class="footer-branding">
+        <a href="https://github.com/webappsgo/tachyonci" target="_blank" rel="noopener">{{t .Lang "footer_pages.made_with"}}</a> ❤️
+        <span>•</span>
+        <span>{{.SiteName}}</span>
+        <span>•</span>
+        <span>{{.Version}}</span>
+        <span>•</span>
+        <span>© {{.CurrentYear}} {{.SiteName}}</span>
+    </p>
+    <p class="footer-meta"><a href="{{ path "/server/healthz" }}">{{t .Lang "footer_pages.last_update"}}: {{if .BuildTime}}<time datetime="{{.BuildTime.UTC.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .BuildTime .Lang .TimeZone .DateFormat .TimeFormat}}</time>{{else}}{{.BuildDate}}{{end}}</a></p>
+</footer>
+
+{{end}}

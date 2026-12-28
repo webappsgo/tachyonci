@@ -1,0 +1,114 @@
+{{define "content"}}
+<div class="container container-lg">
+    <header class="page-header">
+        <h1 id="infrastructure-title" class="page-title">{{t .Lang "user_infrastructure_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "user_infrastructure_page.lead"}}</p>
+        <nav aria-label="{{t .Lang "user_infrastructure_page.resources"}}">
+            <a href="{{ path "/users" }}">{{t .Lang "user_infrastructure_page.profile"}}</a>
+            <a href="{{ path "/users/budgets" }}">{{t .Lang "user_infrastructure_page.budgets"}}</a>
+        </nav>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Lang .Notice}}</p>{{end}}
+    {{if .Connections}}
+    <section class="section-card" aria-labelledby="saved-connections-title">
+        <h2 id="saved-connections-title">{{t .Lang "user_infrastructure_page.saved_title"}}</h2>
+        <ul class="hub-list">
+            {{range .Connections}}
+            <li class="result-item">
+                <h3>{{.Name}}</h3>
+                <dl>
+                    <dt>{{t $.Lang "user_infrastructure_page.kind"}}</dt><dd>{{if eq (printf "%s" .Kind) "cloud"}}{{t $.Lang "user_infrastructure_page.cloud"}}{{else if eq (printf "%s" .Kind) "private_server"}}{{t $.Lang "user_infrastructure_page.private_server"}}{{else if eq (printf "%s" .Kind) "storage"}}{{t $.Lang "user_infrastructure_page.storage"}}{{else}}{{.Kind}}{{end}}</dd>
+                    <dt>{{t $.Lang "user_infrastructure_page.provider"}}</dt><dd>{{.Provider}}</dd>
+                    <dt>{{t $.Lang "user_infrastructure_page.credentials"}}</dt><dd>{{if .SecretConfigured}}{{t $.Lang "user_infrastructure_page.configured"}}{{else}}{{t $.Lang "user_infrastructure_page.not_configured"}}{{end}}</dd>
+                    {{range $key, $value := .Details}}<dt>{{$key}}</dt><dd>{{$value}}</dd>{{end}}
+                </dl>
+                <form action="{{ path "/users/infrastructure" }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="connection_id" value="{{.ID}}">
+                    <div class="form-group">
+                        <label for="connection-{{.ID}}-name">{{t $.Lang "user_infrastructure_page.connection_name"}}</label>
+                        <input class="input" id="connection-{{.ID}}-name" name="name" value="{{.Name}}" maxlength="120" required>
+                    </div>
+                    {{if or (eq (printf "%s" .Kind) "private_server") (eq (printf "%s" .Kind) "storage")}}
+                    <div class="form-group">
+                        <label for="connection-{{.ID}}-details">{{t $.Lang "user_infrastructure_page.details_json"}}</label>
+                        <textarea class="input" id="connection-{{.ID}}-details" name="details" rows="3" autocomplete="off" aria-describedby="connection-{{.ID}}-details-help"></textarea>
+                        <p id="connection-{{.ID}}-details-help">{{t $.Lang "user_infrastructure_page.keep_details"}}</p>
+                    </div>
+                    {{end}}
+                    <div class="form-group">
+                        <label for="connection-{{.ID}}-credentials">{{t $.Lang "user_infrastructure_page.replace_credentials"}}</label>
+                        <textarea class="input" id="connection-{{.ID}}-credentials" name="credentials" rows="3" autocomplete="off" aria-describedby="connection-{{.ID}}-credentials-help"></textarea>
+                        <p id="connection-{{.ID}}-credentials-help">{{t $.Lang "user_infrastructure_page.keep_credentials"}}</p>
+                    </div>
+                    <button class="btn btn-secondary" type="submit">{{t $.Lang "user_infrastructure_page.save_connection"}}</button>
+                </form>
+                <form action="{{ path "/users/infrastructure" }}" method="post">
+                    <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="connection_id" value="{{.ID}}">
+                    <button class="btn btn-danger" type="submit">{{t $.Lang "user_infrastructure_page.remove_connection"}}</button>
+                </form>
+            </li>
+            {{end}}
+        </ul>
+    </section>
+    {{else}}
+    <section class="section-card" aria-labelledby="saved-connections-title">
+        <h2 id="saved-connections-title">{{t .Lang "user_infrastructure_page.saved_title"}}</h2>
+        <p>{{t .Lang "user_infrastructure_page.empty"}}</p>
+    </section>
+    {{end}}
+
+    <section class="section-card" aria-labelledby="add-connection-title">
+        <h2 id="add-connection-title">{{t .Lang "user_infrastructure_page.add"}}</h2>
+        <form action="{{ path "/users/infrastructure" }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="create">
+            <div class="form-group">
+                <label for="connection-kind">{{t .Lang "user_infrastructure_page.kind"}}</label>
+                <select class="input" id="connection-kind" name="kind" required>
+                    <option value="cloud">{{t .Lang "user_infrastructure_page.cloud"}}</option>
+                    <option value="private_server">{{t .Lang "user_infrastructure_page.private_server"}}</option>
+                    <option value="storage">{{t .Lang "user_infrastructure_page.storage"}}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="connection-provider">{{t .Lang "user_infrastructure_page.provider"}}</label>
+                <select class="input" id="connection-provider" name="provider" required>
+                    <option value="aws">{{t .Lang "user_infrastructure_page.aws"}}</option>
+                    <option value="gcp">{{t .Lang "user_infrastructure_page.gcp"}}</option>
+                    <option value="azure">{{t .Lang "user_infrastructure_page.azure"}}</option>
+                    <option value="oracle">{{t .Lang "user_infrastructure_page.oracle"}}</option>
+                    <option value="vultr">{{t .Lang "user_infrastructure_page.vultr"}}</option>
+                    <option value="hetzner">{{t .Lang "user_infrastructure_page.hetzner"}}</option>
+                    <option value="digitalocean">{{t .Lang "user_infrastructure_page.digitalocean"}}</option>
+                    <option value="linode">{{t .Lang "user_infrastructure_page.linode"}}</option>
+                    <option value="ssh">{{t .Lang "user_infrastructure_page.ssh"}}</option>
+                    <option value="s3">{{t .Lang "user_infrastructure_page.s3"}}</option>
+                    <option value="s3_compatible">{{t .Lang "user_infrastructure_page.s3_compatible"}}</option>
+                    <option value="gcs">{{t .Lang "user_infrastructure_page.gcs"}}</option>
+                    <option value="azure_blob">{{t .Lang "user_infrastructure_page.azure_blob"}}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="connection-name">{{t .Lang "user_infrastructure_page.connection_name"}}</label>
+                <input class="input" id="connection-name" name="name" maxlength="120" required>
+            </div>
+            <div class="form-group">
+                <label for="connection-details">{{t .Lang "user_infrastructure_page.details_json"}}</label>
+                <textarea class="input" id="connection-details" name="details" rows="4" autocomplete="off" aria-describedby="connection-details-help"></textarea>
+                <p id="connection-details-help">{{t .Lang "user_infrastructure_page.new_connection_details"}}</p>
+            </div>
+            <div class="form-group">
+                <label for="connection-credentials">{{t .Lang "user_infrastructure_page.credentials_json"}}</label>
+                <textarea class="input" id="connection-credentials" name="credentials" rows="4" autocomplete="off" aria-describedby="connection-credentials-help"></textarea>
+                <p id="connection-credentials-help">{{t .Lang "user_infrastructure_page.credentials_help"}}</p>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "user_infrastructure_page.save_connection"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

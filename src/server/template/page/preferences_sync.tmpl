@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="container container-md">
+    <header class="page-header">
+        <nav class="breadcrumb" aria-label="{{t .Lang "page_common.breadcrumb"}}"><a href="{{ path "/server/preferences" }}">{{t .Lang "page_common.back_preferences"}}</a></nav>
+        <h1 class="page-title">{{t .Lang "preferences_sync_page.title"}}</h1>
+        <p class="page-lead">{{t .Lang "preferences_sync_page.lead"}}</p>
+    </header>
+
+    {{if .ConsentRequired}}<p class="alert alert-info" role="status">{{t .Lang "preferences_sync_page.consent_required"}}</p>{{end}}
+
+    <section class="section-card" aria-labelledby="sync-export">
+        <h2 id="sync-export">{{t .Lang "preferences_sync_page.export"}}</h2>
+        <div class="form-group">
+            <label for="sync-url">{{t .Lang "preferences_sync_page.link"}}</label>
+            <input class="input selectable-value" id="sync-url" type="text" readonly value="{{.Sync.URL}}">
+            <button class="btn btn-secondary btn-sm" type="button" data-js-copy data-copy-target="sync-url" aria-label="{{t .Lang "preferences_sync_page.copy_link"}}">{{t .Lang "mcp_content.copy"}}</button>
+            <span class="visually-hidden" id="sync-url-copy-status" aria-live="polite"></span>
+        </div>
+        <div class="form-group">
+            <label for="sync-code">{{t .Lang "preferences_sync_page.code"}}</label>
+            <input class="input selectable-value" id="sync-code" type="text" readonly value="{{.Sync.Code}}">
+            <button class="btn btn-secondary btn-sm" type="button" data-js-copy data-copy-target="sync-code" aria-label="{{t .Lang "preferences_sync_page.copy_code"}}">{{t .Lang "mcp_content.copy"}}</button>
+            <span class="visually-hidden" id="sync-code-copy-status" aria-live="polite"></span>
+        </div>
+    </section>
+
+    <section class="section-card" aria-labelledby="sync-import">
+        <h2 id="sync-import">{{t .Lang "preferences_sync_page.import"}}</h2>
+        <form method="post" action="{{ path "/server/preferences/sync" }}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <div class="form-group">
+                <label for="sync-import-code">{{t .Lang "preferences_sync_page.paste"}}</label>
+                <textarea class="input" id="sync-import-code" name="code" maxlength="4096" rows="3"></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">{{t .Lang "preferences_sync_page.import"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}

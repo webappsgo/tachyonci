@@ -1,36 +1,39 @@
-# Catch-all owner for the repository
-* @casjay
+# Global owners — review required for everything not covered below
+* @webappsgo
 
 # Specification and project policy
-/AI.md @casjay
-/IDEA.md @casjay
-/CLAUDE.md @casjay
+/AI.md @webappsgo
+/IDEA.md @webappsgo
+/CLAUDE.md @webappsgo
 
 # CI/CD, release, and workflow hardening
-/.github/ @casjay
-/.github/workflows/ @casjay
-/Jenkinsfile @casjay
-/renovate.json @casjay
+/.github/ @webappsgo
+/.github/workflows/ @webappsgo
+/Jenkinsfile @webappsgo
+/renovate.json @webappsgo
 
 # Container build and release packaging
-/docker/ @casjay
-/Makefile @casjay
-/release.txt @casjay
+/docker/ @webappsgo
+/Makefile @webappsgo
+/release.txt @webappsgo
 
 # Authentication, sessions, tokens, credentials, and crypto
-/src/pkg/users/ @casjay
-/src/pkg/security/ @casjay
-/src/pkg/credentials/ @casjay
-/src/pkg/audit/ @casjay
-/src/pkg/compliance/ @casjay
+/src/user/ @webappsgo
+/src/admin/ @webappsgo
+/src/security/ @webappsgo
+/src/credential/ @webappsgo
+/src/audit/ @webappsgo
+/src/compliance/ @webappsgo
+/src/database/ @webappsgo
+/src/cli/ @webappsgo
 
 # Build executor and workspace - executes untrusted pipeline code
-/src/pkg/executor/ @casjay
-/src/pkg/workspace/ @casjay
+/src/executor/ @webappsgo
+/src/workspace/ @webappsgo
 
 # Inbound webhook receivers and server routing
-/src/pkg/webhooks/ @casjay
-/src/pkg/server/ @casjay
+/src/webhook/ @webappsgo
+/src/server/ @webappsgo
 
 # Integration and binary validation test harness
-/tests/ @casjay
+/tests/ @webappsgo

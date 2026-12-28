@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="container container-md">
+  <header class="page-header"><h1 class="page-title">{{t .Lang "user_notifications.title"}}</h1></header>
+  <form action="{{ path "/users/notifications/read-all" }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <button class="btn btn-secondary" type="submit">{{t .Lang "user_notifications.mark_all_read"}}</button>
+  </form>
+  {{if .Notifications}}
+    <ul class="notification-list">
+    {{range .Notifications}}
+      <li class="notification-item{{if not .ReadAt}} unread{{end}}">
+        <strong>{{.Title}}</strong>
+        <p>{{.Message}}</p>
+        <time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{formatTime .CreatedAt $.Lang $.TimeZone $.DateFormat $.TimeFormat}}</time>
+        {{if .URL}}<a href="{{.URL}}">{{t $.Lang "user_notifications.view_details"}}</a>{{end}}
+        {{if not .ReadAt}}<form action="{{ path "/users/notifications/" .ID "/read" }}" method="post"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t $.Lang "user_notifications.mark_read"}}</button></form>{{end}}
+      </li>
+    {{end}}
+    </ul>
+  {{else}}
+    <p>{{t .Lang "user_notifications.empty"}}</p>
+  {{end}}
+  <form action="{{ path "/users/notifications/clear" }}" method="post"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><button class="btn btn-secondary" type="submit">{{t .Lang "user_notifications.clear_all"}}</button></form>
+</div>
+{{end}}

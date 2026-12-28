@@ -1,0 +1,49 @@
+{{define "content"}}
+<div class="container container-sm">
+    <header class="page-header">
+        <h1 id="operator-security-title" class="page-title">{{.Title}}</h1>
+        <p class="page-lead">{{t .Lang "operator_security_page.intro"}}</p>
+    </header>
+    {{if .Error}}<p class="alert alert-error" role="alert">{{t .Lang .Error}}</p>{{end}}
+    {{if .Notice}}<p class="alert alert-success" role="status">{{t .Lang .Notice}}</p>{{end}}
+    <section class="section-card" aria-labelledby="operator-security-controls">
+        <h2 id="operator-security-controls">{{t .Lang "operator_security_page.controls"}}</h2>
+        <p>{{t .Lang "operator_security_page.review"}}</p>
+        <ul>
+            <li><a href="{{ path "/server/" .AdminPath "/security/settings" }}">{{t .Lang "operator_security_page.security_settings"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/security/auth" }}">{{t .Lang "operator_security_page.authentication"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/security/tokens" }}">{{t .Lang "operator_security_page.api_tokens"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/security/ratelimit" }}">{{t .Lang "operator_security_page.rate_limit"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/security/firewall" }}">{{t .Lang "operator_security_page.firewall"}}</a></li>
+            <li><a href="{{ path "/server/" .AdminPath "/security/allowlist" }}">{{t .Lang "operator_security_page.allowlist"}}</a></li>
+            <li><a href="{{ path "/server/security/policy" }}">{{t .Lang "operator_security_page.disclosure"}}</a></li>
+        </ul>
+    </section>
+    <section class="section-card" aria-labelledby="operator-security-regenerate">
+        <h2 id="operator-security-regenerate">{{t .Lang "operator_security_page.regenerate"}}</h2>
+        {{if .Configured}}
+        <p>{{t .Lang "operator_security_page.current_token"}} <code>adm_••••••••••••••••••••••••••••••••</code></p>
+        {{else}}
+        <p class="alert alert-warning" role="status">{{t .Lang "operator_security_page.not_configured"}}</p>
+        {{end}}
+        {{if .Issued}}
+        <div class="alert alert-warning" role="alert"><p>{{t .Lang "operator_security_page.copy_replacement"}}</p><code>{{.Issued}}</code></div>
+        {{end}}
+        {{if and .HasPasskey (not .TOTPEnabled)}}<p>{{t .Lang "operator_security_page.passkey_no_javascript"}}</p>{{end}}
+        <form method="post" action="{{.ActionPath}}" class="stack" data-admin-reauth-form data-passkey-challenge-url="{{path "/server/" .AdminPath "/" .User.Username "/profile/security/reauthenticate/passkey/challenge"}}" data-passkey-enabled="{{.HasPasskey}}">
+            <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+            <input type="hidden" name="action" value="regenerate">
+            <input type="hidden" name="challenge_id" value="">
+            <input type="hidden" name="credential" value="">
+            {{if eq .AuthMethod "server_token"}}
+            <div class="form-group"><label for="operator-server-token">{{t .Lang "operator_security_page.current_token"}}</label><input class="input" id="operator-server-token" name="server_token" type="password" autocomplete="off" required></div>
+            {{else if eq .AuthMethod "password"}}
+            <div class="form-group"><label for="operator-current-password">{{t .Lang "operator_security_page.current_password"}}</label><input class="input" id="operator-current-password" name="current_password" type="password" autocomplete="current-password" required></div>
+            {{end}}
+            {{if .TOTPEnabled}}<div class="form-group"><label for="operator-totp-code">{{t .Lang "user_security.authenticator_code"}}</label><input class="input" id="operator-totp-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6"></div>{{end}}
+            <p data-admin-reauth-error class="alert alert-error" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">{{t .Lang "operator_security_page.regenerate"}}</button>
+        </form>
+    </section>
+</div>
+{{end}}
