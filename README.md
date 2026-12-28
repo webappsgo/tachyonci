@@ -187,6 +187,11 @@ make test
 requires at least 60% total statement coverage. See
 [Development](docs/development.md) for toolchain, test, and contribution notes.
 
+Run `tests/database_compatibility.sh` manually after database-driver, schema, or
+date/time mapping changes. It checks the supported SQL drivers' mapped schema
+types and 2038/2040/9999 timestamp round trips in disposable Docker databases;
+it is not part of `make test` or normal pull-request CI.
+
 For full init-system checks, run `tests/incus.sh [systemd|openrc|all]`. It
 builds local-platform debug binaries in Docker, then tests Debian trixie/systemd
 and Alpine 3.25/OpenRC sequentially by default in disposable Incus containers;

@@ -168,6 +168,13 @@ flags through the runner to select tests, for example
 `tests/e2e.sh -run '^Test02PublicPages'`. `tests/api.sh` targets an already-
 running server. The primary Go unit suite runs through `make test`.
 
+Run `tests/database_compatibility.sh` manually after database-driver, schema,
+or date/time mapping changes. The suite starts disposable SQLite, libSQL,
+PostgreSQL, MySQL, MariaDB, and MSSQL databases in Docker, then checks schema
+types and direct signed-64-bit epoch and UTC datetime round trips through 9999.
+It runs quarterly from the scheduled GitHub workflow and stays outside
+`make test` and ordinary push or pull-request gates.
+
 The Docker runner creates a fresh project-prefixed network with an 8-character
 lowercase hexadecimal suffix for each run and removes it during cleanup. The
 Incus runner accepts `TACHYONCI_INCUS_BOOT_WAIT` to set the boot wait; the
