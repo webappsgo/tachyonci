@@ -146,13 +146,8 @@ func (s *AuthLifecycleService) Activate(ctx context.Context, token, password str
 		if err != nil || changed != 1 {
 			return ErrInvalidLifecycleToken
 		}
-		clearLocks := lifecyclePlaceholders(s.db.GetType(), `DELETE FROM user_account_locks WHERE user_id = ?`)
-		if _, err := userTxExec(ctx, tx, s.db.GetType(), clearLocks, match.userID); err != nil {
-			return fmt.Errorf("clear account locks after activation: %w", err)
-		}
-		clearFailures := lifecyclePlaceholders(s.db.GetType(), `DELETE FROM user_login_failures WHERE user_id = ?`)
-		if _, err := userTxExec(ctx, tx, s.db.GetType(), clearFailures, match.userID); err != nil {
-			return fmt.Errorf("clear login failures after activation: %w", err)
+		if err := s.users.repo.ClearAccountLoginFailuresTx(ctx, tx, "user", match.userID); err != nil {
+			return fmt.Errorf("clear login lockout after activation: %w", err)
 		}
 		return nil
 	})

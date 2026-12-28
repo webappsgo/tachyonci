@@ -79,14 +79,6 @@ func (s *AuthLifecycleService) ResetPassword(ctx context.Context, token, newPass
 		if err := s.users.SetAccountPasswordTx(ctx, tx, "user", match.userID, newPassword, passwordHash, false); err != nil {
 			return fmt.Errorf("update account password: %w", err)
 		}
-		clearLock := `DELETE FROM user_account_locks WHERE user_id = ?`
-		if _, err := userTxExec(ctx, tx, s.db.GetType(), clearLock, match.userID); err != nil {
-			return fmt.Errorf("clear account lock after password reset: %w", err)
-		}
-		clearFailures := `DELETE FROM user_login_failures WHERE user_id = ?`
-		if _, err := userTxExec(ctx, tx, s.db.GetType(), clearFailures, match.userID); err != nil {
-			return fmt.Errorf("clear login failures after password reset: %w", err)
-		}
 		return nil
 	})
 }

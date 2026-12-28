@@ -148,18 +148,25 @@ CREATE TABLE IF NOT EXISTS password_history (
 
 CREATE INDEX IF NOT EXISTS idx_password_history_account ON password_history(account_kind, account_id, created_at, id);
 
-CREATE TABLE IF NOT EXISTS user_login_failures (
-    user_id INTEGER NOT NULL,
-    failed_at BIGINT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS login_failures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_kind VARCHAR(16) NOT NULL CHECK (account_kind IN ('user', 'admin')),
+    account_id BIGINT NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT (strftime('%s', 'now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_user_login_failures_window ON user_login_failures(user_id, failed_at);
+CREATE INDEX IF NOT EXISTS idx_login_failures_account ON login_failures(account_kind, account_id, created_at);
 
-CREATE TABLE IF NOT EXISTS user_account_locks (
-    user_id INTEGER PRIMARY KEY,
-    locked_until BIGINT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS account_locks (
+    account_kind VARCHAR(16) NOT NULL CHECK (account_kind IN ('user', 'admin')),
+    account_id BIGINT NOT NULL,
+    created_at BIGINT NOT NULL DEFAULT (strftime('%s', 'now')),
+    PRIMARY KEY (account_kind, account_id)
+);
+
+CREATE TABLE IF NOT EXISTS account_lockout_migrations (
+    migration_key VARCHAR(128) PRIMARY KEY,
+    completed_at BIGINT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS security_allowlist (

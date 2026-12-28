@@ -5,7 +5,6 @@ Implementation order follows the dependencies in AI.md: foundation and configura
 
 ## Critical (P0)
 
-- [ ] Complete shared user/admin account lockout history and permanent-lock behavior from AI.md PART 10 and the Account Lockout section. The implementation still uses legacy user-only table shapes, records timed user locks in the permanent-lock table, and uses fixed counter columns for administrator failures; migrate both account kinds to the canonical rolling failure history and permanent-lock table with the required cleanup and reset behavior.
 
 - [ ] Finish owner-aware routing across the remaining user repositories and migrations, plus database outage/restore integration coverage. Account settings, user preferences, TOTP recovery, lifecycle tokens including activation lookup, public profiles, invites, passkeys, API tokens, and user session reads/writes now route through the owner-aware database APIs; the session-list API also returns the required paginated envelope and current-session metadata. Split-store regressions cover user preferences and activation, and session persistence/validation/activity tests pass. Remaining repositories and migrations are still unfinished.
 

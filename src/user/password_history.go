@@ -133,6 +133,9 @@ func (s *Service) SetAccountPasswordTx(ctx context.Context, tx *sql.Tx, accountK
 	if err != nil || changed != 1 {
 		return fmt.Errorf("update %s password: account was not updated", accountKind)
 	}
+	if err := s.repo.ClearAccountLoginFailuresTx(ctx, tx, accountKind, accountID); err != nil {
+		return fmt.Errorf("clear %s login lockout after password change: %w", accountKind, err)
+	}
 	return nil
 }
 

@@ -251,17 +251,6 @@ func mysqlMigrationStatements() []string {
 			created_at BIGINT NOT NULL,
 			KEY idx_password_history_account (account_kind, account_id, created_at, id)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
-		`CREATE TABLE IF NOT EXISTS user_login_failures (
-			user_id INTEGER NOT NULL,
-			failed_at BIGINT NOT NULL,
-			INDEX idx_user_login_failures_window (user_id, failed_at),
-			CONSTRAINT fk_user_login_failures_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
-		`CREATE TABLE IF NOT EXISTS user_account_locks (
-			user_id INTEGER PRIMARY KEY,
-			locked_until BIGINT NOT NULL,
-			CONSTRAINT fk_user_account_locks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 		`CREATE TABLE IF NOT EXISTS srv_security_allowlist (
 			cidr VARCHAR(128) NOT NULL UNIQUE,
 			description VARCHAR(512) NOT NULL,
@@ -844,6 +833,9 @@ func (d *MySQLDriver) Migrate(ctx context.Context, db *sql.DB) error {
 	}
 	if err := migrateLegacyAllowlist(ctx, db, "mysql"); err != nil {
 		return fmt.Errorf("migrate legacy allowlist: %w", err)
+	}
+	if err := migrateAccountLockoutSchema(ctx, db, "mysql"); err != nil {
+		return fmt.Errorf("migrate account lockout history: %w", err)
 	}
 	if err := ensureRemoteUserActivitySchema(ctx, db, "mysql"); err != nil {
 		return fmt.Errorf("ensure user activity schema: %w", err)

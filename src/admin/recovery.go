@@ -74,6 +74,14 @@ func (s *Service) CompletePrimaryRecovery(ctx context.Context, token, password s
 		if _, err := adminTxExec(ctx, tx, s.repo.db.GetType(), update, passwordHash, now, now, primary.ID); err != nil {
 			return fmt.Errorf("set primary administrator password: %w", err)
 		}
+		for _, query := range []string{
+			`DELETE FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`,
+			`DELETE FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`,
+		} {
+			if _, err := adminTxExec(ctx, tx, s.repo.db.GetType(), query, primary.ID); err != nil {
+				return fmt.Errorf("clear primary administrator login lockout: %w", err)
+			}
+		}
 		if _, err := adminTxExec(ctx, tx, s.repo.db.GetType(), revoke, primary.ID); err != nil {
 			return fmt.Errorf("revoke primary administrator profile tokens: %w", err)
 		}

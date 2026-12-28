@@ -45,6 +45,16 @@ func TestAuthLifecyclePasswordResetIsHashedSingleUseAndChangesPassword(t *testin
 	if err := lifecycle.ResetPassword(ctx, token, "new-password-456"); err != nil {
 		t.Fatalf("ResetPassword() error = %v", err)
 	}
+	var remainingFailures, remainingLocks int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM login_failures WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&remainingFailures); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM account_locks WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&remainingLocks); err != nil {
+		t.Fatal(err)
+	}
+	if remainingFailures != 0 || remainingLocks != 0 {
+		t.Fatalf("password reset left lockout state (failures=%d, locks=%d)", remainingFailures, remainingLocks)
+	}
 	locked, err := service.ListLockedAccounts(ctx)
 	if err != nil || len(locked) != 0 {
 		t.Fatalf("locked accounts after password reset = (%+v, %v), want none", locked, err)

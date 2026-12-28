@@ -159,17 +159,24 @@ func (s *Service) LoginFromAllowlistedIP(ctx context.Context, username, password
 			return nil, ErrInvalidCredentials
 		}
 	}
-	if !allowlisted && !account.LockedUntil.IsZero() && time.Now().Before(account.LockedUntil) {
-		return nil, ErrLoginLocked
+	if !allowlisted {
+		lockedUntil, lockErr := s.repo.LoginLockedUntil(ctx, account.ID, time.Now().UTC())
+		if lockErr != nil {
+			return nil, fmt.Errorf("check administrator account lock: %w", lockErr)
+		}
+		if !lockedUntil.IsZero() {
+			return nil, ErrLoginLocked
+		}
 	}
 	if !account.Enabled || s.password.VerifyPassword(account.PasswordHash, password) != nil {
 		if allowlisted {
 			return nil, ErrInvalidCredentials
 		}
-		if updateErr := s.repo.RecordLoginFailure(ctx, account); updateErr != nil {
+		lockedUntil, updateErr := s.repo.RecordLoginFailureWithConfig(ctx, account.ID, time.Now().UTC(), s.password.AccountLockoutConfig())
+		if updateErr != nil {
 			return nil, fmt.Errorf("record failed administrator login: %w", updateErr)
 		}
-		if account.FailedAttempts+1 >= 5 {
+		if !lockedUntil.IsZero() {
 			return nil, ErrLoginLocked
 		}
 		return nil, ErrInvalidCredentials

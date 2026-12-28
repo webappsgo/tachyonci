@@ -53,6 +53,9 @@ func (MSSQLConnector) Migrate(ctx context.Context, db *sql.DB) error {
 		if err := migrateLegacyAllowlist(ctx, conn, "mssql"); err != nil {
 			return fmt.Errorf("migrate SQL Server legacy allowlist: %w", err)
 		}
+		if err := migrateAccountLockoutSchema(ctx, conn, "mssql"); err != nil {
+			return fmt.Errorf("migrate SQL Server account lockout history: %w", err)
+		}
 		if err := ensureMSSQLUserActivityTimestamp(ctx, conn); err != nil {
 			return fmt.Errorf("ensure SQL Server user activity timestamp: %w", err)
 		}

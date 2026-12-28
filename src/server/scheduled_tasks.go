@@ -80,6 +80,22 @@ func (s *Server) ScheduledSecurityCleanup(ctx context.Context) error {
 			return fmt.Errorf("clean up authentication lifecycle tokens: %w", err)
 		}
 	}
+	if s.userService != nil {
+		lockoutConfig := s.userService.AccountLockoutConfig()
+		lockoutWindow := lockoutConfig.PermanentWindow
+		if lockoutConfig.SoftWindow > lockoutWindow {
+			lockoutWindow = lockoutConfig.SoftWindow
+		}
+		if lockoutConfig.HardWindow > lockoutWindow {
+			lockoutWindow = lockoutConfig.HardWindow
+		}
+		if lockoutWindow <= 0 {
+			return fmt.Errorf("account lockout retention window is invalid")
+		}
+		if err := s.userService.CleanupLoginFailures(ctx, time.Now().UTC().Add(-lockoutWindow)); err != nil {
+			return fmt.Errorf("clean up expired account login failures: %w", err)
+		}
+	}
 	if err := s.cleanupUserReauthProofs(ctx, time.Now().UTC()); err != nil {
 		return err
 	}

@@ -260,15 +260,6 @@ func (d *PostgresDriver) Migrate(ctx context.Context, db *sql.DB) error {
 			created_at BIGINT NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_password_history_account ON password_history(account_kind, account_id, created_at, id)`,
-		`CREATE TABLE IF NOT EXISTS user_login_failures (
-			user_id INTEGER NOT NULL,
-			failed_at BIGINT NOT NULL
-		)`,
-		`CREATE INDEX IF NOT EXISTS idx_user_login_failures_window ON user_login_failures(user_id, failed_at)`,
-		`CREATE TABLE IF NOT EXISTS user_account_locks (
-			user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-			locked_until BIGINT NOT NULL
-		)`,
 		`CREATE TABLE IF NOT EXISTS srv_security_allowlist (
 			cidr VARCHAR(128) NOT NULL UNIQUE,
 			description VARCHAR(512) NOT NULL,
@@ -786,6 +777,9 @@ func (d *PostgresDriver) Migrate(ctx context.Context, db *sql.DB) error {
 	}
 	if err := migrateLegacyAllowlist(ctx, db, "postgres"); err != nil {
 		return fmt.Errorf("migrate legacy allowlist: %w", err)
+	}
+	if err := migrateAccountLockoutSchema(ctx, db, "postgres"); err != nil {
+		return fmt.Errorf("migrate account lockout history: %w", err)
 	}
 	if err := ensureRemoteUserActivitySchema(ctx, db, "postgres"); err != nil {
 		return fmt.Errorf("ensure user activity schema: %w", err)

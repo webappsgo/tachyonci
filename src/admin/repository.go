@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/webappsgo/tachyonci/src/database"
+	users "github.com/webappsgo/tachyonci/src/user"
 )
 
 type Repository struct {
@@ -245,43 +246,131 @@ func (r *Repository) GetAPITokenOwner(ctx context.Context, tokenHash string) (in
 }
 
 func (r *Repository) RecordLoginFailure(ctx context.Context, account *Account) error {
-	attempts := account.FailedAttempts + 1
-	var lockedUntil int64
-	if attempts >= 5 {
-		lockedUntil = time.Now().UTC().Add(15 * time.Minute).Unix()
-	}
-	query := `UPDATE admins SET failed_attempts = ?, locked_until = ? WHERE id = ?`
-	dialect := r.db.GetType()
-	query = database.BindSQLPlaceholders(dialect, query)
-	return r.db.WriteForTable(ctx, "admins", func(tx *sql.Tx) error {
-		_, err := adminTxExec(ctx, tx, dialect, query, attempts, lockedUntil, account.ID)
-		return err
+	_, err := r.RecordLoginFailureWithConfig(ctx, account.ID, time.Now().UTC(), users.LockoutConfig{
+		SoftAttempts: 5, SoftWindow: 15 * time.Minute, SoftDuration: 15 * time.Minute,
+		HardAttempts: 10, HardWindow: time.Hour, HardDuration: time.Hour,
+		PermanentAttempts: 15, PermanentWindow: 24 * time.Hour,
 	})
+	return err
+}
+
+func (r *Repository) LoginLockedUntil(ctx context.Context, id int, now time.Time) (time.Time, error) {
+	dialect := r.db.GetType()
+	var raw sql.NullInt64
+	query, err := adminTxSQL(dialect, `SELECT locked_until FROM admins WHERE id = ?`)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := r.db.Read(ctx, func(read database.ReadQuerier) error { return read.QueryRow(query, id).Scan(&raw) }); err != nil {
+		if err == sql.ErrNoRows {
+			return time.Time{}, nil
+		}
+		return time.Time{}, err
+	}
+	if raw.Valid && raw.Int64 > now.UTC().Unix() {
+		return time.Unix(raw.Int64, 0).UTC(), nil
+	}
+	if raw.Valid && raw.Int64 > 0 {
+		clear, err := adminTxSQL(dialect, `UPDATE admins SET locked_until = 0 WHERE id = ? AND locked_until = ?`)
+		if err != nil {
+			return time.Time{}, err
+		}
+		if err := r.db.WriteForTable(ctx, "admins", func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, clear, id, raw.Int64)
+			return err
+		}); err != nil {
+			return time.Time{}, err
+		}
+	}
+	var locked int
+	query, err = adminTxSQL(dialect, `SELECT 1 FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`)
+	if err != nil {
+		return time.Time{}, err
+	}
+	err = r.db.Read(ctx, func(read database.ReadQuerier) error { return read.QueryRow(query, id).Scan(&locked) })
+	if err == sql.ErrNoRows {
+		return time.Time{}, nil
+	}
+	if err != nil {
+		return time.Time{}, err
+	}
+	return time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC), nil
+}
+
+func (r *Repository) RecordLoginFailureWithConfig(ctx context.Context, id int, now time.Time, cfg users.LockoutConfig) (time.Time, error) {
+	dialect := r.db.GetType()
+	var until time.Time
+	err := r.db.WriteForTable(ctx, "login_failures", func(tx *sql.Tx) error {
+		if _, err := adminTxExec(ctx, tx, dialect, `INSERT INTO login_failures (account_kind, account_id, created_at) VALUES ('admin', ?, ?)`, id, now.UTC().Unix()); err != nil {
+			return err
+		}
+		var softCount, hardCount, permanentCount int
+		query := `SELECT COUNT(*) FROM login_failures WHERE account_kind = 'admin' AND account_id = ? AND created_at >= ?`
+		for _, window := range []struct { duration time.Duration; target *int }{{cfg.SoftWindow, &softCount}, {cfg.HardWindow, &hardCount}, {cfg.PermanentWindow, &permanentCount}} {
+			if err := adminTxQueryRow(ctx, tx, dialect, query, id, now.UTC().Add(-window.duration).Unix()).Scan(window.target); err != nil {
+				return err
+			}
+		}
+		switch {
+		case permanentCount >= cfg.PermanentAttempts:
+			until = time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+		case hardCount >= cfg.HardAttempts:
+			until = now.UTC().Add(cfg.HardDuration)
+		case softCount >= cfg.SoftAttempts:
+			until = now.UTC().Add(cfg.SoftDuration)
+		}
+		lockedUntil := int64(0)
+		if !until.IsZero() && until.Year() != 9999 {
+			lockedUntil = until.Unix()
+		}
+		if _, err := adminTxExec(ctx, tx, dialect, `UPDATE admins SET failed_attempts = failed_attempts + 1, locked_until = ? WHERE id = ?`, lockedUntil, id); err != nil {
+			return err
+		}
+		if until.Year() == 9999 {
+			upsert := `INSERT INTO account_locks (account_kind, account_id) VALUES ('admin', ?) ON CONFLICT(account_kind, account_id) DO NOTHING`
+			switch dialect {
+			case "mysql", "mariadb":
+				upsert = `INSERT INTO account_locks (account_kind, account_id) VALUES ('admin', ?) ON DUPLICATE KEY UPDATE account_id = VALUES(account_id)`
+			case "mssql", "sqlserver":
+				upsert = `MERGE INTO account_locks AS target USING (VALUES (?, 'admin')) AS source (account_id, account_kind) ON target.account_kind = source.account_kind AND target.account_id = source.account_id WHEN NOT MATCHED THEN INSERT (account_kind, account_id) VALUES (source.account_kind, source.account_id);`
+			}
+			if _, err := adminTxExec(ctx, tx, dialect, upsert, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return until, err
 }
 
 func (r *Repository) RecordLoginSuccess(ctx context.Context, id int) error {
-	query := `UPDATE admins SET failed_attempts = 0, locked_until = 0, last_login = ? WHERE id = ?`
 	dialect := r.db.GetType()
-	query = database.BindSQLPlaceholders(dialect, query)
 	lastLogin := time.Now().UTC().Unix()
-	return r.db.WriteForTable(ctx, "admins", func(tx *sql.Tx) error {
-		_, err := adminTxExec(ctx, tx, dialect, query, lastLogin, id)
-		return err
+	return r.db.WriteForTable(ctx, "login_failures", func(tx *sql.Tx) error {
+		if _, err := adminTxExec(ctx, tx, dialect, `UPDATE admins SET failed_attempts = 0, locked_until = 0, last_login = ? WHERE id = ?`, lastLogin, id); err != nil {
+			return err
+		}
+		for _, query := range []string{
+			`DELETE FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`,
+			`DELETE FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`,
+		} {
+			if _, err := adminTxExec(ctx, tx, dialect, query, id); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 }
 
 func (r *Repository) ListLocked(ctx context.Context, now time.Time) ([]Account, error) {
-	query := `SELECT id, username, password, email, role, enabled, created_at, last_login, failed_attempts, locked_until FROM admins WHERE locked_until > ? ORDER BY locked_until`
-	if r.db.GetType() == "postgres" || r.db.GetType() == "postgresql" {
-		query = `SELECT id, username, password, email, role, enabled, created_at, last_login, failed_attempts, locked_until FROM admins WHERE locked_until > $1 ORDER BY locked_until`
-	}
+	query, err := adminTxSQL(r.db.GetType(), `SELECT id, username, password, email, role, enabled, created_at, last_login, failed_attempts, locked_until FROM admins WHERE locked_until > ? ORDER BY locked_until`)
+	if err != nil { return nil, err }
 	var accounts []Account
-	err := r.db.Read(ctx, func(read database.ReadQuerier) error {
+	err = r.db.Read(ctx, func(read database.ReadQuerier) error {
 		rows, err := read.Query(query, now.Unix())
 		if err != nil {
 			return err
 		}
-		defer func() { _ = rows.Close() }()
 		for rows.Next() {
 			var account Account
 			var createdAt, lastLogin, lockedUntil any
@@ -293,19 +382,44 @@ func (r *Repository) ListLocked(ctx context.Context, now time.Time) ([]Account, 
 			account.LockedUntil = decodeTime(lockedUntil)
 			accounts = append(accounts, account)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+		permanentQuery, err := adminTxSQL(r.db.GetType(), `SELECT admins.id, admins.username, admins.password, admins.email, admins.role, admins.enabled, admins.created_at, admins.last_login, admins.failed_attempts, admins.locked_until FROM admins JOIN account_locks ON account_locks.account_id = admins.id WHERE account_locks.account_kind = 'admin' ORDER BY admins.id`)
+		if err != nil { return err }
+		permanentRows, err := read.Query(permanentQuery)
+		if err != nil { return err }
+		defer func() { _ = permanentRows.Close() }()
+		for permanentRows.Next() {
+			var account Account
+			var createdAt, lastLogin, lockedUntil any
+			if err := permanentRows.Scan(&account.ID, &account.Username, &account.PasswordHash, &account.Email, &account.Role, &account.Enabled, &createdAt, &lastLogin, &account.FailedAttempts, &lockedUntil); err != nil { return err }
+			account.CreatedAt = decodeTime(createdAt)
+			account.LastLogin = decodeTime(lastLogin)
+			account.LockedUntil = time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+			accounts = append(accounts, account)
+		}
+		return permanentRows.Err()
 	})
 	return accounts, err
 }
 
 func (r *Repository) Unlock(ctx context.Context, id int) error {
-	query := `UPDATE admins SET failed_attempts = 0, locked_until = 0 WHERE id = ?`
-	if r.db.GetType() == "postgres" || r.db.GetType() == "postgresql" {
-		query = `UPDATE admins SET failed_attempts = 0, locked_until = 0 WHERE id = $1`
-	}
-	return r.db.WriteForTable(ctx, "admins", func(tx *sql.Tx) error {
-		_, err := adminTxExec(ctx, tx, r.db.GetType(), query, id)
-		return err
+	return r.db.WriteForTable(ctx, "login_failures", func(tx *sql.Tx) error {
+		if _, err := adminTxExec(ctx, tx, r.db.GetType(), `UPDATE admins SET failed_attempts = 0, locked_until = 0 WHERE id = ?`, id); err != nil {
+			return err
+		}
+		for _, query := range []string{
+			`DELETE FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`,
+			`DELETE FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`,
+		} {
+			if _, err := adminTxExec(ctx, tx, r.db.GetType(), query, id); err != nil { return err }
+		}
+		return nil
 	})
 }
 

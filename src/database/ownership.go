@@ -42,7 +42,7 @@ var serverTables = map[string]struct{}{
 var canonicalUserTables = map[string]struct{}{
 	"admins": {}, "custom_domain_audit": {}, "custom_domains": {},
 	"email_verifications": {}, "password_history": {}, "password_resets": {},
-	"passkeys": {}, "reauth_proofs": {}, "recovery_acknowledgements": {},
+	"account_lockout_migrations": {}, "account_locks": {}, "login_failures": {}, "passkeys": {}, "reauth_proofs": {}, "recovery_acknowledgements": {},
 	"recovery_keys": {}, "server_roles": {}, "tokens": {}, "totp_secrets": {},
 	"trusted_devices": {}, "user_sessions": {}, "users": {},
 	"webauthn_challenges": {}, "webauthn_users": {},
@@ -101,7 +101,7 @@ func buildOwnershipRegistrations() map[string]OwnershipRegistration {
 		}
 	}
 	register(UsersDatabase, "user_id", "delete-owned-rows", false,
-		"user_sessions", "user_login_failures", "user_account_locks", "password_resets",
+		"user_sessions", "password_resets",
 		"email_verifications", "user_email_preferences", "user_email_change_tokens",
 		"user_activations", "user_consents", "user_preferences", "projects", "cloud_accounts",
 		"user_budgets", "user_nodes", "notification_configs", "user_notifications",
@@ -111,6 +111,8 @@ func buildOwnershipRegistrations() map[string]OwnershipRegistration {
 		"recovery_acknowledgements", "webauthn_users")
 	register(UsersDatabase, "subject_ref", "preserve-until-cleanup", false, "privacy_cleanup_outbox")
 	register(UsersDatabase, "id", "delete-account-row", false, "admins", "users")
+	register(UsersDatabase, "account_id", "delete-account-history", false, "login_failures", "account_locks")
+	register(UsersDatabase, "migration_key", "preserve-migration-state", false, "account_lockout_migrations")
 	register(UsersDatabase, "created_by", "preserve-invite-history", false, "invites")
 	register(UsersDatabase, "owner_id", "delete-owned-rows", false, "tokens")
 	register(UsersDatabase, "account_id", "delete-account-history", false, "password_history")
@@ -131,6 +133,8 @@ func buildOwnershipRegistrations() map[string]OwnershipRegistration {
 	register(UsersDatabase, "user_id", "delete-legacy-after-migration", true,
 		"usr_reauth_proofs", "usr_totp_secrets", "usr_passkeys", "usr_webauthn_challenges",
 		"usr_recovery_keys", "usr_recovery_acknowledgements", "usr_webauthn_users")
+	register(UsersDatabase, "user_id", "delete-legacy-after-migration", true,
+		"user_login_failures", "user_account_locks")
 	privacyRequests := registrations["privacy_requests"]
 	privacyRequests.ReferenceColumn = "file_path"
 	privacyRequests.TargetKind = "file"

@@ -233,17 +233,6 @@ func (d *SQLiteDriver) Migrate(ctx context.Context, db *sql.DB) error {
 			created_at INTEGER NOT NULL
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_password_history_account ON password_history(account_kind, account_id, created_at, id)`,
-		`CREATE TABLE IF NOT EXISTS user_login_failures (
-			user_id INTEGER NOT NULL,
-			failed_at INTEGER NOT NULL,
-			FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-		)`,
-		`CREATE INDEX IF NOT EXISTS idx_user_login_failures_window ON user_login_failures(user_id, failed_at)`,
-		`CREATE TABLE IF NOT EXISTS user_account_locks (
-			user_id INTEGER PRIMARY KEY,
-			locked_until INTEGER NOT NULL,
-			FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-		)`,
 		`CREATE TABLE IF NOT EXISTS security_allowlist (
 			cidr VARCHAR(128) NOT NULL UNIQUE,
 			description VARCHAR(512) NOT NULL,
@@ -792,6 +781,9 @@ func (d *SQLiteDriver) Migrate(ctx context.Context, db *sql.DB) error {
 	}
 	if err := ensureUserModerationColumns(ctx, db); err != nil {
 		return fmt.Errorf("ensure user moderation columns: %w", err)
+	}
+	if err := migrateAccountLockoutSchema(ctx, db, "sqlite"); err != nil {
+		return fmt.Errorf("migrate account lockout history: %w", err)
 	}
 	if err := ensureUserSettingsColumns(ctx, db); err != nil {
 		return fmt.Errorf("ensure user settings columns: %w", err)

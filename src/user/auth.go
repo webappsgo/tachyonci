@@ -230,8 +230,8 @@ func (am *AuthManager) GenerateLoginTokenWithMetadata(ctx context.Context, user 
 			return err
 		}
 		for _, query := range []string{
-			`DELETE FROM user_account_locks WHERE user_id = ?`,
-			`DELETE FROM user_login_failures WHERE user_id = ?`,
+			`DELETE FROM account_locks WHERE account_kind = 'user' AND account_id = ?`,
+			`DELETE FROM login_failures WHERE account_kind = 'user' AND account_id = ?`,
 		} {
 			if _, err := userTxExec(ctx, tx, am.sessions.GetType(), query, user.ID); err != nil {
 				return err

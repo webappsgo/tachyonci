@@ -102,43 +102,53 @@ func (r *Repository) readUser(ctx context.Context, query string, args ...any) (*
 }
 
 func (r *Repository) LoginLockedUntil(ctx context.Context, userID int, now time.Time) (time.Time, error) {
-	query, err := userTxSQL(r.db.GetType(), `SELECT locked_until FROM users WHERE id = ?`)
+	return r.AccountLockoutUntil(ctx, "user", userID, now)
+}
+
+func (r *Repository) RecordLoginFailure(ctx context.Context, userID int, now time.Time, cfg LockoutConfig) (time.Time, error) {
+	return r.RecordAccountLoginFailure(ctx, "user", userID, now, cfg)
+}
+
+func (r *Repository) AccountLockoutUntil(ctx context.Context, accountKind string, accountID int, now time.Time) (time.Time, error) {
+	table, err := accountTable(accountKind)
 	if err != nil {
 		return time.Time{}, err
 	}
-	var accountUntil sql.NullInt64
-	err = r.db.Read(ctx, func(read database.ReadQuerier) error {
-		return read.QueryRow(query, userID).Scan(&accountUntil)
-	})
-	if err == sql.ErrNoRows {
-		return time.Time{}, nil
-	}
+	query, err := userTxSQL(r.db.GetType(), `SELECT locked_until FROM `+table+` WHERE id = ?`)
 	if err != nil {
 		return time.Time{}, err
 	}
-	if accountUntil.Valid && accountUntil.Int64 > 0 {
-		lockedUntil := time.Unix(accountUntil.Int64, 0).UTC()
-		if now.Before(lockedUntil) {
-			return lockedUntil, nil
+	var raw sql.NullInt64
+	if err := r.db.Read(ctx, func(read database.ReadQuerier) error {
+		return read.QueryRow(query, accountID).Scan(&raw)
+	}); err != nil {
+		if err == sql.ErrNoRows {
+			return time.Time{}, nil
 		}
-		clearQuery, err := userTxSQL(r.db.GetType(), `UPDATE users SET locked_until = 0 WHERE id = ? AND locked_until = ?`)
+		return time.Time{}, err
+	}
+	if raw.Valid && raw.Int64 > now.Unix() {
+		return time.Unix(raw.Int64, 0).UTC(), nil
+	}
+	if raw.Valid && raw.Int64 > 0 {
+		clear, err := userTxSQL(r.db.GetType(), `UPDATE `+table+` SET locked_until = 0 WHERE id = ? AND locked_until = ?`)
 		if err != nil {
 			return time.Time{}, err
 		}
-		if err := r.db.WriteForTable(ctx, "users", func(tx *sql.Tx) error {
-			_, err := tx.ExecContext(ctx, clearQuery, userID, accountUntil.Int64)
+		if err := r.db.WriteForTable(ctx, table, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, clear, accountID, raw.Int64)
 			return err
 		}); err != nil {
 			return time.Time{}, err
 		}
 	}
-	query, err = userTxSQL(r.db.GetType(), `SELECT locked_until FROM user_account_locks WHERE user_id = ?`)
+	lockQuery, err := userTxSQL(r.db.GetType(), `SELECT 1 FROM account_locks WHERE account_kind = ? AND account_id = ?`)
 	if err != nil {
 		return time.Time{}, err
 	}
-	var until int64
+	var exists int
 	err = r.db.Read(ctx, func(read database.ReadQuerier) error {
-		return read.QueryRow(query, userID).Scan(&until)
+		return read.QueryRow(lockQuery, accountKind, accountID).Scan(&exists)
 	})
 	if err == sql.ErrNoRows {
 		return time.Time{}, nil
@@ -146,37 +156,37 @@ func (r *Repository) LoginLockedUntil(ctx context.Context, userID int, now time.
 	if err != nil {
 		return time.Time{}, err
 	}
-	if until == 0 {
-		return time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC), nil
-	}
-	lockedUntil := time.Unix(until, 0).UTC()
-	if !now.Before(lockedUntil) {
-		deleteQuery := `DELETE FROM user_account_locks WHERE user_id = ? AND locked_until = ?`
-		err = r.db.WriteForTable(ctx, "user_account_locks", func(tx *sql.Tx) error {
-			_, err := userTxExec(ctx, tx, r.db.GetType(), deleteQuery, userID, until)
-			return err
-		})
-		return time.Time{}, err
-	}
-	return lockedUntil, nil
+	return time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC), nil
 }
 
-func (r *Repository) RecordLoginFailure(ctx context.Context, userID int, now time.Time, cfg LockoutConfig) (time.Time, error) {
+func accountTable(accountKind string) (string, error) {
+	switch accountKind {
+	case "user":
+		return "users", nil
+	case "admin":
+		return "admins", nil
+	default:
+		return "", fmt.Errorf("unsupported account kind %q", accountKind)
+	}
+}
+
+func (r *Repository) RecordAccountLoginFailure(ctx context.Context, accountKind string, accountID int, now time.Time, cfg LockoutConfig) (time.Time, error) {
+	table, err := accountTable(accountKind)
+	if err != nil {
+		return time.Time{}, err
+	}
 	var until time.Time
-	err := r.db.WriteForTable(ctx, "user_login_failures", func(tx *sql.Tx) error {
-		if _, err := userTxExec(ctx, tx, r.db.GetType(), `DELETE FROM user_login_failures WHERE user_id = ? AND failed_at < ?`, userID, now.Add(-cfg.PermanentWindow).Unix()); err != nil {
-			return err
-		}
-		if _, err := userTxExec(ctx, tx, r.db.GetType(), `INSERT INTO user_login_failures (user_id, failed_at) VALUES (?, ?)`, userID, now.Unix()); err != nil {
+	err = r.db.WriteForTable(ctx, "login_failures", func(tx *sql.Tx) error {
+		if _, err := userTxExec(ctx, tx, r.db.GetType(), `INSERT INTO login_failures (account_kind, account_id, created_at) VALUES (?, ?, ?)`, accountKind, accountID, now.UTC().Unix()); err != nil {
 			return err
 		}
 		var count15, count60, count24 int
-		countQuery := `SELECT COUNT(*) FROM user_login_failures WHERE user_id = ? AND failed_at >= ?`
+		countQuery := `SELECT COUNT(*) FROM login_failures WHERE account_kind = ? AND account_id = ? AND created_at >= ?`
 		for _, window := range []struct {
 			duration time.Duration
 			target   *int
 		}{{cfg.SoftWindow, &count15}, {cfg.HardWindow, &count60}, {cfg.PermanentWindow, &count24}} {
-			if err := userTxQueryRow(ctx, tx, r.db.GetType(), countQuery, userID, now.Add(-window.duration).Unix()).Scan(window.target); err != nil {
+			if err := userTxQueryRow(ctx, tx, r.db.GetType(), countQuery, accountKind, accountID, now.Add(-window.duration).Unix()).Scan(window.target); err != nil {
 				return err
 			}
 		}
@@ -192,23 +202,26 @@ func (r *Repository) RecordLoginFailure(ctx context.Context, userID int, now tim
 		if until.IsZero() || until.Year() == 9999 {
 			value = 0
 		}
-		if _, err := userTxExec(ctx, tx, r.db.GetType(), `UPDATE users SET failed_attempts = failed_attempts + 1, locked_until = ? WHERE id = ?`, value, userID); err != nil {
+		if _, err := userTxExec(ctx, tx, r.db.GetType(), `UPDATE `+table+` SET failed_attempts = failed_attempts + 1, locked_until = ? WHERE id = ?`, value, accountID); err != nil {
 			return err
 		}
-		upsert := `INSERT INTO user_account_locks (user_id, locked_until) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET locked_until = excluded.locked_until`
-		switch r.db.GetType() {
-		case "mysql", "mariadb":
-			upsert = `INSERT INTO user_account_locks (user_id, locked_until) VALUES (?, ?) ON DUPLICATE KEY UPDATE locked_until = VALUES(locked_until)`
-		case "mssql", "sqlserver":
-			upsert = `MERGE INTO user_account_locks AS target USING (VALUES (?, ?)) AS source (user_id, locked_until) ON target.user_id = source.user_id WHEN MATCHED THEN UPDATE SET locked_until = source.locked_until WHEN NOT MATCHED THEN INSERT (user_id, locked_until) VALUES (source.user_id, source.locked_until);`
-		}
-		if !until.IsZero() {
-			if _, err := userTxExec(ctx, tx, r.db.GetType(), upsert, userID, value); err != nil {
+		if until.Year() == 9999 {
+			upsert := `INSERT INTO account_locks (account_kind, account_id) VALUES (?, ?) ON CONFLICT(account_kind, account_id) DO NOTHING`
+			switch r.db.GetType() {
+			case "mysql", "mariadb":
+				upsert = `INSERT INTO account_locks (account_kind, account_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE account_id = VALUES(account_id)`
+			case "mssql", "sqlserver":
+				upsert = `MERGE INTO account_locks AS target USING (VALUES (?, ?)) AS source (account_kind, account_id) ON target.account_kind = source.account_kind AND target.account_id = source.account_id WHEN NOT MATCHED THEN INSERT (account_kind, account_id) VALUES (source.account_kind, source.account_id);`
+			}
+			if _, err := userTxExec(ctx, tx, r.db.GetType(), upsert, accountKind, accountID); err != nil {
 				return err
 			}
 		}
-		_, err := userTxExec(ctx, tx, r.db.GetType(), `INSERT INTO user_activity (user_id, event_type, created_at, result) VALUES (?, 'login', ?, 'failure')`, userID, now.Unix())
-		return err
+		if accountKind == "user" {
+			_, err := userTxExec(ctx, tx, r.db.GetType(), `INSERT INTO user_activity (user_id, event_type, created_at, result) VALUES (?, 'login', ?, 'failure')`, accountID, now.UTC().Unix())
+			return err
+		}
+		return nil
 	})
 	if err != nil {
 		return time.Time{}, err
@@ -227,16 +240,34 @@ func (r *Repository) RecordLoginActivity(ctx context.Context, userID int, result
 }
 
 func (r *Repository) ClearLoginFailures(ctx context.Context, userID int) error {
-	return r.db.WriteForTable(ctx, "user_account_locks", func(tx *sql.Tx) error {
-		if _, err := userTxExec(ctx, tx, r.db.GetType(), `UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?`, userID); err != nil {
-			return err
-		}
-		for _, query := range []string{`DELETE FROM user_account_locks WHERE user_id = ?`, `DELETE FROM user_login_failures WHERE user_id = ?`} {
-			if _, err := userTxExec(ctx, tx, r.db.GetType(), query, userID); err != nil {
-				return err
-			}
-		}
-		return nil
+	return r.ClearAccountLoginFailures(ctx, "user", userID)
+}
+
+func (r *Repository) ClearAccountLoginFailures(ctx context.Context, accountKind string, accountID int) error {
+	return r.db.WriteForTable(ctx, "login_failures", func(tx *sql.Tx) error {
+		return r.ClearAccountLoginFailuresTx(ctx, tx, accountKind, accountID)
+	})
+}
+
+func (r *Repository) ClearAccountLoginFailuresTx(ctx context.Context, tx *sql.Tx, accountKind string, accountID int) error {
+	table, err := accountTable(accountKind)
+	if err != nil {
+		return err
+	}
+	if _, err := userTxExec(ctx, tx, r.db.GetType(), `UPDATE `+table+` SET failed_attempts = 0, locked_until = 0 WHERE id = ?`, accountID); err != nil {
+		return err
+	}
+	if _, err := userTxExec(ctx, tx, r.db.GetType(), `DELETE FROM account_locks WHERE account_kind = ? AND account_id = ?`, accountKind, accountID); err != nil {
+		return err
+	}
+	_, err = userTxExec(ctx, tx, r.db.GetType(), `DELETE FROM login_failures WHERE account_kind = ? AND account_id = ?`, accountKind, accountID)
+	return err
+}
+
+func (r *Repository) CleanupLoginFailures(ctx context.Context, before time.Time) error {
+	return r.db.WriteForTable(ctx, "login_failures", func(tx *sql.Tx) error {
+		_, err := userTxExec(ctx, tx, r.db.GetType(), `DELETE FROM login_failures WHERE created_at < ?`, before.UTC().Unix())
+		return err
 	})
 }
 
@@ -247,30 +278,49 @@ type LockedAccount struct {
 }
 
 func (r *Repository) ListLockedAccounts(ctx context.Context, now time.Time) ([]LockedAccount, error) {
-	query, err := userTxSQL(r.db.GetType(), `SELECT user_id, locked_until FROM user_account_locks WHERE locked_until = 0 OR locked_until > ? ORDER BY user_id`)
+	query, err := userTxSQL(r.db.GetType(), `SELECT account_id FROM account_locks WHERE account_kind = 'user' ORDER BY account_id`)
 	if err != nil {
 		return nil, err
 	}
 	var result []LockedAccount
 	err = r.db.Read(ctx, func(read database.ReadQuerier) error {
-		rows, err := read.Query(query, now.Unix())
+		rows, err := read.Query(query)
 		if err != nil {
 			return err
 		}
-		defer func() { _ = rows.Close() }()
 		for rows.Next() {
 			var id int
-			var raw int64
-			if err := rows.Scan(&id, &raw); err != nil {
+			if err := rows.Scan(&id); err != nil {
 				return err
 			}
 			until := time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
-			if raw > 0 {
-				until = time.Unix(raw, 0).UTC()
-			}
 			result = append(result, LockedAccount{Kind: "user", ID: id, LockedUntil: until})
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+		timedQuery, err := userTxSQL(r.db.GetType(), `SELECT id, locked_until FROM users WHERE locked_until > ? ORDER BY locked_until`)
+		if err != nil {
+			return err
+		}
+		timedRows, err := read.Query(timedQuery, now.UTC().Unix())
+		if err != nil {
+			return err
+		}
+		defer func() { _ = timedRows.Close() }()
+		for timedRows.Next() {
+			var id int
+			var raw int64
+			if err := timedRows.Scan(&id, &raw); err != nil {
+				return err
+			}
+			result = append(result, LockedAccount{Kind: "user", ID: id, LockedUntil: time.Unix(raw, 0).UTC()})
+		}
+		return timedRows.Err()
 	})
 	return result, err
 }

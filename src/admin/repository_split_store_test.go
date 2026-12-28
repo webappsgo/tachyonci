@@ -4,9 +4,11 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/webappsgo/tachyonci/src/config"
 	"github.com/webappsgo/tachyonci/src/database"
+	users "github.com/webappsgo/tachyonci/src/user"
 )
 
 func newFileBackedAdminRepository(t *testing.T) (*database.Database, string) {
@@ -205,6 +207,91 @@ func TestRecordLoginFailureWritesToUsersStore(t *testing.T) {
 	if attempts != 1 {
 		t.Fatalf("failed_attempts in users.db = %d, want 1", attempts)
 	}
+	var failures, permanentLocks int
+	if err := store.Read(ctx, func(query database.ReadQuerier) error {
+		if err := query.QueryRow(`SELECT COUNT(*) FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&failures); err != nil {
+			return err
+		}
+		return query.QueryRow(`SELECT COUNT(*) FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&permanentLocks)
+	}); err != nil {
+		t.Fatalf("read administrator lockout history from users.db: %v", err)
+	}
+	if failures != 1 || permanentLocks != 0 {
+		t.Fatalf("admin lockout history in users.db = (%d, %d), want (1, 0)", failures, permanentLocks)
+	}
+}
+
+func TestAdminPermanentLockUsesCanonicalHistoryAndUnlockClearsBothTables(t *testing.T) {
+	ctx := context.Background()
+	db, usersPath := newFileBackedAdminRepository(t)
+	repository := NewRepository(db)
+	account := &Account{Username: "permanent-lock-admin", PasswordHash: "hash", Email: "permanent-lock@example.test", Role: "superadmin"}
+	if err := repository.Create(ctx, account); err != nil {
+		t.Fatal(err)
+	}
+	cfg := users.LockoutConfig{SoftAttempts: 5, SoftWindow: 15 * time.Minute, SoftDuration: 15 * time.Minute, HardAttempts: 10, HardWindow: time.Hour, HardDuration: time.Hour, PermanentAttempts: 15, PermanentWindow: 24 * time.Hour}
+	now := time.Now().UTC()
+	for attempt := 0; attempt < cfg.PermanentAttempts; attempt++ {
+		if _, err := repository.RecordLoginFailureWithConfig(ctx, account.ID, now, cfg); err != nil {
+			t.Fatalf("record admin failure %d: %v", attempt+1, err)
+		}
+	}
+	lockedUntil, err := repository.LoginLockedUntil(ctx, account.ID, now)
+	if err != nil || lockedUntil.Year() != 9999 {
+		t.Fatalf("admin permanent lock = (%v, %v), want year 9999", lockedUntil, err)
+	}
+	store, err := database.OpenSQLiteReadOnlyStore(usersPath, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	var failures, locks int
+	if err := store.Read(ctx, func(query database.ReadQuerier) error {
+		if err := query.QueryRow(`SELECT COUNT(*) FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&failures); err != nil {
+			return err
+		}
+		return query.QueryRow(`SELECT COUNT(*) FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&locks)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if failures != cfg.PermanentAttempts || locks != 1 {
+		t.Fatalf("admin permanent-lock state = (history=%d, locks=%d), want (%d, 1)", failures, locks, cfg.PermanentAttempts)
+	}
+	if err := repository.Unlock(ctx, account.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Read(ctx, func(query database.ReadQuerier) error {
+		if err := query.QueryRow(`SELECT COUNT(*) FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&failures); err != nil {
+			return err
+		}
+		return query.QueryRow(`SELECT COUNT(*) FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&locks)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if failures != 0 || locks != 0 {
+		t.Fatalf("admin unlock left lockout state (history=%d, locks=%d)", failures, locks)
+	}
+}
+
+func TestAdminHardLockUsesConfiguredDuration(t *testing.T) {
+	ctx := context.Background()
+	db, _ := newFileBackedAdminRepository(t)
+	repository := NewRepository(db)
+	account := &Account{Username: "hard-lock-admin", PasswordHash: "hash", Email: "hard-lock-admin@example.test", Role: "superadmin"}
+	if err := repository.Create(ctx, account); err != nil {
+		t.Fatal(err)
+	}
+	cfg := users.LockoutConfig{SoftAttempts: 5, SoftWindow: 15 * time.Minute, SoftDuration: 15 * time.Minute, HardAttempts: 10, HardWindow: time.Hour, HardDuration: time.Hour, PermanentAttempts: 15, PermanentWindow: 24 * time.Hour}
+	now := time.Now().UTC()
+	for attempt := 1; attempt <= cfg.HardAttempts; attempt++ {
+		if _, err := repository.RecordLoginFailureWithConfig(ctx, account.ID, now, cfg); err != nil {
+			t.Fatalf("record admin failure %d: %v", attempt, err)
+		}
+	}
+	lockedUntil, err := repository.LoginLockedUntil(ctx, account.ID, now)
+	if err != nil || lockedUntil.Unix() != now.Add(cfg.HardDuration).Unix() {
+		t.Fatalf("admin hard lock = (%v, %v), want %v", lockedUntil, err, now.Add(cfg.HardDuration))
+	}
 }
 
 func TestRecordLoginSuccessWritesToUsersStore(t *testing.T) {
@@ -236,5 +323,17 @@ func TestRecordLoginSuccessWritesToUsersStore(t *testing.T) {
 	}
 	if attempts != 0 || lastLogin == 0 {
 		t.Fatalf("login success state in users.db = (%d, %d), want (0, nonzero)", attempts, lastLogin)
+	}
+	var failures, locks int
+	if err := store.Read(ctx, func(query database.ReadQuerier) error {
+		if err := query.QueryRow(`SELECT COUNT(*) FROM login_failures WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&failures); err != nil {
+			return err
+		}
+		return query.QueryRow(`SELECT COUNT(*) FROM account_locks WHERE account_kind = 'admin' AND account_id = ?`, account.ID).Scan(&locks)
+	}); err != nil {
+		t.Fatalf("read cleared admin lockout history: %v", err)
+	}
+	if failures != 0 || locks != 0 {
+		t.Fatalf("successful admin login left lockout state (history=%d, locks=%d)", failures, locks)
 	}
 }

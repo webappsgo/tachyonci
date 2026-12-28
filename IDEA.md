@@ -191,6 +191,7 @@ TachyonCI must NOT:
 ### Security decisions & exceptions
 
 - There are no intentionally weaker authentication, authorization, transport, build-isolation, secret-handling, or abuse-control modes. Compatibility with an existing CI/CD format does not grant its pipeline access to another user's resources or relax build isolation.
+- Regular-user and administrator accounts share rolling login lockout thresholds: five failed logins in 15 minutes lock the account for 15 minutes, ten in one hour lock it for one hour, and fifteen in 24 hours lock it until an administrator unlocks the account or its password is reset. A successful login clears that account's failure history and lockout state. IP-based controls remain separate and protect requests across accounts.
 - Spending limits are explicitly best-effort because provider billing APIs can lag. This is a documented limitation, not a guarantee that a limit cannot be exceeded.
 - SAML service-provider support uses `github.com/supatype/saml` v0.7.0, a maintained fork of `crewjam/saml` based on upstream commit `3465403`. It carries the namespace-binding and assertion-validation fixes for GO-2026-6909, plus updated `goxmldsig` v1.6.1 and replay-cache support. This replaces the vulnerable upstream `crewjam/saml` module; review the Go vulnerability database findings for the exact pinned dependency graph before release.
 

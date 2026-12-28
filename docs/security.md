@@ -16,11 +16,11 @@ API tokens and sets no cookie. Administrator API routes use hashed `adm_` tokens
 initial token once. Administrator accounts use the separate `admins` table
 and their own session issuer. The server generates a 32-byte cookie-signing
 key and stores it in the database `app_secrets` table; it is not a
-configuration-file setting. Administrator login
-locks the account for 15 minutes after five failed password attempts. Regular
-user login applies rolling account thresholds: five failures in 15 minutes
-locks for 15 minutes, ten in one hour locks for one hour, and fifteen in 24
-hours requires an administrator unlock or password reset. Administrators can
+configuration-file setting. Regular-user and administrator login use the same
+rolling account thresholds: five failures in 15 minutes lock the account for
+15 minutes, ten in one hour lock it for one hour, and fifteen in 24 hours lock
+it until a password reset or administrator unlock. A successful login clears
+the account's failure history and lockout state. Administrators can
 review locked user and administrator account IDs on the CSRF-protected locked
 accounts page and unlock them there or through the locked-accounts API.
 Browser and API login allow five requests per trusted client IP and per

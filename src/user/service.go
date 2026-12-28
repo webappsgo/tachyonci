@@ -126,6 +126,8 @@ func (s *Service) SetAccountLockoutConfig(cfg LockoutConfig) {
 	s.lockout = cfg
 }
 
+func (s *Service) AccountLockoutConfig() LockoutConfig { return s.lockout }
+
 func (s *Service) GetByEmail(ctx context.Context, email string) (*User, error) {
 	return s.repo.GetByEmail(ctx, strings.TrimSpace(email))
 }
@@ -399,6 +401,10 @@ func (s *Service) ListLockedAccounts(ctx context.Context) ([]LockedAccount, erro
 }
 
 func (s *Service) UnlockAccount(ctx context.Context, id int) error { return s.repo.Unlock(ctx, id) }
+
+func (s *Service) CleanupLoginFailures(ctx context.Context, before time.Time) error {
+	return s.repo.CleanupLoginFailures(ctx, before)
+}
 
 // GetByID retrieves a user by ID
 func (s *Service) GetByID(ctx context.Context, id int) (*User, error) {

@@ -151,6 +151,16 @@ func TestUserLoginSoftLockAndAdminUnlock(t *testing.T) {
 	if failedAttempts != 5 || failedLoginEvents != 5 {
 		t.Fatalf("failed login state = (attempts=%d, activity=%d), want (5, 5)", failedAttempts, failedLoginEvents)
 	}
+	var rollingFailures, permanentLocks int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM login_failures WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&rollingFailures); err != nil {
+		t.Fatalf("count canonical user failure history: %v", err)
+	}
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM account_locks WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&permanentLocks); err != nil {
+		t.Fatalf("count canonical permanent user locks: %v", err)
+	}
+	if rollingFailures != 5 || permanentLocks != 0 {
+		t.Fatalf("soft-lock persistence = (history=%d, permanent=%d), want (5, 0)", rollingFailures, permanentLocks)
+	}
 	locked, err := service.ListLockedAccounts(ctx)
 	if err != nil || len(locked) != 1 || locked[0].Kind != "user" || locked[0].ID != user.ID {
 		t.Fatalf("ListLockedAccounts() = (%+v, %v)", locked, err)
@@ -165,7 +175,7 @@ func TestUserLoginSoftLockAndAdminUnlock(t *testing.T) {
 
 func TestUserLoginEscalatesToPermanentLockAfterFifteenFailures(t *testing.T) {
 	ctx := context.Background()
-	service, _ := newUserServiceTest(t)
+	service, db := newUserServiceTest(t)
 	user, err := service.Register(ctx, &CreateUserRequest{Username: "permanent-lock", Email: "permanent-lock@example.test", Password: "correct-horse-battery"})
 	if err != nil {
 		t.Fatal(err)
@@ -179,6 +189,67 @@ func TestUserLoginEscalatesToPermanentLockAfterFifteenFailures(t *testing.T) {
 	lockedUntil, err := service.repo.LoginLockedUntil(ctx, user.ID, now)
 	if err != nil || lockedUntil.Year() != 9999 {
 		t.Fatalf("permanent lock = (%v, %v), want year 9999", lockedUntil, err)
+	}
+	var failures, permanentLocks int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM login_failures WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&failures); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM account_locks WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&permanentLocks); err != nil {
+		t.Fatal(err)
+	}
+	if failures != 15 || permanentLocks != 1 {
+		t.Fatalf("permanent-lock persistence = (history=%d, locks=%d), want (15, 1)", failures, permanentLocks)
+	}
+	if err := service.repo.ClearLoginFailures(ctx, user.ID); err != nil {
+		t.Fatal(err)
+	}
+	lockedUntil, err = service.repo.LoginLockedUntil(ctx, user.ID, now)
+	if err != nil || !lockedUntil.IsZero() {
+		t.Fatalf("unlocked account lock status = (%v, %v), want zero", lockedUntil, err)
+	}
+}
+
+func TestUserLoginHardLocksForConfiguredDurationAfterTenFailures(t *testing.T) {
+	ctx := context.Background()
+	service, _ := newUserServiceTest(t)
+	user, err := service.Register(ctx, &CreateUserRequest{Username: "hard-lock", Email: "hard-lock@example.test", Password: "correct-horse-battery"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	for attempt := 1; attempt <= service.lockout.HardAttempts; attempt++ {
+		if _, err := service.repo.RecordLoginFailure(ctx, user.ID, now, service.lockout); err != nil {
+			t.Fatalf("record failure %d: %v", attempt, err)
+		}
+	}
+	lockedUntil, err := service.repo.LoginLockedUntil(ctx, user.ID, now)
+	if err != nil || lockedUntil.Unix() != now.Add(service.lockout.HardDuration).Unix() {
+		t.Fatalf("hard lock = (%v, %v), want %v", lockedUntil, err, now.Add(service.lockout.HardDuration))
+	}
+}
+
+func TestLoginFailureCleanupRetainsOnlyTheConfiguredLockoutWindow(t *testing.T) {
+	ctx := context.Background()
+	service, db := newUserServiceTest(t)
+	user, err := service.Register(ctx, &CreateUserRequest{Username: "cleanup-lockout", Email: "cleanup-lockout@example.test", Password: "correct-horse-battery"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	for _, createdAt := range []time.Time{now.Add(-service.lockout.PermanentWindow - time.Second), now} {
+		if _, err := service.repo.RecordLoginFailure(ctx, user.ID, createdAt, service.lockout); err != nil {
+			t.Fatalf("record login failure at %s: %v", createdAt, err)
+		}
+	}
+	if err := service.CleanupLoginFailures(ctx, now.Add(-service.lockout.PermanentWindow)); err != nil {
+		t.Fatalf("cleanup expired login failures: %v", err)
+	}
+	var remaining int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM login_failures WHERE account_kind = 'user' AND account_id = ?`, user.ID).Scan(&remaining); err != nil {
+		t.Fatal(err)
+	}
+	if remaining != 1 {
+		t.Fatalf("login failures after cleanup = %d, want 1 recent row", remaining)
 	}
 }
 

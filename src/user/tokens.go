@@ -257,8 +257,8 @@ func (r *APITokenRepository) CreateLogin(ctx context.Context, userID int) (APITo
 			values    []any
 		}{
 			{`UPDATE users SET last_login=?,failed_attempts=0,locked_until=0 WHERE id=?`, []any{now, userID}},
-			{`DELETE FROM user_account_locks WHERE user_id=?`, []any{userID}},
-			{`DELETE FROM user_login_failures WHERE user_id=?`, []any{userID}},
+			{`DELETE FROM account_locks WHERE account_kind='user' AND account_id=?`, []any{userID}},
+			{`DELETE FROM login_failures WHERE account_kind='user' AND account_id=?`, []any{userID}},
 			{`INSERT INTO user_activity (user_id,event_type,created_at,result) VALUES (?,'login',?,'success')`, []any{userID, now}},
 		} {
 			if _, err := userTxExec(ctx, tx, dialect, operation.statement, operation.values...); err != nil {

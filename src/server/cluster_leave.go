@@ -1384,6 +1384,14 @@ func importArchivedClusterTable(ctx context.Context, archive *database.SQLiteSto
 			return fmt.Errorf("clear local built-in role seeds before import: %w", err)
 		}
 	}
+	if table.name == "account_lockout_migrations" {
+		if err := destination.WriteForTable(ctx, table.name, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `DELETE FROM account_lockout_migrations`)
+			return err
+		}); err != nil {
+			return fmt.Errorf("clear local lockout migration state before import: %w", err)
+		}
+	}
 	var existing int64
 	if err := destination.ReadSQLiteFile(ctx, sqliteFileForClusterTable(table), func(q database.ReadQuerier) error {
 		return q.QueryRow("SELECT COUNT(*) FROM " + quoteSQLiteClusterIdentifier(table.name)).Scan(&existing)
