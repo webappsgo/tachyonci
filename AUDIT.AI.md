@@ -1,24 +1,21 @@
 # Project Audit
 
 Started: 2026-12-01
-Last reviewed: 2026-12-22
-Spec version: AI.md, 75,431 lines, SHA-256 `2650f79efb2914b146919e3c72e3e24a2628a89e9fb1ea516535ccc0c3872aa6`
+Last reviewed: 2026-12-28
+Spec version: AI.md, 76,300 lines, SHA-256 `5ef91d12d6ea2e4dc86a62d6198e493376a9c0157911edc345326cf006ef2114`
 
 ## Issues Found
 
-Current-session verification on 2026-12-22: after adding provider-scoped
-encrypted inbound webhook secrets, Forgejo signature verification, and local
-`app_secrets` preservation during self-removal, the wrapped full `make test
-DOCKER_TIMEOUT=7200` gate passed at 60.5% coverage; the wrapped full
-`golangci-lint run --timeout=15m ./...` passed with zero issues; `make build
-DOCKER_TIMEOUT=7200` passed all eight server targets and local server, CLI,
-and agent builds; the wrapped SSR, no-JavaScript and browser E2E suite passed;
-`make release DOCKER_TIMEOUT=7200` completed all release targets with SBOM and
-checksums; `make docker DOCKER_TIMEOUT=7200` completed production, development,
-and AIO image health checks; and the strict Python 3.14 MkDocs build passed.
-Release SBOM generation warned that license metadata
-was unavailable for `github.com/tinylib/msgp` and the Go standard library.
-These checks do not complete the open feature and parity findings below.
+Current-session verification on 2026-12-28: wrapped `make test
+DOCKER_TIMEOUT=8400` passed at 61.0% coverage, including package tests,
+generated API verification, static analysis, vulnerability scanning, and
+server/CLI/agent binary checks; the separate wrapped lint gate passed API
+snapshot verification, `go vet`, `staticcheck`, ShellCheck, and shfmt; and
+`make build DOCKER_TIMEOUT=8400` passed local server/CLI/agent builds and all
+eight server, CLI, and agent platform targets. A disposable live remote MFA
+migration test passed fresh and repeated upgrades on PostgreSQL, MySQL, and
+SQL Server, preserving encrypted user and admin TOTP records. These checks do
+not complete the open feature and parity findings below.
 
 - [x] OpenAPI generation derived its operations from AI.md and IDEA.md rather
   than code annotations implementing their route contract; it now generates

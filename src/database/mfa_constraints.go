@@ -238,13 +238,13 @@ func dropMFAIndexStatement(dialect, table string, index mfaUniqueIndex) (string,
 	}
 	switch dialect {
 	case "postgres", "postgresql":
-		if index.constraint {
+		if index.primary || index.constraint {
 			return `ALTER TABLE ` + table + ` DROP CONSTRAINT "` + index.name + `"`, nil
 		}
 		return `DROP INDEX "` + index.name + `"`, nil
 	case "mssql", "sqlserver":
 		name := strings.ReplaceAll(index.name, "]", "]]")
-		if index.constraint {
+		if index.primary || index.constraint {
 			return "ALTER TABLE dbo." + table + " DROP CONSTRAINT [" + name + "]", nil
 		}
 		return "DROP INDEX [" + name + "] ON dbo." + table, nil

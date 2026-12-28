@@ -20,6 +20,19 @@ type mfaSQLRunner interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
+func mfaBooleanPredicate(dialect, column string, value bool) string {
+	if strings.EqualFold(dialect, "postgres") || strings.EqualFold(dialect, "postgresql") {
+		if value {
+			return column + " IS TRUE"
+		}
+		return column + " IS FALSE"
+	}
+	if value {
+		return column + " <> 0"
+	}
+	return column + " = 0"
+}
+
 func resolveRemoteTableReferences(dialect, statement string) (string, error) {
 	return ResolveSQLTableNames(dialect, statement)
 }
@@ -139,8 +152,13 @@ func ensureMFASchema(ctx context.Context, db schemaDB, dialect string) error {
 	default:
 		return fmt.Errorf("unsupported MFA schema dialect %q", dialect)
 	}
+	indexes := make([]string, 0)
 	for _, statement := range statements {
 		if (dialect == "postgres" || dialect == "mysql") && isLegacyPrefixedMFADefinition(statement) {
+			continue
+		}
+		if isMFAIndexStatement(statement) {
+			indexes = append(indexes, statement)
 			continue
 		}
 		if dialect == "sqlite" {
@@ -163,7 +181,36 @@ func ensureMFASchema(ctx context.Context, db schemaDB, dialect string) error {
 			return fmt.Errorf("create MFA schema: %w\nSQL: %s", err, statement)
 		}
 	}
-	return migrateLegacyUserMFASchema(ctx, db, dialect)
+	if err := migrateLegacyUserMFASchema(ctx, db, dialect); err != nil {
+		return err
+	}
+	for _, statement := range indexes {
+		if dialect == "sqlite" {
+			sqliteDB, ok := db.(*sql.DB)
+			if !ok {
+				return fmt.Errorf("SQLite MFA migration requires a database handle")
+			}
+			attached, err := SQLiteUsersDatabaseAttached(ctx, sqliteDB)
+			if err != nil {
+				return err
+			}
+			if attached {
+				statement, err = routeSQLiteMigration(statement)
+				if err != nil {
+					return fmt.Errorf("route MFA index migration: %w", err)
+				}
+			}
+		}
+		if err := execMFASchemaStatement(ctx, db, dialect, statement); err != nil {
+			return fmt.Errorf("create MFA index: %w\nSQL: %s", err, statement)
+		}
+	}
+	return nil
+}
+
+func isMFAIndexStatement(statement string) bool {
+	upper := strings.ToUpper(strings.TrimSpace(statement))
+	return strings.HasPrefix(upper, "CREATE INDEX ") || strings.HasPrefix(upper, "CREATE UNIQUE INDEX ") || strings.Contains(upper, " CREATE INDEX ") || strings.Contains(upper, " CREATE UNIQUE INDEX ")
 }
 
 func isLegacyPrefixedMFADefinition(statement string) bool {

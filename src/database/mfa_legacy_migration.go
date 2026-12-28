@@ -194,7 +194,11 @@ func migrateLegacyUserMFASchema(ctx context.Context, db schemaDB, dialect string
 			if known[name] {
 				continue
 			}
-			statement := "ALTER TABLE " + table + " ADD COLUMN " + definition
+			addColumn := " ADD COLUMN "
+			if dialect == "mssql" || dialect == "sqlserver" {
+				addColumn = " ADD "
+			}
+			statement := "ALTER TABLE " + table + addColumn + definition
 			if err := execMFASchemaStatement(ctx, db, dialect, statement); err != nil {
 				return fmt.Errorf("add canonical %s.%s column: %w", table, name, err)
 			}
@@ -231,20 +235,25 @@ func migrateLegacyUserMFASchema(ctx context.Context, db schemaDB, dialect string
 		return fmt.Errorf("inspect legacy user TOTP schema: %w", err)
 	} else if exists && columns["pending_secret"] && columns["enabled"] && columns["recovery_acknowledged"] {
 		now := time.Now().UTC().Unix()
-		query := `UPDATE usr_totp_secrets
-			SET id = COALESCE(id, user_id),
-				secret = CASE WHEN enabled = 0 AND pending_secret <> '' THEN pending_secret ELSE secret END,
+		enabled := mfaBooleanPredicate(dialect, "enabled", true)
+		disabled := mfaBooleanPredicate(dialect, "enabled", false)
+		acknowledged := mfaBooleanPredicate(dialect, "recovery_acknowledged", true)
+		pendingExpiryPlaceholder := "?"
+		createdAtPlaceholder := "?"
+		if dialect == "postgres" {
+			pendingExpiryPlaceholder = "CAST($1 AS BIGINT)"
+			createdAtPlaceholder = "CAST($2 AS BIGINT)"
+		}
+		query := fmt.Sprintf(`UPDATE usr_totp_secrets
+			SET secret = CASE WHEN %s AND pending_secret <> '' THEN pending_secret ELSE secret END,
 				state = CASE
-					WHEN enabled <> 0 AND recovery_acknowledged <> 0 THEN 'active'
-					WHEN enabled <> 0 OR secret <> '' THEN 'pending_ack'
+					WHEN %s AND %s THEN 'active'
+					WHEN %s OR secret <> '' THEN 'pending_ack'
 					ELSE 'pending_setup'
 				END,
-				pending_expires_at = CASE WHEN enabled <> 0 AND recovery_acknowledged <> 0 THEN NULL ELSE ? END,
-				created_at = CASE WHEN created_at = 0 THEN ? ELSE created_at END`
-		if dialect == "postgres" {
-			query = strings.ReplaceAll(query, "?", "$1")
-			query = strings.Replace(query, "ELSE $1 END,\n\t\t\t\tcreated_at = CASE WHEN created_at = 0 THEN $1", "ELSE $1 END,\n\t\t\t\tcreated_at = CASE WHEN created_at = 0 THEN $2", 1)
-		}
+				pending_expires_at = CASE WHEN %s AND %s THEN NULL ELSE %s END,
+				created_at = CASE WHEN created_at = 0 THEN %s ELSE created_at END
+			WHERE user_type = 'user'`, disabled, enabled, acknowledged, enabled, enabled, acknowledged, pendingExpiryPlaceholder, createdAtPlaceholder)
 		if err := execMFASchemaStatement(ctx, db, dialect, query, now+900, now); err != nil {
 			return fmt.Errorf("migrate legacy user TOTP state: %w", err)
 		}
@@ -253,12 +262,15 @@ func migrateLegacyUserMFASchema(ctx context.Context, db schemaDB, dialect string
 	if columns, exists, err := mfaTableColumns(ctx, db, dialect, "usr_passkeys"); err != nil {
 		return fmt.Errorf("inspect legacy user passkey schema: %w", err)
 	} else if exists && columns["credential_hash"] && columns["enabled"] {
-		query := `UPDATE usr_passkeys SET id = COALESCE(id, credential_hash),
-			state = CASE WHEN enabled <> 0 THEN 'active' ELSE 'pending_ack' END,
-			pending_expires_at = CASE WHEN enabled <> 0 THEN NULL ELSE COALESCE(pending_expires_at, ? + 900) END`
+		enabled := mfaBooleanPredicate(dialect, "enabled", true)
+		pendingExpiryPlaceholder := "?"
 		if dialect == "postgres" {
-			query = strings.ReplaceAll(query, "?", "$1")
+			pendingExpiryPlaceholder = "CAST($1 AS BIGINT)"
 		}
+		query := fmt.Sprintf(`UPDATE usr_passkeys SET id = COALESCE(id, credential_hash),
+			state = CASE WHEN %s THEN 'active' ELSE 'pending_ack' END,
+			pending_expires_at = CASE WHEN %s THEN NULL ELSE COALESCE(pending_expires_at, %s + 900) END
+			WHERE user_type = 'user'`, enabled, enabled, pendingExpiryPlaceholder)
 		if err := execMFASchemaStatement(ctx, db, dialect, query, time.Now().UTC().Unix()); err != nil {
 			return fmt.Errorf("migrate legacy user passkey state: %w", err)
 		}
