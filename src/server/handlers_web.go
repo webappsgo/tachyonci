@@ -28,6 +28,7 @@ import (
 	"github.com/webappsgo/tachyonci/src/common/publicip"
 	"github.com/webappsgo/tachyonci/src/compliance"
 	"github.com/webappsgo/tachyonci/src/config"
+	"github.com/webappsgo/tachyonci/src/database"
 	"github.com/webappsgo/tachyonci/src/executor"
 	"github.com/webappsgo/tachyonci/src/graphql"
 	"github.com/webappsgo/tachyonci/src/identity"
@@ -812,7 +813,9 @@ var adminSectionDefinitions = []adminSectionDefinition{
 		count := "Unavailable"
 		if s.db != nil {
 			var admins int
-			if err := s.db.QueryRow(context.Background(), "SELECT COUNT(*) FROM admins").Scan(&admins); err == nil {
+			if err := s.db.Read(context.Background(), func(read database.ReadQuerier) error {
+				return read.QueryRow("SELECT COUNT(*) FROM admins").Scan(&admins)
+			}); err == nil {
 				count = fmt.Sprint(admins)
 			}
 		}

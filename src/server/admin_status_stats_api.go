@@ -8,6 +8,7 @@ import (
 	"github.com/webappsgo/tachyonci/src/admin"
 	"github.com/webappsgo/tachyonci/src/apiresponse"
 	"github.com/webappsgo/tachyonci/src/config"
+	"github.com/webappsgo/tachyonci/src/database"
 )
 
 type adminStatusCheck struct {
@@ -122,7 +123,9 @@ func (s *Server) handleAdminStatsAPI(w http.ResponseWriter, r *http.Request) {
 	var resourcesTotal *int64
 	if s.projectService != nil && s.db != nil {
 		var projectCount int64
-		if err := s.db.QueryRow(r.Context(), "SELECT COUNT(*) FROM projects").Scan(&projectCount); err == nil {
+		if err := s.db.Read(r.Context(), func(read database.ReadQuerier) error {
+			return read.QueryRow("SELECT COUNT(*) FROM projects").Scan(&projectCount)
+		}); err == nil {
 			resourcesTotal = &projectCount
 		}
 	}

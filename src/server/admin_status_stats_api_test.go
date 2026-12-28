@@ -84,3 +84,18 @@ func TestAdminStatsAPIReturnsAggregateRuntimeAndCapabilityCounts(t *testing.T) {
 		t.Fatalf("aggregate capability stats = %s", response.Body.String())
 	}
 }
+
+func TestAdminOverviewReadsAccountCountFromOwnerStore(t *testing.T) {
+	srv := newRouterIntegrationServer(t)
+	for _, definition := range adminSectionDefinitions {
+		if definition.Path != "/admins" {
+			continue
+		}
+		entries := definition.Entries(srv)
+		if len(entries) == 0 || entries[0].Name != "Server administrator accounts" || entries[0].Value == "Unavailable" {
+			t.Fatalf("admin overview count = %+v, want a count from the owner store", entries)
+		}
+		return
+	}
+	t.Fatal("administrator overview section is not registered")
+}
