@@ -47,7 +47,7 @@ func TestInitOnlyEnvironmentSeedsOnlyFirstRun(t *testing.T) {
 		t.Errorf("first-run tagline = %#v", firstRun.Server.Branding.Tagline)
 	}
 	// trufflehog:ignore
-	if firstRun.Server.Database.URL != "postgres://user:secret@example.test/tachyonci" {
+	if firstRun.Server.Database.URL != "postgres://user:secret@example.test/tachyonci" { // trufflehog:ignore
 		t.Errorf("first-run database URL = %q", firstRun.Server.Database.URL)
 	}
 	if firstRun.Notify.Email.SMTPHost != "mail.example.test" || firstRun.Notify.Email.SMTPPassword != "mail-secret" {
@@ -88,7 +88,7 @@ func setInitOnlyTestEnvironment(t *testing.T) {
 	t.Setenv("APPLICATION_NAME", "Example TachyonCI")
 	t.Setenv("APPLICATION_TAGLINE", "Builds for teams")
 	// trufflehog:ignore
-	t.Setenv("DATABASE_URL", "postgres://user:secret@example.test/tachyonci")
+	t.Setenv("DATABASE_URL", "postgres://user:secret@example.test/tachyonci") // trufflehog:ignore
 	t.Setenv("DATABASE_DRIVER", "postgres")
 	t.Setenv("SMTP_HOST", "mail.example.test")
 	t.Setenv("SMTP_PASSWORD", "mail-secret")

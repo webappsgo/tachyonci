@@ -611,7 +611,7 @@ func TestAdminSettingsNeverRendersConfigurationSecrets(t *testing.T) {
 			EncryptionKey: "settings-encryption-secret",
 			WebhookSecret: "settings-webhook-secret",
 			// trufflehog:ignore
-			Database: config.DatabaseConfig{Type: "postgres", DSN: "postgres://private-user:private-password@db/private"},
+			Database: config.DatabaseConfig{Type: "postgres", DSN: "postgres://private-user:private-password@db/private"}, // trufflehog:ignore
 			Server:   config.ServerSettings{ApplicationName: "TachyonCI settings", AdminPath: "administration", APIVersion: "v1", Domain: "detected.example.test", CORS: "https://app.example.test"},
 		},
 		templateRenderer: renderer,

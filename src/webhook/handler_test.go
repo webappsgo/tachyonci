@@ -399,7 +399,7 @@ func TestWebhookProjectLookupDoesNotLogRepositoryCredentials(t *testing.T) {
 
 	secret := "unit-test-secret"
 	// trufflehog:ignore
-	body := `{"ref":"refs/heads/main","repository":{"clone_url":"https://webhook-user:webhook-password@private.example/team/repo?token=private-query"},"head_commit":{"id":"abc123","message":"push"}}`
+	body := `{"ref":"refs/heads/main","repository":{"clone_url":"https://webhook-user:webhook-password@private.example/team/repo?token=private-query"},"head_commit":{"id":"abc123","message":"push"}}` // trufflehog:ignore
 	mac := hmac.New(sha256.New, []byte(secret))
 	_, _ = mac.Write([]byte(body))
 	req := webhookRequest(http.MethodPost, "/api/v1/webhooks/github", body)

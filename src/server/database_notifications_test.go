@@ -10,7 +10,7 @@ import (
 
 func TestSanitizeDatabaseNotificationErrorRemovesCredentialValues(t *testing.T) {
 	// trufflehog:ignore
-	got := SanitizeDatabaseNotificationError(errors.New("dial postgresql://alice:secret@db.example.test/app?password=secret&user=alice"))
+	got := SanitizeDatabaseNotificationError(errors.New("dial postgresql://alice:secret@db.example.test/app?password=secret&user=alice")) // trufflehog:ignore
 	if strings.Contains(got, "secret") || strings.Contains(got, "alice") {
 		t.Fatalf("database error exposes credential data: %q", got)
 	}

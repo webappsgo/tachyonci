@@ -849,7 +849,7 @@ func TestClusterDatabaseDSNUsesDocumentedConnectionFields(t *testing.T) {
 		want   string
 	}{
 		// trufflehog:ignore
-		{driver: "postgres", want: "postgres://app:secret@db.example.test:5432/tachyonci?sslmode=require"},
+		{driver: "postgres", want: "postgres://app:secret@db.example.test:5432/tachyonci?sslmode=require"}, // trufflehog:ignore
 		{driver: "mysql", want: "mysql://app:secret@db.example.test:3306/tachyonci?tls=true"},
 		{driver: "mssql", want: "sqlserver://app:secret@db.example.test:1433?database=tachyonci&encrypt=true"},
 	} {

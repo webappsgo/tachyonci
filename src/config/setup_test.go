@@ -194,7 +194,7 @@ func TestLoadKeepsMalformedSecretsAndStartsWithCredentialsUnavailable(t *testing
 	}
 	serverPath := filepath.Join(configDir, "server.yml")
 	// trufflehog:ignore
-	serverData := []byte("server:\n  mode: production\n  database:\n    driver: postgres\n    url: postgres://admin:database-secret@db.example.test/app\n    password: separate-secret\n")
+	serverData := []byte("server:\n  mode: production\n  database:\n    driver: postgres\n    url: postgres://admin:database-secret@db.example.test/app\n    password: separate-secret\n") // trufflehog:ignore
 	if err := os.WriteFile(serverPath, serverData, 0o600); err != nil {
 		t.Fatal(err)
 	}

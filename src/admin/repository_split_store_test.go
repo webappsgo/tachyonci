@@ -40,6 +40,52 @@ func readFileBackedAdmin(t *testing.T, usersPath string, id int) (string, string
 	return username, email
 }
 
+func TestAdminCountSQLUsesCanonicalAccountTable(t *testing.T) {
+	tests := []struct {
+		dialect string
+		want    string
+	}{
+		{dialect: "sqlite", want: "SELECT COUNT(*) FROM admins"},
+		{dialect: "postgres", want: "SELECT COUNT(*) FROM usr_admins"},
+		{dialect: "mysql", want: "SELECT COUNT(*) FROM usr_admins"},
+		{dialect: "mssql", want: "SELECT COUNT(*) FROM dbo.usr_admins"},
+	}
+	for _, test := range tests {
+		t.Run(test.dialect, func(t *testing.T) {
+			got, err := adminCountSQL(test.dialect)
+			if err != nil {
+				t.Fatalf("resolve administrator count query: %v", err)
+			}
+			if got != test.want {
+				t.Fatalf("administrator count query = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestAdminCountReadsUsersStore(t *testing.T) {
+	ctx := context.Background()
+	db, _ := newFileBackedAdminRepository(t)
+	repository := NewRepository(db)
+
+	count, err := repository.Count(ctx)
+	if err != nil || count != 0 {
+		t.Fatalf("empty administrator count = %d, %v; want 0, nil", count, err)
+	}
+	if err := repository.Create(ctx, &Account{
+		Username:     "count-admin",
+		PasswordHash: "hash",
+		Email:        "count@example.test",
+		Role:         "superadmin",
+	}); err != nil {
+		t.Fatalf("create administrator: %v", err)
+	}
+	count, err = repository.Count(ctx)
+	if err != nil || count != 1 {
+		t.Fatalf("administrator count after create = %d, %v; want 1, nil", count, err)
+	}
+}
+
 func TestAdminCreateWritesToUsersStore(t *testing.T) {
 	ctx := context.Background()
 	db, usersPath := newFileBackedAdminRepository(t)

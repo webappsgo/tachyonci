@@ -36,6 +36,10 @@ func adminTxSQL(dialect, query string) (string, error) {
 	return database.BindSQLPlaceholders(dialect, resolved), nil
 }
 
+func adminCountSQL(dialect string) (string, error) {
+	return adminTxSQL(dialect, "SELECT COUNT(*) FROM admins")
+}
+
 func adminTxExec(ctx context.Context, tx *sql.Tx, dialect, query string, args ...any) (sql.Result, error) {
 	query, err := adminTxSQL(dialect, query)
 	if err != nil {
@@ -62,8 +66,12 @@ func adminTxQueryRow(ctx context.Context, tx *sql.Tx, dialect, query string, arg
 
 func (r *Repository) Count(ctx context.Context) (int, error) {
 	var count int
+	query, err := adminCountSQL(r.db.GetType())
+	if err != nil {
+		return 0, fmt.Errorf("count server administrators: %w", err)
+	}
 	if err := r.db.Read(ctx, func(read database.ReadQuerier) error {
-		return read.QueryRow("SELECT COUNT(*) FROM admins").Scan(&count)
+		return read.QueryRow(query).Scan(&count)
 	}); err != nil {
 		return 0, fmt.Errorf("count server administrators: %w", err)
 	}

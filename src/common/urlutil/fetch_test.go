@@ -20,7 +20,7 @@ func TestValidateRemoteURLRejectsUnsafeTargets(t *testing.T) {
 		"https://127.0.0.1/logo.png",
 		"https://[::1]/logo.png",
 		// trufflehog:ignore
-		"https://user:password@images.example.test/logo.png",
+		"https://user:password@images.example.test/logo.png", // trufflehog:ignore
 		"https://images.example.test/logo.png#fragment",
 	} {
 		if err := ValidateRemoteURL(target, cfg); err == nil {

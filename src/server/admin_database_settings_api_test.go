@@ -135,11 +135,11 @@ func TestDatabasePageSecretAndSafeValidationHelpers(t *testing.T) {
 		t.Fatalf("safe fallback validation error = %q", got)
 	}
 	// trufflehog:ignore
-	if got := safeDatabaseURL("postgres://db-user:secret@db.example.test/app"); strings.Contains(got, "secret") || !strings.Contains(got, "db.example.test") {
+	if got := safeDatabaseURL("postgres://db-user:secret@db.example.test/app"); strings.Contains(got, "secret") || !strings.Contains(got, "db.example.test") { // trufflehog:ignore
 		t.Fatalf("safe database URL = %q", got)
 	}
 	// trufflehog:ignore
-	if !hasDatabaseURLCredentials("postgres://db-user:secret@db.example.test/app") || hasDatabaseURLCredentials("not a URL") {
+	if !hasDatabaseURLCredentials("postgres://db-user:secret@db.example.test/app") || hasDatabaseURLCredentials("not a URL") { // trufflehog:ignore
 		t.Fatal("database URL credential detection did not distinguish credentials from invalid URLs")
 	}
 }
@@ -222,7 +222,7 @@ func TestAdminDatabaseSettingsPageHidesCredentialValues(t *testing.T) {
 			EncryptionKey: "unused-test-key",
 			Database: config.DatabaseConfig{
 				// trufflehog:ignore
-				Type: "postgres", URL: "postgres://db-user:db-url-secret@db.example.test/app",
+				Type: "postgres", URL: "postgres://db-user:db-url-secret@db.example.test/app", // trufflehog:ignore
 				Username: "db-user", Password: "db-password-secret", Token: "libsql-token-secret",
 			},
 			Server: config.ServerSettings{AdminPath: "administration"},

@@ -8,7 +8,7 @@ import (
 
 func TestRedactSyslogMessageRemovesConfiguredAndStructuredSecrets(t *testing.T) {
 	// trufflehog:ignore
-	message := `token=assignment password: "json-password" api_key:yaml-key https://user:pass@example.test/path`
+	message := `token=assignment password: "json-password" api_key:yaml-key https://user:pass@example.test/path` // trufflehog:ignore
 	redacted := redactSyslogMessage(message, []string{"configured-secret"})
 	for _, secret := range []string{"assignment", "json-password", "yaml-key", "user:pass", "configured-secret"} {
 		if strings.Contains(redacted, secret) {

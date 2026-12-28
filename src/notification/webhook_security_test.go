@@ -27,7 +27,7 @@ func TestValidateWebhookURLRequiresPublicHTTPS(t *testing.T) {
 		{name: "private IPv6", url: "https://[fc00::1]/webhook"},
 		{name: "loopback IPv6", url: "https://[::1]/webhook"},
 		// trufflehog:ignore
-		{name: "credentials", url: "https://user:secret@hooks.example.com/webhook"},
+		{name: "credentials", url: "https://user:secret@hooks.example.com/webhook"}, // trufflehog:ignore
 		{name: "fragment", url: "https://hooks.example.com/webhook#target"},
 		{name: "nonstandard port", url: "https://hooks.example.com:8443/webhook"},
 	}

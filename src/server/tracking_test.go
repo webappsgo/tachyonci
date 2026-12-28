@@ -61,7 +61,7 @@ func TestProbeTrackingURLRejectsUnsafeDestinations(t *testing.T) {
 		"https://127.0.0.1/",
 		"https://[::1]/",
 		// trufflehog:ignore
-		"https://user:pass@analytics.example.test/",
+		"https://user:pass@analytics.example.test/", // trufflehog:ignore
 		"https://analytics.example.test/?token=value",
 	} {
 		if err := probeTrackingURL(t.Context(), value); err == nil {

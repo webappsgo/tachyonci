@@ -248,7 +248,7 @@ func TestBuildExecutionConfigDefaultsAndValidation(t *testing.T) {
 		{Processes: 65537},
 		{Timeout: "25h"},
 		// trufflehog:ignore
-		{EgressProxy: "https://user:password@proxy.example.test"},
+		{EgressProxy: "https://user:password@proxy.example.test"}, // trufflehog:ignore
 		{EgressProxy: "file:///tmp/proxy"},
 	} {
 		if _, err := buildExecutionConfig(input); err == nil {
@@ -1622,14 +1622,14 @@ func TestMCPHelpDefaultsAndPersistsInPagesAreaFile(t *testing.T) {
 func TestDatabaseConnectionEnvironmentSeedsOnFirstRunOnly(t *testing.T) {
 	t.Setenv("DATABASE_DRIVER", "sqlite")
 	// trufflehog:ignore
-	t.Setenv("DATABASE_URL", "postgres://user:secret@example.invalid/test")
+	t.Setenv("DATABASE_URL", "postgres://user:secret@example.invalid/test") // trufflehog:ignore
 	stored := fileConfig{FirstRun: true}
 	changed, err := applyInitOnlyEnv(&stored)
 	if err != nil || !changed {
 		t.Fatalf("applyInitOnlyEnv() = (%t, %v), want initial connection saved", changed, err)
 	}
 	// trufflehog:ignore
-	if stored.Server.Database.Driver != "postgres" || stored.Server.Database.URL != "postgres://user:secret@example.invalid/test" {
+	if stored.Server.Database.Driver != "postgres" || stored.Server.Database.URL != "postgres://user:secret@example.invalid/test" { // trufflehog:ignore
 		t.Fatalf("seeded database config = %+v, want URL scheme to select postgres", stored.Server.Database)
 	}
 
@@ -1731,11 +1731,11 @@ func TestSaveDatabaseURLMovesCredentialToSecretsFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	// trufflehog:ignore
-	if err := os.WriteFile(filepath.Join(configDir, "server.yml"), []byte("server:\n  database:\n    url: postgres://user:secret@example.invalid/db\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(configDir, "server.yml"), []byte("server:\n  database:\n    url: postgres://user:secret@example.invalid/db\n"), 0o600); err != nil { // trufflehog:ignore
 		t.Fatal(err)
 	}
 	// trufflehog:ignore
-	if err := os.WriteFile(filepath.Join(areaDir, "database.yml"), []byte("server:\n  database:\n    max_conns: 8\n    url: postgres://user:secret@example.invalid/db\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(areaDir, "database.yml"), []byte("server:\n  database:\n    max_conns: 8\n    url: postgres://user:secret@example.invalid/db\n"), 0o600); err != nil { // trufflehog:ignore
 		t.Fatal(err)
 	}
 	if err := SaveDatabaseURL("postgres://user:secret@example.invalid/db"); err != nil {
@@ -1763,7 +1763,7 @@ func TestMigrateDatabaseCacheSecretsEncryptsBeforeRemovingSources(t *testing.T) 
 	mainConfig := filepath.Join(configDir, "server.yml")
 	dropIn := filepath.Join(areaDir, "connections.yml")
 	// trufflehog:ignore
-	mainData := []byte("db:\n  password: db-pass\n  token: db-token\n  url: postgres://u:p@db/app\ncache:\n  password: cache-pass\n  url: valkey://cache-pass@cache:6379/0\n")
+	mainData := []byte("db:\n  password: db-pass\n  token: db-token\n  url: postgres://u:p@db/app\ncache:\n  password: cache-pass\n  url: valkey://cache-pass@cache:6379/0\n") // trufflehog:ignore
 	dropInData := []byte("db:\n  password: db-pass\n")
 	if err := os.WriteFile(mainConfig, mainData, 0o600); err != nil {
 		t.Fatal(err)
@@ -1773,7 +1773,7 @@ func TestMigrateDatabaseCacheSecretsEncryptsBeforeRemovingSources(t *testing.T) 
 	}
 	stored := fileConfig{
 		// trufflehog:ignore
-		Database: fileDatabase{Password: "db-pass", Token: "db-token", URL: "postgres://u:p@db/app"},
+		Database: fileDatabase{Password: "db-pass", Token: "db-token", URL: "postgres://u:p@db/app"}, // trufflehog:ignore
 		Cache:    fileCache{Password: "cache-pass", URL: "valkey://cache-pass@cache:6379/0"},
 	}
 	key := "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
@@ -1782,7 +1782,7 @@ func TestMigrateDatabaseCacheSecretsEncryptsBeforeRemovingSources(t *testing.T) 
 		t.Fatalf("MigrateDatabaseCacheSecrets() = (%t, %v)", changed, err)
 	}
 	// trufflehog:ignore
-	if stored.Database.Password != "db-pass" || stored.Database.Token != "db-token" || stored.Database.URL != "postgres://u:p@db/app" || stored.Cache.Password != "cache-pass" || stored.Cache.URL != "valkey://cache-pass@cache:6379/0" {
+	if stored.Database.Password != "db-pass" || stored.Database.Token != "db-token" || stored.Database.URL != "postgres://u:p@db/app" || stored.Cache.Password != "cache-pass" || stored.Cache.URL != "valkey://cache-pass@cache:6379/0" { // trufflehog:ignore
 		t.Fatalf("runtime secret values were not restored: db=%+v cache=%+v", stored.Database, stored.Cache)
 	}
 	secretData, err := os.ReadFile(filepath.Join(configDir, "secrets.yml"))
