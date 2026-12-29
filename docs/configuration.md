@@ -186,8 +186,10 @@ variables during upgrades. Agent and CLI settings are documented in
 
 ## Cluster Mode
 
-Cluster join and bootstrap support is partial; shared configuration sync is
-not implemented. The AI.md contract assigns these canonical settings to each
+Cluster enrollment now supports issuing and consuming one-time join tokens,
+removing the local node from a cluster, and reading/updating local node
+identity. The full bootstrap flow and database-backed shared configuration
+sync remain incomplete. The AI.md contract assigns these canonical settings to each
 node: `server.port`, `server.address`, `server.fqdn`, `server.mode`,
 `server.api_version`, `server.baseurl`, `server.pid`, `server.daemonize`,
 `debug.*`, `database`, `cache`, `ssl`, `trusted_proxies`, and every `cluster.*`

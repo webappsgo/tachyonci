@@ -370,7 +370,7 @@ Compatibility interfaces are additional to these native routes: Jenkins REST and
 | Copy feedback | `.copy-status` | Announces the result of copying a sensitive generated value without exposing it in the status message. |
 | Footer content groups | `.footer-links`, `.footer-branding`, `.footer-meta` | Organizes public navigation, site attribution, and server/build metadata within the shared footer. |
 | Input group | `.input-group`, `.input-group-input` | Keeps a related field and its action together, wrapping on narrow screens. |
-| Modal dialog | `.modal`, `.modal-header`, `.modal-title`, `.modal-body`, `.modal-footer` | Native `<dialog>` with form-based close, cancel, and confirm controls; JavaScript only opens the dialog and optionally closes it on backdrop activation. |
+| Modal dialog | `.modal`, `.modal-header`, `.modal-title`, `.modal-body`, `.modal-actions` | Native `<dialog>` with form-based close, cancel, and confirm controls; JavaScript only opens the dialog and optionally closes it on backdrop activation. |
 | Reset popover | `.reset-popover` | Native popover containing a confirmed reset or token-rotation form, with a visible backdrop and bounded mobile width. |
 | Selectable value | `.selectable-value` | Allows a user to select the complete displayed value for copying. |
 | Toast content | `.toast-content`, `.toast-title`, `.toast-message` | Groups a toast's optional title and message while preserving its status announcement semantics. |

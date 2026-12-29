@@ -80,7 +80,7 @@ by default. PostgreSQL, MySQL/MariaDB, and MSSQL are supported for shared remote
 databases; libSQL/Turso is supported for single-instance deployments. Local
 SQLite separates server state and user-owned records into `server.db` and
 `users.db`. Review
-[Configuration](docs/configuration.md) before selecting an external database.
+[Configuration](https://github.com/webappsgo/tachyonci/tree/main/docs/configuration.md) before selecting an external database.
 
 ### Binary
 
@@ -105,7 +105,7 @@ checked again when connecting, and redirects must follow the same policy.
 
 The server binary can install and control supported native service managers
 with `--service --install`, `start`, `stop`, `restart`, `reload`, `--disable`,
-and `--uninstall`. Review [Service management](docs/services.md) before using
+and `--uninstall`. Review [Service management](https://github.com/webappsgo/tachyonci/tree/main/docs/services.md) before using
 system-level actions; uninstall removes application data after confirmation.
 
 ## Client
@@ -117,7 +117,7 @@ other versioned API routes. An interactive first run offers a TUI setup flow;
 GUI-tagged builds on Linux, macOS, and Windows also provide a native setup flow.
 Build it with `make build` for debug binaries or `make release` for production
 targets. For example, `tachyonci-cli --server https://YOUR_SERVER status`
-checks a configured server. See the [CLI reference](docs/cli.md) for
+checks a configured server. See the [CLI reference](https://github.com/webappsgo/tachyonci/tree/main/docs/cli.md) for
 authentication, configuration, and command details.
 
 ## Configuration
@@ -129,14 +129,14 @@ content, TLS, database connections, CORS, security contacts and policies, user
 registration, identity providers, SMTP, scheduler tasks, backups, updates, and
 per-kind log formats and rotation. The listener can use one HTTP port, one
 HTTPS port, or simultaneous HTTP and HTTPS ports; see the listener examples
-and override order in the [Configuration guide](docs/configuration.md#listener-ports-and-protocols).
+and override order in the [Configuration guide](https://github.com/webappsgo/tachyonci/tree/main/docs/configuration.md#listener-ports-and-protocols).
 Some server settings remain read-only in the admin UI. Cluster-wide
 database-backed configuration and server-secret synchronization are not
 implemented; cluster join and bootstrap support is partial. A configured
 global cluster API key in remote cluster mode triggers a startup warning
 because it grants unlimited admin authority.
 
-See [Configuration](docs/configuration.md) for current paths, environment
+See [Configuration](https://github.com/webappsgo/tachyonci/tree/main/docs/configuration.md) for current paths, environment
 variables, and supported settings.
 
 ## API
@@ -147,7 +147,7 @@ identity, users, projects, builds, nodes, credentials, notifications,
 infrastructure connections and budgets, security reports, audit, compliance,
 metrics, server health/help/preferences, browser reports, and MCP. The
 machine-readable OpenAPI document is generated from the route contract; see
-the [API Reference](docs/api.md) for authentication and behavior details.
+the [API Reference](https://github.com/webappsgo/tachyonci/tree/main/docs/api.md) for authentication and behavior details.
 
 - Health: `GET /api/v1/server/healthz` (JSON) or
   `GET /api/v1/server/healthz.txt` (plain text)
@@ -163,16 +163,16 @@ the [API Reference](docs/api.md) for authentication and behavior details.
 - The repository ships six locale files: Arabic (`ar`), German (`de`), English
   (`en`), Spanish (`es`), French (`fr`), and Italian (`it`). Locale availability
   does not mean every application feature is translated; see the
-  [translation guide](docs/translating.md).
-- [Installation and service setup](docs/installation.md)
-- [Configuration reference](docs/configuration.md)
-- [REST and GraphQL API reference](docs/api.md)
-- [CLI reference](docs/cli.md)
-- [Agent management](docs/agents.md)
-- [Admin panel](docs/admin.md)
-- [Security model and current limitations](docs/security.md)
-- [Integrations and protocol support](docs/integrations.md)
-- [Troubleshooting](docs/index.md#current-limitations)
+  [translation guide](https://github.com/webappsgo/tachyonci/tree/main/docs/translating.md).
+- [Installation and service setup](https://github.com/webappsgo/tachyonci/tree/main/docs/installation.md)
+- [Configuration reference](https://github.com/webappsgo/tachyonci/tree/main/docs/configuration.md)
+- [REST and GraphQL API reference](https://github.com/webappsgo/tachyonci/tree/main/docs/api.md)
+- [CLI reference](https://github.com/webappsgo/tachyonci/tree/main/docs/cli.md)
+- [Agent management](https://github.com/webappsgo/tachyonci/tree/main/docs/agents.md)
+- [Admin panel](https://github.com/webappsgo/tachyonci/tree/main/docs/admin.md)
+- [Security model and current limitations](https://github.com/webappsgo/tachyonci/tree/main/docs/security.md)
+- [Integrations and protocol support](https://github.com/webappsgo/tachyonci/tree/main/docs/integrations.md)
+- [Troubleshooting](https://github.com/webappsgo/tachyonci/tree/main/docs/index.md#current-limitations)
 
 ## Development
 
@@ -185,7 +185,7 @@ make test
 
 `make test` runs `go test ./...` with coverage enforcement and currently
 requires at least 60% total statement coverage. See
-[Development](docs/development.md) for toolchain, test, and contribution notes.
+[Development](https://github.com/webappsgo/tachyonci/tree/main/docs/development.md) for toolchain, test, and contribution notes.
 
 Run `tests/database_compatibility.sh` manually after database-driver, schema, or
 date/time mapping changes. It checks the supported SQL drivers' mapped schema

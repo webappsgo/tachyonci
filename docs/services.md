@@ -3,6 +3,11 @@
 The `tachyonci` server binary installs and controls native service managers. Use
 `tachyonci --service --help` to inspect the detected manager and current state.
 
+Service management is an operator action on the host. The web admin panel does
+not grant an application administrator operating-system privileges; run these
+commands as the account that owns the service or through the host's normal
+privilege prompt.
+
 ## Commands
 
 | Command | Behavior |
